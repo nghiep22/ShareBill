@@ -59,9 +59,12 @@ export function TransferQr({ receipt, actions, amount, label, shareInfo }: { rec
     <button type="button" className="text-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</button>
   </div>;
   return <div className={'payment-image transfer-qr' + (shareInfo ? ' transfer-qr-share' : '')}>
-    {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : <>
-      <img src={active.shared?.src ?? active.src} alt={label} width={active.shared ? 900 : 512} height={active.shared ? 1400 : 512} />
-      {active.shared ? <QrShareActions key={source + amount + shareKey} prepared={active.shared} /> : <a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a>}
-    </>}
+    {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : active.shared ?
+      <QrShareActions key={source + amount + shareKey} prepared={active.shared}>
+        <img src={active.shared.src} alt={label} width={900} height={1400} />
+      </QrShareActions> : <>
+        <img src={active.src} alt={label} width={512} height={512} />
+        <a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a>
+      </>}
   </div>;
 }

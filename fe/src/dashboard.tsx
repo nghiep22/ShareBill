@@ -9,7 +9,7 @@ import {
   activeExpenses, balances, canWrite, categories, dateLabel, dateRange, isOwner, memberFor, money, nameOf, netLabel,
   newId, record, settlementStatus, sharingMembers, suggestions, today, viewerOf, type Demo, type Expense, type Receipt, type Settlement, type Transfer,
 } from './model';
-import { Amount, Avatar, CategoryIcon, Dialog, Empty, PageTitle } from './ui';
+import { Amount, Avatar, CategoryIcon, Dialog, Empty, MoneyScreen, PageTitle, SectionLinks } from './ui';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { PaymentImage, PaymentImagePicker, PaymentQrCard } from './payments';
 import { TransferQr } from './transfer-qr';
@@ -53,10 +53,28 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
   const net = personal?.netMinor ?? 0;
   const transfers = suggestions(data);
   const pending = data.remote?.pendingCount ?? data.settlements.filter(item => settlementStatus(item) === 'pending').length;
-  return <>
+  return <MoneyScreen label="Thông tin chuyến đi và giao dịch gần đây" header={<>
     <PageTitle title="Tổng quan">
       {canWrite(data) && <a className="primary-button compact overview-add" href={tripHref(data, 'them-khoan-chi')} aria-label="Thêm khoản chi"><Plus size={20} aria-hidden /> <span>Thêm khoản chi</span></a>}
     </PageTitle>
+    <div className="summary-grid overview-summary" aria-label="Tóm tắt chi tiêu">
+      <a className="summary-card summary-total" href={tripHref(data, 'chi-tieu')}>
+        <span className="summary-top"><span className="tile-icon summary-icon"><Wallet size={18} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
+        <span className="summary-label">Tổng chi tiêu</span>
+        <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+      </a>
+      <a className="summary-card" href={tripHref(data, 'chi-tieu')}>
+        <span className="summary-top"><span className="tile-icon summary-icon"><ReceiptText size={18} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
+        <span className="summary-label">Phần chi của bạn</span>
+        <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
+      </a>
+      <a className={'summary-card personal' + (net < 0 ? ' negative-card' : '')} href={tripHref(data, 'so-du')}>
+        <span className="summary-top"><span className="tile-icon summary-icon"><ArrowDownLeft size={19} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
+        <span className="summary-label">{personal ? netLabel(net) : 'Số dư của bạn'}</span>
+        <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={Math.abs(net)} /> : 'Chưa đủ dữ liệu'}</strong>
+      </a>
+    </div>
+  </>}>
     <section className="trip-card overview-cover" aria-label="Thông tin chuyến đi">
       <div className={'trip-cover' + (trip.cover ? '' : ' cover-plain')}>
         <div className="trip-cover-top">
@@ -82,23 +100,6 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
       </div>
     </section>
     {trip.note && <p className="inline-note trip-note">{trip.note}</p>}
-    <div className="summary-grid overview-summary" aria-label="Tóm tắt chi tiêu">
-      <a className="summary-card summary-total" href={tripHref(data, 'chi-tieu')}>
-        <span className="summary-top"><span className="tile-icon summary-icon"><Wallet size={18} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
-        <span className="summary-label">Tổng chi tiêu</span>
-        <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-      </a>
-      <a className="summary-card" href={tripHref(data, 'chi-tieu')}>
-        <span className="summary-top"><span className="tile-icon summary-icon"><ReceiptText size={18} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
-        <span className="summary-label">Phần chi của bạn</span>
-        <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
-      </a>
-      <a className={'summary-card personal' + (net < 0 ? ' negative-card' : '')} href={tripHref(data, 'so-du')}>
-        <span className="summary-top"><span className="tile-icon summary-icon"><ArrowDownLeft size={19} aria-hidden /></span><ArrowUpRight size={17} aria-hidden /></span>
-        <span className="summary-label">{personal ? netLabel(net) : 'Số dư của bạn'}</span>
-        <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={Math.abs(net)} /> : 'Chưa đủ dữ liệu'}</strong>
-      </a>
-    </div>
     <div className="overview-sections">
       <section className="card overview-section" aria-labelledby="recent-title">
         <div className="section-heading"><h2 id="recent-title">Chi tiêu gần đây</h2><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem tất cả <ChevronRight size={16} aria-hidden /></a></div>
@@ -115,7 +116,7 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
         </div>
       </section>
     </div>
-  </>;
+  </MoneyScreen>;
 }
 
 const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
@@ -140,10 +141,16 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   ).sort(sortExpenses);
   const page = onFilter ? visible : visible.slice(0, limit);
   const dates = [...new Set(page.map(expense => expense.date))];
-  return <>
+  const finance = financialSnapshot(data);
+  return <MoneyScreen label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
     <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
       {canWrite(data) && <a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a>}
     </PageTitle>
+    <section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
+      <span>Tổng chi tiêu của chuyến</span>
+      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+    </section>
+  </>}>
     <section className="card field-card expense-filters" aria-label="Tìm và lọc khoản chi">
       {!onFilter && <label className="search expense-search"><Search size={19} aria-hidden /><input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></label>}
       <div className="field-pair">
@@ -176,7 +183,7 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
     {loading && <p role="status">Đang tải khoản chi…</p>}
     {!dates.length && !loading && <div className="card empty-stack"><ReceiptText size={26} aria-hidden /><Empty>{data.remote?.expenseCount || data.expenses.length ? 'Chưa có khoản chi phù hợp.' : 'Chuyến đi chưa có khoản chi nào.'}</Empty></div>}
     {(onMore || (!onFilter && visible.length > limit)) && <button className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm khoản chi</button>}
-  </>;
+  </MoneyScreen>;
 }
 
 export function Balances({ data, update, loading, disabled, receiptActions }: { data: Demo; update: UpdateTrip; loading?: boolean; disabled?: boolean; receiptActions?: ReceiptActions }) {
@@ -240,33 +247,41 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     if (!selected || !transfer || stale || !complete || disabled || uploading || alreadyRecorded || !transfersReady) return;
     if (ownPayment && !proof) { setError('Thêm ảnh chuyển khoản trước khi báo đã chuyển.'); return; }
     const amount = parsePositiveMoney(String(new FormData(event.currentTarget).get('amount') ?? ''));
-    if (amount === undefined || amount > transfer.amount) { setError('Nhập số nguyên VND từ 1đ đến ' + money(transfer.amount) + ', ví dụ 10.000.'); return; }
+    if (amount === undefined || amount > transfer.amount) {
+      setError('Nhập số nguyên VND từ 1đ đến ' + money(transfer.amount) + ', ví dụ 10.000.');
+      const amountInput = event.currentTarget.elements.namedItem('amount');
+      if (amountInput instanceof HTMLInputElement) {
+        amountInput.focus({ preventScroll: true });
+        amountInput.scrollIntoView({ block: 'center' });
+      }
+      return;
+    }
     const entry: Settlement = { ...transfer, amount, id: newId(), confirmed: false, date: today(data.trip.timezone), recordedBy: me, receipts: proof ? [proof] : [] };
     update(record({ ...data, settlements: [entry, ...data.settlements] }, 'Ghi nhận chuyển tiền', nameOf(data, entry.from) + ' → ' + nameOf(data, entry.to) + ' · ' + money(amount), '#quyet-toan'),
       { type: 'record-settlement', transfer: entry, receipts: entry.receipts, ledgerVersion: selected.ledgerVersion }, () => { setSelected(undefined); setProof(undefined); window.location.hash = tripHref(data, 'quyet-toan'); });
   }
-  return <>
+  return <MoneyScreen label="Gợi ý chuyển tiền và số dư thành viên" header={<>
     <PageTitle title="Số dư & quyết toán">
       <a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a>
     </PageTitle>
-    <div className={'summary-card balance-hero personal' + (net < 0 ? ' negative-card' : '')}>
-      <span className="tile-icon summary-icon"><Wallet size={21} aria-hidden /></span>
+    <div className={'summary-card money-summary balance-hero personal' + (net < 0 ? ' negative-card' : '')}>
       <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
       <strong>{hasPersonal ? <Amount value={Math.abs(net)} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
-      {noPersonalCost && <>
-        <a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a>
-      </>}
-      {!me && <>
-        <p className="balance-link-help">Tài khoản chưa liên kết với người chia tiền.</p>
-        <a className="text-button" href={tripHref(data, 'thanh-vien', 'tai-khoan')}>Xem tài khoản trong chuyến <ChevronRight size={15} aria-hidden /></a>
-      </>}
-      {pending > 0 && <a className="text-button" href={tripHref(data, 'quyet-toan')}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a>}
     </div>
+    <div className="balance-actions">
+      <SectionLinks sections={[{ id: 'balance-transfers', label: 'Cần chuyển' }, { id: 'balance-members', label: 'Theo thành viên' }]} />
+      {complete && canWrite(data) && debtors.length > 0 && creditors.length > 0 &&
+        <button className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</button>}
+    </div>
+  </>}>
+    {noPersonalCost && <a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a>}
+    {!me && <div className="card field-card">
+      <p className="balance-link-help">Tài khoản chưa liên kết với người chia tiền.</p>
+      <a className="text-button" href={tripHref(data, 'thanh-vien', 'tai-khoan')}>Xem tài khoản trong chuyến <ChevronRight size={15} aria-hidden /></a>
+    </div>}
+    {pending > 0 && <a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a>}
     <section aria-label="Số tiền cần chuyển">
-      <div className="section-heading"><h2>Số tiền cần chuyển</h2>
-        {complete && canWrite(data) && debtors.length > 0 && creditors.length > 0 &&
-          <button className="secondary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</button>}
-      </div>
+      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1}>Số tiền cần chuyển</h2></div>
       {loading && <p role="status">Đang tải gợi ý chuyển tiền…</p>}
       {!loading && !transfers.length && <div className="card field-card transfer-empty">
         <h3>{allSettled && !withoutCosts.size ? <CircleCheck size={23} aria-hidden /> : <Wallet size={23} aria-hidden />}{emptyTransferTitle}</h3>
@@ -299,7 +314,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       </> : <p><Amount value={data.remote!.total} /> ÷ {group.length} người. Mỗi người chịu <strong><Amount value={Number(BigInt(data.remote!.total) / BigInt(group.length))} />{data.remote!.total % group.length > 0 && <> – <Amount value={Number(BigInt(data.remote!.total) / BigInt(group.length)) + 1} /></>}</strong>.</p>}
     </section>}
     <section>
-      <div className="section-heading"><h2>Số tiền của từng thành viên</h2><span className="tag">{visibleMembers.length} người</span></div>
+      <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><span className="tag">{visibleMembers.length} người</span></div>
       <div className="card rows">{visibleMembers.map(member => {
         const total = totals[member.id];
         const row = finance.lines[member.id];
@@ -343,15 +358,15 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
             : <p>Người nhận chưa thêm QR.</p>}
         </section>}
         {transfer && <label>Số tiền đã chuyển (VND)<input key={transfer.from + '/' + transfer.to} inputMode="numeric" name="amount" defaultValue={new Intl.NumberFormat('vi-VN').format(transfer.amount)} onChange={() => setError('')} required /></label>}
+        {error && <p className="error" role="alert">{error}</p>}
         {ownPayment && receiptActions && <PaymentImagePicker receipt={proof} onChange={setProof} actions={receiptActions} label="Ảnh chuyển khoản" busy={uploading} onBusy={setUploading} disabled={disabled} />}
         {ownPayment && !receiptActions && <p role="status">Cần kết nối mạng để tải ảnh chuyển khoản.</p>}
         {data.remote && !ownPayment && <p>Đang ghi nhận thay người chuyển.</p>}
         </>}
         {stale && <p className="error" role="alert">Số dư đã thay đổi. Đóng hộp thoại rồi kiểm tra khoản chuyển mới.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
       </form>
     </Dialog>}
-  </>;
+  </MoneyScreen>;
 }
 
 export type SettlementFilter = 'pending' | 'confirmed' | 'cancelled' | 'void';
@@ -399,9 +414,9 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
       () => { setSelected(null); setFilter(!onFilter && status === 'void' ? 'cancelled' : status); });
   }
 
-  return <>
+  return <MoneyScreen label="Danh sách giao dịch" scrollKey={filter} header={<>
     <PageTitle title="Lịch sử chuyển tiền" back={tripHref(data, 'so-du')} />
-    {finance.complete && Object.hasOwn(finance.net, me) && <section className="card field-card settlement-summary" aria-label="Công nợ còn lại của bạn">
+    {finance.complete && Object.hasOwn(finance.net, me) && <section className="card money-summary settlement-summary" aria-label="Công nợ còn lại của bạn">
       <h2>{finance.net[me] > 0 ? 'Còn được nhận' : finance.net[me] < 0 ? 'Còn cần trả' : 'Đã cân bằng'}</h2>
       <strong><Amount value={Math.abs(finance.net[me])} /></strong>
     </section>}
@@ -409,6 +424,7 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
       {(onFilter ? ['pending', 'confirmed', 'cancelled', 'void'] as const : ['pending', 'confirmed', 'cancelled'] as const).map(status =>
         <button key={status} aria-pressed={filter === status} onClick={() => setFilter(status)}>{labels[status]}</button>)}
     </div>
+  </>}>
     {loading && <p role="status">Đang tải giao dịch…</p>}
     {!entries.length && !loading && <div className="card empty-stack"><History size={25} aria-hidden /><Empty>Chưa có khoản chuyển trong trạng thái này.</Empty></div>}
     <div className="transfer-grid">{entries.map(item => {
@@ -450,5 +466,5 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
         {(error || stale) && <p className="error" role="alert">{stale ? 'Số dư đã thay đổi. Đóng hộp thoại và kiểm tra lại.' : error}</p>}
       </form>
     </Dialog>}
-  </>;
+  </MoneyScreen>;
 }

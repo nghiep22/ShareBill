@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { isOwner, memberFor, viewerOf, type Demo } from './model';
-import { Avatar, Dialog } from './ui';
+import { Avatar, Dialog, MoneyNotices } from './ui';
 import { tripHref } from './workspace-route';
 import { watchPwaUpdates } from './pwa-update';
 
@@ -69,8 +69,9 @@ function Navigation({ desktop, active, data, onMore, moreOpen }: { desktop?: boo
   </nav>;
 }
 
-export function WorkspaceShell({ hash, route, data, profileName, publicPage, refresh, updateBusy, children }: {
+export function WorkspaceShell({ hash, route, data, profileName, publicPage, refresh, updateBusy, moneyLayout, notices, noticeError, children }: {
   hash: string; route: string; data?: Demo; profileName?: string; publicPage?: boolean; refresh?: () => void; updateBusy?: boolean; children: ReactNode;
+  moneyLayout?: boolean; notices?: ReactNode; noticeError?: string;
 }) {
   const form = route === 'them-khoan-chi' || route === 'sua-khoan-chi';
   const active = route === 'khoan-chi' || form ? 'chi-tieu' : route === 'quyet-toan' ? 'so-du' : route === 'loi-moi' ? 'thanh-vien' : route;
@@ -81,6 +82,10 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
   const main = useRef<HTMLElement>(null);
   const lastHash = useRef(hash);
   const home = data ? tripHref(data, 'tong-quan') : publicPage ? '#dang-nhap' : '#chuyen-di';
+  const messages = <>
+    {!online && <p className="inline-note workspace-notice" role="status"><WifiOff size={17} aria-hidden /> Ngoại tuyến · Cần kết nối mạng để đồng bộ</p>}
+    {notices}
+  </>;
 
   useEffect(() => {
     if (lastHash.current === hash) return;
@@ -89,6 +94,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
     setMoreOpen(false);
     if (!screenChanged) return;
     window.scrollTo(0, 0);
+    main.current?.querySelector('.money-scroll')?.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [hash]);
 
@@ -120,8 +126,10 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
         </div>
       </header>
       <main className={'main' + (active === 'tong-quan' && data ? ' main-overview' : '')} tabIndex={-1} ref={main}>
-        {!online && <p className="inline-note workspace-notice" role="status"><WifiOff size={17} aria-hidden /> Ngoại tuyến · Cần kết nối mạng để đồng bộ</p>}
-        {children}
+        <MoneyNotices.Provider value={moneyLayout ? { messages, error: noticeError } : {}}>
+          {!moneyLayout && messages}
+          {children}
+        </MoneyNotices.Provider>
       </main>
     </div>
     {!publicPage && !form && data && <Navigation active={active} data={data} onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />}

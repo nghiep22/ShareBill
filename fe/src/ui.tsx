@@ -1,5 +1,5 @@
 import { Building2, CarFront, ChevronLeft, CircleEllipsis, Compass, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { categories, type Category, type Member, money } from './model';
 
 export const categoryIcons: Record<Category, LucideIcon> = {
@@ -26,6 +26,39 @@ export function PageTitle({ title, description, back, children }: {
   </div>;
 }
 
+export function SectionLinks({ sections }: { sections: { id: string; label: string }[] }) {
+  return <nav className="section-links" aria-label="Đi tới mục trong trang">
+    {sections.map(({ id, label }) => <button type="button" key={id} className="pill" onClick={() => {
+      const heading = document.getElementById(id);
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    }}>{label}</button>)}
+  </nav>;
+}
+
+export const MoneyNotices = createContext<{ messages?: ReactNode; error?: string }>({});
+
+export function MoneyScreen({ header, children, footer, label, className = '', scrollKey, form }: {
+  header: ReactNode; children: ReactNode; footer?: ReactNode; label: string; className?: string; scrollKey?: string;
+  form?: ComponentPropsWithRef<'form'>;
+}) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const { messages, error } = useContext(MoneyNotices);
+  useEffect(() => {
+    if (scrollKey !== undefined) scroll.current?.scrollTo(0, 0);
+  }, [scrollKey]);
+  useEffect(() => {
+    if (error) scroll.current?.scrollTo(0, 0);
+  }, [error]);
+  const content = <>
+    <div className="money-fixed">{header}</div>
+    <div className="money-scroll" role="region" aria-label={label} tabIndex={0} ref={scroll}>{messages}{children}</div>
+    {footer}
+  </>;
+  const classes = `money-screen ${className}`;
+  return form ? <form {...form} className={classes}>{content}</form> : <div className={classes}>{content}</div>;
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }
@@ -44,6 +77,7 @@ export const MutationFeedback = createContext<{ busy: boolean; offline?: boolean
 
 export function Dialog({ title, onClose, children, summary, footer }: { title: string; onClose: () => void; children: ReactNode; summary?: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const label = useId();
   const feedback = useContext(MutationFeedback);
   useEffect(() => {
@@ -51,16 +85,21 @@ export function Dialog({ title, onClose, children, summary, footer }: { title: s
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  return <dialog ref={ref} className={footer ? 'dialog-with-footer' : undefined} aria-labelledby={label} onCancel={event => { event.preventDefault(); if (!feedback.busy) onClose(); }}>
+  useEffect(() => {
+    if (feedback.error || feedback.offline) scroll.current?.scrollTo({ top: 0 });
+  }, [feedback.error, feedback.offline]);
+  return <dialog ref={ref} aria-labelledby={label} onCancel={event => { event.preventDefault(); if (!feedback.busy) onClose(); }}>
     <div className="dialog-header"><h2 id={label}>{title}</h2>
       <button type="button" className="icon-button" autoFocus disabled={feedback.busy} aria-label="Đóng" onClick={onClose}><X size={21} aria-hidden /></button>
     </div>
     {summary && <div className="dialog-summary">{summary}</div>}
-    {feedback.busy && <p role="status">Đang lưu…</p>}
-    {feedback.offline && !feedback.busy && <p role="status">Cần kết nối mạng để gửi thao tác. Bạn có thể đóng cửa sổ này.</p>}
-    {feedback.error && <p className="inline-note error" role="alert">{feedback.error}</p>}
-    {feedback.recovery && <a className="secondary-button" href={feedback.recovery.href}>{feedback.recovery.label}</a>}
-    <div className="dialog-content" inert={feedback.busy || feedback.offline || undefined}>{children}</div>
+    <div className="dialog-scroll" ref={scroll}>
+      {feedback.busy && <p role="status">Đang lưu…</p>}
+      {feedback.offline && !feedback.busy && <p role="status">Cần kết nối mạng để gửi thao tác. Bạn có thể đóng cửa sổ này.</p>}
+      {feedback.error && <p className="inline-note error" role="alert">{feedback.error}</p>}
+      {feedback.recovery && <a className="secondary-button" href={feedback.recovery.href}>{feedback.recovery.label}</a>}
+      <div className="dialog-content" inert={feedback.busy || feedback.offline || undefined}>{children}</div>
+    </div>
     {footer && <div className="dialog-footer" inert={feedback.busy || feedback.offline || undefined}>{footer}</div>}
   </dialog>;
 }

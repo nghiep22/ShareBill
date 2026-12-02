@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarDays, Check, History, Link2, LockKeyhole, MapPin, Pencil, Plus, RotateCcw, Send, Smartphone, Trash2, Users } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   canWrite, dateLabel, dateRange, isOwner, nameOf, newId, ownerOf, record,
   today, viewerOf, type Demo, type Plan,
@@ -21,6 +21,7 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   const [localDay, setLocalDay] = useState(first);
   const day = selectedDay ?? localDay;
   const selectDay = onDayChange ?? setLocalDay;
+  const dayStrip = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<(Partial<Plan> & { ideaId?: string; version?: number }) | null>(null);
   const [remove, setRemove] = useState<(Plan & { version?: number }) | null>(null);
   const [memberView, setMemberView] = useState(false);
@@ -41,7 +42,20 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
     days.add(cursor.toISOString().slice(0, 10));
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
+  const dayOptions = [...days].sort();
+  const dayIndex = dayOptions.indexOf(day);
   const plans = data.plans.filter(plan => plan.day === day).sort((a, b) => a.time.localeCompare(b.time));
+
+  useEffect(() => {
+    const strip = dayStrip.current;
+    const selected = strip?.children[dayIndex];
+    if (!strip || !selected) return;
+    const track = strip.getBoundingClientRect();
+    const button = selected.getBoundingClientRect();
+    const inset = 5;
+    if (button.left < track.left + inset) strip.scrollLeft += button.left - track.left - inset;
+    else if (button.right > track.right - inset) strip.scrollLeft += button.right - track.right + inset;
+  }, [day, dayIndex]);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,12 +98,14 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
     </div>}
     {!ownerView && <p className="inline-note"><Users size={18} aria-hidden /> {data.ownerId || !data.remote ? nameOf(data, ownerOf(data)) : 'Chủ chuyến'} quản lý lịch trình.{writable && ' Thành viên có thể đề xuất điểm đến.'}</p>}
     {loading && <p className="inline-note" role="status">Đang cập nhật lịch trình…</p>}
-    <label className="itinerary-day-picker">Ngày xem lịch trình
-      <input type="date" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} />
-    </label>
-    <div className="filters itinerary-days" aria-label="Ngày trong lịch trình">
-      {[...days].sort().map(date => <button className="pill" key={date} disabled={saving} aria-pressed={date === day} onClick={() => selectDay(date)}><CalendarDays size={15} aria-hidden /> {dateLabel(date)}</button>)}
-    </div>
+    <section className="card field-card itinerary-controls" aria-label="Chọn ngày xem lịch trình">
+      <label className="itinerary-day-picker">Ngày xem lịch trình
+        <input type="date" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} />
+      </label>
+      <div className="filters itinerary-days" role="group" aria-label="Ngày trong lịch trình" ref={dayStrip}>
+        {dayOptions.map(date => <button className="pill" key={date} disabled={saving} aria-pressed={date === day} onClick={() => selectDay(date)}><CalendarDays size={15} aria-hidden /> {dateLabel(date)}</button>)}
+      </div>
+    </section>
     <section>
       <div className="section-heading"><h2>Lộ trình ngày {dateLabel(day)}</h2><span className="tag">{plans.length} hoạt động</span></div>
       <div className="timeline">

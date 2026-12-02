@@ -18,11 +18,11 @@ Trong **Thành viên & phân quyền**, thẻ **QR nhận tiền của bạn** n
 
 ## Chia sẻ QR qua Zalo
 
-Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ QR qua Zalo**, chọn **Tạo QR cho [tên người trả]**. Mỗi ảnh có một VietQR ngân hàng với số còn nợ hiện tại, đã trừ tiền ứng và các khoản chuyển được xác nhận; không lấy nguyên phần chia của riêng bill. Cặp người trả/người nhận và số tiền theo gợi ý quyết toán của máy chủ ở cùng revision với số dư. Cặp có khoản pending cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
+Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ ảnh QR**, rồi chọn **Tạo QR cho [tên người trả]**. Ảnh từ **Số dư** dùng công nợ toàn chuyến. Ảnh từ **Chi tiết khoản chi** dùng phần chia của khoản đó. Cặp đang chờ xác nhận cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
 
-Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền, thời điểm tạo và tên bill nếu mở từ chi tiết khoản chi. Người dùng có thể **Chia sẻ ảnh** qua bảng chia sẻ của thiết bị rồi chọn Zalo/nhóm nhận, hoặc **Tải ảnh gửi Zalo** và **Sao chép nội dung gửi nhóm**. Thiết bị không hỗ trợ chia sẻ file vẫn tải được PNG. Nội dung sao chép chỉ có liên kết nhóm cần đăng nhập, không có token hay URL xem ảnh ký tạm thời.
+Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền, thời điểm tạo và tên khoản chi nếu mở từ chi tiết khoản chi. **Chia sẻ ảnh** mở bảng chia sẻ của thiết bị với một tệp PNG. Chọn Zalo và nhóm nhận. Khi thiết bị không hỗ trợ chia sẻ tệp trực tiếp, chọn **Tải ảnh QR** rồi đính kèm ảnh trong Zalo, hoặc **Sao chép ảnh** và dán vào cuộc trò chuyện nếu thiết bị hỗ trợ.
 
-Có thể **Sao chép ảnh** rồi dán vào cuộc trò chuyện Zalo, hoặc **Mở Zalo Web** để gửi ảnh đã tải. Giao diện hướng dẫn cách gửi khi chia sẻ trực tiếp/clipboard bị chặn. Cả QR chuyển khoản và QR mời nhóm dùng Web Share API; xem [công nghệ và các hàm QR](QR_SHARING.md).
+Người nhận lưu ảnh từ nhóm rồi chọn ảnh trong mục **Quét QR** của ứng dụng ngân hàng. [Công nghệ và các hàm QR](QR_SHARING.md).
 
 QR được đọc, kiểm CRC và tạo ảnh ngay trong trình duyệt từ QR người nhận đã lưu; không dùng API tạo QR bên ngoài hoặc công khai kho Blob. Chia sẻ ảnh không tạo/xác nhận settlement. Khi số dư thay đổi, QR mới dùng số mới; ảnh đã gửi là ảnh chụp số dư tại thời điểm tạo, cần đối chiếu số dư trước khi chuyển.
 

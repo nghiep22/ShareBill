@@ -335,6 +335,7 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
 
   const tripsState = { selected, trips: Object.fromEntries(trips.items.map(trip => [trip.id, tripSnapshot({ trip, participants: [], balances: [] }, uid)])) };
   let content;
+  let moneyLayout = false;
   if (route === 'chuyen-di') {
     content = <Trips state={tripsState} onOpen={openTrip} onStatus={setArchived} remoteArchived={archived} loading={trips.loading} onMore={trips.more} />;
   } else if (route === 'tao-chuyen') {
@@ -377,13 +378,16 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   } else {
     switch (route) {
       case 'tong-quan':
+        moneyLayout = true;
         content = <Overview data={data} loadingExpenses={expenseList.loading} loadingTransfers={transfers.loading} />;
         break;
       case 'chi-tieu':
+        moneyLayout = true;
         content = <Expenses key={selected} data={data} filters={filters} onMore={expenseList.more} loading={expenseList.loading}
           onFilter={next => replaceRoute(tripRoute(selected, 'chi-tieu', undefined, filterQuery(next)))} />;
         break;
       case 'them-khoan-chi':
+        moneyLayout = true;
         content = <ExpenseForm key={selected} data={data} update={update} device={device}
           receiptActions={networkUnavailable ? undefined : attachments} disabled={networkUnavailable || overview.loading} />;
         break;
@@ -391,13 +395,20 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
       case 'khoan-chi':
         if (detail.loading && (route === 'khoan-chi' || !expense)) content = <p role="status" className="empty">Đang tải khoản chi…</p>;
         else if (!expense) content = <PageTitle title="Không tìm thấy khoản chi" back={tripHref(data, 'chi-tieu')} />;
-        else content = route === 'sua-khoan-chi' ?
-          <ExpenseForm data={data} expense={expense} key={selected + ':' + id} update={update} receiptActions={networkUnavailable ? undefined : attachments}
-            disabled={networkUnavailable || detail.loading || Boolean(detail.error)} /> :
-          <ExpenseDetail data={data} expense={expense} key={id} update={update} receiptActions={attachments} />;
+        else {
+          moneyLayout = true;
+          content = route === 'sua-khoan-chi' ?
+            <ExpenseForm data={data} expense={expense} key={selected + ':' + id} update={update} receiptActions={networkUnavailable ? undefined : attachments}
+              focusReceipts={query.get('section') === 'hoa-don'} disabled={networkUnavailable || detail.loading || Boolean(detail.error)} /> :
+            <ExpenseDetail data={data} expense={expense} key={id} update={update} receiptActions={attachments} />;
+        }
         break;
-      case 'so-du': content = <Balances data={data} update={update} loading={transfers.loading} disabled={overview.loading || mutation.busy} receiptActions={networkUnavailable ? undefined : attachments} />; break;
+      case 'so-du':
+        moneyLayout = true;
+        content = <Balances data={data} update={update} loading={transfers.loading} disabled={overview.loading || mutation.busy} receiptActions={networkUnavailable ? undefined : attachments} />;
+        break;
       case 'quyet-toan':
+        moneyLayout = true;
         content = <Settlements data={data} update={update} onMore={history.more} loading={history.loading} remoteFilter={historyFilter} disabled={overview.loading || mutation.busy}
           receiptActions={networkUnavailable ? undefined : attachments}
           onFilter={status => replaceRoute(tripRoute(selected, 'quyet-toan', undefined, 'status=' + status))} />;
@@ -432,16 +443,15 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   const updating = Boolean(data && overview.loading);
   const pendingHelp = data && mutation.code === 'PENDING_SETTLEMENTS_FOR_PARTICIPANT'
     ? { label: 'Mở các khoản đang chờ xác nhận', href: tripHref(data, 'quyet-toan') } : undefined;
-  return <WorkspaceShell hash={hash} route={route} data={data} profileName={session.user.displayName}
-    refresh={canRefresh && !mutation.busy ? refresh : undefined} updateBusy={mutation.busy}>
+  const notices = <>
     {mutation.busy && <div className="inline-note workspace-notice" role="status">Đang lưu trên máy chủ…</div>}
     {!mutation.busy && updating && <div className="inline-note workspace-notice" role="status">Đang cập nhật dữ liệu…</div>}
     {(mutation.error || readError || staleSuggestions) && <div className="inline-note error workspace-notice" role="alert">
       <span>{mutation.error || readError || 'Số dư vừa thay đổi. Tải lại để xem gợi ý mới.'}</span>
-      <button className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button>
+      <button type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button>
     </div>}
     {notice && <p className="inline-note workspace-notice" role="status">{notice}</p>}
-    {data && !financialSnapshot(data).complete && <p className="inline-note error" role="alert"><span>Chưa đủ dữ liệu số dư để kết luận số tiền cần trả hoặc chốt chuyến. Tải lại dữ liệu để kiểm tra.</span><button className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button></p>}
+    {data && !financialSnapshot(data).complete && <p className="inline-note error" role="alert"><span>Chưa đủ dữ liệu số dư để kết luận số tiền cần trả hoặc chốt chuyến. Tải lại dữ liệu để kiểm tra.</span><button type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button></p>}
     {storageError && <p className="inline-note error" role="status">Thiết bị gặp lỗi khi lưu hoặc xóa dữ liệu ngoại tuyến.</p>}
     {data && networkUnavailable && (offlineCache || overview.loadedAt) && <p className="inline-note" role="status">
       Dữ liệu đã tải trước đó lúc {new Date(offlineCache?.at ?? overview.loadedAt!).toLocaleString('vi-VN')}.
@@ -449,6 +459,9 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
     </p>}
     {data?.remote?.suspended && <p className="inline-note" role="status">Chuyến đang tạm khóa. Bạn vẫn có thể xem lịch sử.</p>}
     <PendingOperations api={api} busy={mutation.busy} />
+  </>;
+  return <WorkspaceShell hash={hash} route={route} data={data} profileName={session.user.displayName} moneyLayout={moneyLayout}
+    refresh={canRefresh && !mutation.busy ? refresh : undefined} updateBusy={mutation.busy} notices={notices} noticeError={mutation.error}>
     <MutationFeedback.Provider value={{ busy: mutation.busy || updating, offline: networkUnavailable, error: mutation.error, recovery: pendingHelp }}>
       {content}
     </MutationFeedback.Provider>

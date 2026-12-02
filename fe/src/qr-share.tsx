@@ -1,10 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { money } from './model';
 
-export type QrShareInfo = { group: string; from: string; to: string; context?: string; url: string };
-export type PreparedQrShare = { src: string; file: File; text: string; title?: string };
+export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string };
+export type PreparedQrShare = { src: string; file: File; invitation?: { text: string; title: string } };
 
 function drawLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lineHeight: number, limit = 2) {
   const words = Array.from(text.replace(/\s+/g, ' ').trim());
@@ -36,7 +36,7 @@ export async function prepareQrShare(qrSrc: string, info: QrShareInfo, amount: n
   ctx.fillStyle = '#ffffff'; ctx.font = '700 40px sans-serif'; ctx.fillText('ShareBill', 56, 62);
   ctx.font = '24px sans-serif'; drawLines(ctx, info.group, 56, 105, 788, 30, 1);
   ctx.fillStyle = '#14243a'; ctx.font = '600 27px sans-serif';
-  drawLines(ctx, info.context ?? 'Quyết toán chi tiêu của nhóm', 56, 188, 788, 36);
+  drawLines(ctx, info.expenseTitle ? 'Khoản chi: ' + info.expenseTitle : 'Quyết toán chi tiêu của nhóm', 56, 188, 788, 36);
   ctx.fillStyle = '#53647a'; ctx.font = '22px sans-serif'; ctx.fillText('NGƯỜI CHUYỂN', 56, 278);
   ctx.fillStyle = '#14243a'; ctx.font = '600 32px sans-serif'; drawLines(ctx, info.from, 56, 324, 788, 38);
   ctx.fillStyle = '#53647a'; ctx.font = '22px sans-serif'; ctx.fillText('NGƯỜI NHẬN', 56, 410);
@@ -45,17 +45,15 @@ export async function prepareQrShare(qrSrc: string, info: QrShareInfo, amount: n
   ctx.fillStyle = '#006c62'; ctx.font = '700 64px sans-serif'; ctx.fillText(money(amount), 56, 626);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(image, 194, 650, 512, 512);
   ctx.fillStyle = '#53647a'; ctx.font = '22px sans-serif';
-  ctx.fillText('Quét ảnh bằng ứng dụng ngân hàng.', 56, 1210);
+  ctx.fillText('Lưu ảnh rồi chọn ảnh trong mục Quét QR của ứng dụng ngân hàng.', 56, 1210);
   ctx.font = '20px sans-serif';
-  ctx.fillText('Số còn nợ đã trừ tiền ứng và các khoản đã xác nhận.', 56, 1250);
+  ctx.fillText(info.expenseTitle ? 'Phần của khoản chi này, chưa trừ các khoản đã chuyển.' : 'Công nợ đã trừ tiền ứng và các khoản đã xác nhận.', 56, 1250);
   ctx.fillText('Đối chiếu số dư hiện tại trong ShareBill trước khi chuyển.', 56, 1284);
   ctx.font = '18px sans-serif';
   ctx.fillText('Tạo lúc ' + new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), 56, 1344);
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Chưa tạo được ảnh chia sẻ.')), 'image/png'));
   const safeName = info.from.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'thanh-vien';
-  return { src: canvas.toDataURL('image/png'), file: new File([blob], 'sharebill-' + safeName + '-' + amount + '.png', { type: 'image/png' }),
-    text: [info.group, info.context, info.from + ' chuyển ' + money(amount) + ' cho ' + info.to + '.',
-      'Số còn nợ hiện tại, đã trừ tiền ứng và các khoản đã xác nhận.', 'Kiểm tra số dư trước khi chuyển: ' + info.url].filter(Boolean).join('\n') };
+  return { src: canvas.toDataURL('image/png'), file: new File([blob], 'sharebill-' + safeName + '-' + amount + '.png', { type: 'image/png' }) };
 }
 
 /** The invite capability stays in the URL fragment and is encoded locally. */
@@ -80,10 +78,11 @@ export async function prepareInviteQrShare(url: string, group: string, expiresAt
   ctx.fillText('Đăng nhập ShareBill rồi xác nhận tham gia.', 56, 1060);
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Chưa tạo được QR lời mời.')), 'image/png'));
   return { src: canvas.toDataURL('image/png'), file: new File([blob], 'sharebill-loi-moi.png', { type: 'image/png' }),
-    title: 'ShareBill · Mời vào chuyến đi', text: ['Mời bạn tham gia chuyến đi ' + group + '.', 'Hết hạn: ' + expiry, url].join('\n') };
+    invitation: { title: 'ShareBill · Mời vào chuyến đi', text: ['Mời bạn tham gia chuyến đi ' + group + '.', 'Hết hạn: ' + expiry, url].join('\n') } };
 }
 
-export function QrShareActions({ prepared }: { prepared: PreparedQrShare }) {
+export function QrShareActions({ prepared, children }: { prepared: PreparedQrShare; children?: ReactNode }) {
+  const { invitation } = prepared;
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
@@ -92,7 +91,7 @@ export function QrShareActions({ prepared }: { prepared: PreparedQrShare }) {
     if (locked.current) return;
     locked.current = true; setBusy(true); setMessage('');
     try {
-      const data: ShareData = { files: [prepared.file], title: prepared.title ?? 'ShareBill · QR chuyển tiền', text: prepared.text };
+      const data: ShareData = { files: [prepared.file], ...invitation };
       if (!navigator.share || !navigator.canShare?.({ files: data.files })) {
         setMessage('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp. Hãy tải hoặc sao chép ảnh, mở Zalo rồi gửi vào cuộc trò chuyện.'); return;
       }
@@ -102,22 +101,28 @@ export function QrShareActions({ prepared }: { prepared: PreparedQrShare }) {
       if (!(cause instanceof DOMException && cause.name === 'AbortError')) setMessage('Chưa chia sẻ được ảnh. Hãy tải hoặc sao chép ảnh rồi gửi trong Zalo.');
     } finally { locked.current = false; setBusy(false); }
   }
+  const downloadLabel = invitation ? 'Tải ảnh gửi Zalo' : 'Tải ảnh QR';
   return <div className="qr-share-actions">
-    <button type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</button>
-    <a className="secondary-button" href={prepared.src} download={prepared.file.name}>Tải ảnh gửi Zalo</a>
+    <div className={invitation ? 'qr-file-actions' : 'qr-file-actions qr-payment-actions'}>
+      <button type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</button>
+      <a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a>
+    </div>
+    {message && <p role="status">{message}</p>}
+    {children}
     <button type="button" className="secondary-button" onClick={async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': prepared.file })]);
         setMessage('Đã sao chép ảnh. Mở Zalo, dán ảnh vào cuộc trò chuyện rồi bấm gửi.');
-      } catch { setMessage('Chưa sao chép được ảnh. Bấm Tải ảnh gửi Zalo rồi đính kèm ảnh trong cuộc trò chuyện.'); }
+      } catch { setMessage('Chưa sao chép được ảnh. Bấm ' + downloadLabel + ' rồi đính kèm ảnh trong cuộc trò chuyện.'); }
     }}>Sao chép ảnh</button>
-    <a className="secondary-button" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web</a>
-    <button type="button" className="text-button" onClick={async () => {
-      try { await navigator.clipboard.writeText(prepared.text); setMessage('Đã sao chép nội dung.'); }
-      catch { setManualCopy(true); setMessage('Không thể sao chép tự động.'); }
-    }}>Sao chép nội dung gửi nhóm</button>
-    <p className="payment-caption">Chọn Zalo trong bảng chia sẻ. Nếu không thấy Zalo, tải hoặc sao chép ảnh rồi mở Zalo để gửi.</p>
-    {message && <p role="status">{message}</p>}
-    {manualCopy && <label>Nội dung gửi nhóm Zalo<textarea readOnly value={prepared.text} rows={6} /></label>}
+    {invitation ? <>
+      <a className="secondary-button" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web</a>
+      <button type="button" className="text-button" onClick={async () => {
+        try { await navigator.clipboard.writeText(invitation.text); setMessage('Đã sao chép nội dung.'); }
+        catch { setManualCopy(true); setMessage('Không thể sao chép tự động.'); }
+      }}>Sao chép nội dung gửi nhóm</button>
+      <p className="payment-caption">Chọn Zalo trong bảng chia sẻ. Nếu không thấy Zalo, tải hoặc sao chép ảnh rồi mở Zalo để gửi.</p>
+      {manualCopy && <label>Nội dung gửi nhóm Zalo<textarea readOnly value={invitation.text} rows={6} /></label>}
+    </> : <p className="payment-caption">Gửi ảnh vào nhóm Zalo. Người nhận lưu ảnh, rồi chọn ảnh trong mục Quét QR của ứng dụng ngân hàng.</p>}
   </div>;
 }

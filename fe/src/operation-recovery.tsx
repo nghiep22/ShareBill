@@ -54,7 +54,7 @@ export function PendingOperations({ api, busy }: { api: ShareBillApi; busy: bool
           api.acknowledgeOperation(entry.key);
           setResult(undefined);
           setMessage('');
-        }}>Mở kết quả đã lưu</a> : <button className="text-button" disabled={Boolean(checking)} onClick={() => void check(entry.key)}>
+        }}>Mở kết quả đã lưu</a> : <button type="button" className="text-button" disabled={Boolean(checking)} onClick={() => void check(entry.key)}>
           {checking === entry.key ? 'Đang kiểm tra…' : 'Kiểm tra kết quả'}
         </button>}
       </div>)}
