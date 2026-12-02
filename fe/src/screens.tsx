@@ -16,7 +16,7 @@ export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading
   const setArchived = onStatus ?? setLocalArchived;
   const trips = Object.entries(state.trips).filter(([, data]) => data.trip.closed === archived);
   return <>
-    <PageTitle title="Chuyến đi của tôi" description="Xem và quản lý chi tiêu theo từng chuyến.">
+    <PageTitle title="Chuyến đi của tôi">
       <a className="primary-button compact" href="#tao-chuyen"><Plus size={19} aria-hidden /> Tạo chuyến đi</a>
     </PageTitle>
     <div className="segmented compact-segments" aria-label="Trạng thái chuyến đi">
@@ -118,7 +118,6 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
     <div className="card field-card">
       <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
       <h1>{registering ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-      <p>Lưu chuyến đi và chia chi phí với các thành viên trong nhóm.</p>
       <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
         {registering && <label>Tên hiển thị<input name="name" autoComplete="name" maxLength={80} required disabled={busy} /></label>}
         <label>Email<input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></label>

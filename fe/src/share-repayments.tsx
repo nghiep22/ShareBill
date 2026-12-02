@@ -28,7 +28,6 @@ export function ShareRepaymentQrs({ data, actions, disabled, expense }: { data: 
       {chosen && <button type="button" className="secondary-button" onClick={() => setSelected('')}>Chọn người khác</button>}
       <button type="button" className="secondary-button" onClick={() => setOpen(false)}>Xong</button>
     </div>}>
-      {expense && <p className="inline-note">Phần chia của khoản chi, chưa trừ các khoản đã chuyển. <a href={tripHref(data, 'so-du')}>Xem công nợ còn lại</a>.</p>}
       {!ready ? <p role="status">Đang cập nhật số tiền cần chuyển…</p> : chosen ? <>
         {receiver?.paymentQrReceiptId ? <PaymentLinkQr key={chosen.from + '/' + chosen.to + '/' + chosen.amount + '/' + receiver.paymentQrReceiptId} actions={actions}
           from={chosen.from} to={chosen.to} amount={chosen.amount} expenseId={expense?.id}

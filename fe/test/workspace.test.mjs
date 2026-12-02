@@ -937,7 +937,7 @@ test('offline group drafts retain equal sharing and use current membership after
   await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).waitFor();
   assert.equal(await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).count(), 1);
   await page.evaluate(url => { window.location.hash = new URL(url).hash; }, screen('so-du'));
-  await heading(page, 'Tổng chi chia đều cho 2 thành viên');
+  await heading(page, 'Số dư & quyết toán');
   await page.locator('.balance-hero').getByText('75.000đ', { exact: true }).waitFor();
   await page.evaluate(url => { window.location.hash = new URL(url).hash; }, screen('them-khoan-chi'));
   await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).waitFor();
@@ -1431,12 +1431,12 @@ test('group expenses select their own people and bill QR uses 350000 instead of 
   await dialog.locator('.share-chosen').getByText('350.000đ', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.goto(web + '/#tai-khoan'); await page.getByLabel('Tin cậy thiết bị này').check();
-  await page.goto(screen('so-du')); await heading(page, 'Phần chia theo từng khoản');
+  await page.goto(screen('so-du')); await heading(page, 'Số dư & quyết toán');
   await page.getByRole('region', { name: 'Số dư của Bình', exact: true }).getByText('775.000đ', { exact: true }).first().waitFor();
   await waitForPrivateRecord(page);
   if (process.env.SHAREBILL_PWA_TEST === '1') {
     await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })); });
-    await context.setOffline(true); await page.reload(); await heading(page, 'Phần chia theo từng khoản');
+    await context.setOffline(true); await page.reload(); await heading(page, 'Số dư & quyết toán');
     await page.getByRole('region', { name: 'Số dư của Bình', exact: true }).getByText('775.000đ', { exact: true }).first().waitFor();
     await context.setOffline(false); await page.evaluate(() => window.dispatchEvent(new Event('online')));
   }
@@ -1531,7 +1531,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await memberPage.goto(screen('so-du'));
   await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
   await memberPage.locator('.balance-hero').getByText('1.050.000đ', { exact: true }).waitFor();
-  await memberPage.getByRole('heading', { name: 'Tổng chi chia đều cho 2 thành viên', exact: true }).waitFor();
+  await memberPage.getByRole('heading', { name: 'Số dư & quyết toán', exact: true }).waitFor();
   await memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByText('1.050.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.getByText('Chưa liên kết', { exact: true }).count(), 0);
   await memberPage.goto(screen('thanh-vien'));
@@ -1628,7 +1628,7 @@ test('group expense edits preserve financial history after a payer leaves and re
   await page.getByText('Đã gỡ quyền · Giữ phần chia lúc chốt', { exact: true }).waitFor();
   assert.deepEqual((await call(root + '/overview', session)).balances, balanced.balances);
   await page.goto(screen('so-du'));
-  await page.getByRole('heading', { name: 'Tổng chi chia đều cho 2 thành viên', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Số dư & quyết toán', exact: true }).waitFor();
 });
 
 test('existing groups automatically upgrade old costs and hide unused manual duplicate names', async t => {
@@ -1651,7 +1651,7 @@ test('existing groups automatically upgrade old costs and hide unused manual dup
   fixtureApp ??= initializeApp({ projectId: 'demo-sharebill' }, 'browser-fixtures');
   await getFirestore(fixtureApp).doc(root).update({ sharingMode: FieldValue.delete() });
   await page.goto(screen('so-du'));
-  await heading(page, 'Tổng chi chia đều cho 2 thành viên');
+  await heading(page, 'Số dư & quyết toán');
   await page.getByRole('region', { name: 'Số dư của aaa', exact: true }).getByText('120.000đ', { exact: true }).first().waitFor();
   await page.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByText('120.000đ', { exact: true }).waitFor();
   assert.equal(await page.locator('.balance-member').count(), 2);
@@ -1966,20 +1966,12 @@ test('shares the same downloadable payment QR with the payable amount and its li
   await page.getByRole('button', { name: 'Lưu QR nhận tiền', exact: true }).click();
   await page.getByRole('button', { name: 'Đổi QR nhận tiền', exact: true }).waitFor();
   await context.addInitScript(() => {
-    window.__shareCalls = 0; window.__shareMode = 'full'; window.__linkShares = [];
+    window.__shareCalls = 0; window.__shareMode = 'full';
     Object.defineProperty(navigator, 'canShare', { configurable: true,
-      value: data => window.__shareMode === 'full' || (window.__shareMode === 'image' && !data.text) ||
-        (window.__shareMode === 'link' && !data.files) });
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => {
-      if (window.__clipboardBlocked) throw new DOMException('Denied', 'NotAllowedError');
-      window.__copiedQrText = text;
-    } } });
+      value: data => window.__shareMode === 'full' || (window.__shareMode === 'image' && !data.text) });
     Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.__shareCalls++;
-      if (!data.files) {
-        if (window.__linkShareFailure) throw new DOMException('Blocked', window.__linkShareFailure);
-        window.__linkShares.push({ ...data }); return;
-      }
+      if (window.__shareFailure) throw new DOMException('Blocked', window.__shareFailure);
       const file = data.files[0], hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       window.__sharedQr = { text: data.text, title: data.title, fileCount: data.files.length, name: file.name, type: file.type,
         hash: Array.from(new Uint8Array(hash)).map(value => value.toString(16).padStart(2, '0')).join('') };
@@ -2024,56 +2016,38 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.equal(shared.text.split('\n')[0], 'Bình cần chuyển 100.000đ cho An.');
   assert.ok(shared.text.includes('Ăn tối chia nhóm'));
   assert.equal(shared.text.split('\n').at(-1), decoded.data);
-  assert.equal(await dialog.getByRole('link', { name: 'Mở trang thanh toán', exact: true }).getAttribute('href'), decoded.data);
   assert.equal(shared.fileCount, 1);
-  const shareLink = dialog.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true });
-  const copyLink = dialog.getByRole('button', { name: 'Sao chép liên kết thanh toán', exact: true });
-  await page.evaluate(() => { window.__shareMode = 'link'; });
-  await shareLink.click();
-  await dialog.getByRole('status').filter({ hasText: 'Đã mở chia sẻ liên kết.' }).waitFor();
-  const linkShare = await page.evaluate(() => window.__linkShares[0]);
-  assert.equal(linkShare.url, decoded.data);
-  assert.equal(linkShare.title, shared.title);
-  assert.equal(linkShare.text + '\n' + linkShare.url, shared.text);
-  assert.equal(linkShare.files, undefined);
-  await copyLink.click();
-  assert.equal(await page.evaluate(() => window.__copiedQrText), decoded.data);
-  await page.evaluate(() => { window.__linkShareFailure = 'AbortError'; });
-  await shareLink.click();
-  assert.equal(await dialog.getByRole('status').count(), 0, 'Cancelling link sharing returns to the QR');
-  await page.evaluate(() => { window.__linkShareFailure = 'NotAllowedError'; });
-  await shareLink.click();
-  await dialog.getByRole('status').filter({ hasText: 'Chưa chia sẻ được liên kết.' }).waitFor();
-  const copy = dialog.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true });
-  await copy.click();
-  assert.equal(await page.evaluate(() => window.__copiedQrText), shared.text);
-  assert.equal(await dialog.getByRole('link', { name: 'Mở Zalo Web', exact: true }).getAttribute('href'), 'https://chat.zalo.me/');
-  await page.evaluate(() => { window.__shareMode = 'image'; window.__clipboardBlocked = true; });
+  const actions = dialog.locator('.qr-share-actions');
+  assert.deepEqual(await actions.getByRole('button').allTextContents(), ['Chia sẻ ảnh']);
+  assert.deepEqual(await actions.getByRole('link').allTextContents(), ['Tải ảnh QR']);
+  if (process.env.SHAREBILL_QR_SHARE_SCREENSHOT) await page.screenshot({ path: process.env.SHAREBILL_QR_SHARE_SCREENSHOT });
+  await page.evaluate(() => { window.__shareMode = 'image'; });
   await share.click();
-  await dialog.getByRole('status').filter({ hasText: 'để gửi kèm tin nhắn' }).waitFor();
+  await dialog.getByRole('status').filter({ hasText: 'Đã mở chia sẻ ảnh.' }).waitFor();
   assert.equal(await page.evaluate(() => window.__sharedQr.text), undefined);
   assert.equal(await page.evaluate(() => window.__sharedQr.hash), shared.hash);
-  await copy.click();
-  assert.equal(await dialog.getByRole('textbox', { name: 'Nội dung gửi nhóm Zalo', exact: true }).inputValue(), shared.text);
-  await copyLink.click();
-  assert.equal(await dialog.getByRole('textbox', { name: 'Đường dẫn thanh toán', exact: true }).inputValue(), decoded.data);
+  await page.evaluate(() => { window.__shareFailure = 'AbortError'; });
+  await share.click();
+  assert.equal(await actions.getByRole('status').count(), 0, 'Cancelling sharing returns to the QR');
+  await page.evaluate(() => { window.__shareFailure = 'NotAllowedError'; });
+  await share.click();
+  await actions.getByRole('status').filter({ hasText: 'Chưa chia sẻ được ảnh.' }).waitFor();
+  assert.ok((await actions.getByRole('status').textContent()).includes('Tải ảnh QR'));
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Sharing layout fits ' + width);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { window.__shareMode = 'unsupported'; });
-  await shareLink.click();
-  await dialog.getByRole('status').filter({ hasText: 'Thiết bị chưa hỗ trợ chia sẻ liên kết trực tiếp.' }).waitFor();
   await share.click();
   await dialog.getByText('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp.', { exact: false }).waitFor();
   assert.equal(await download.isVisible(), true);
-  assert.equal(await page.evaluate(() => window.__shareCalls), 5);
+  assert.equal(await page.evaluate(() => window.__shareCalls), 4);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.equal(writes.length, 0, 'Sharing does not create or confirm settlements');
   assert.equal((await call(root + '/settlements?status=pending', session)).items[0].id, pending.id);
   if (process.env.SHAREBILL_SHARED_QR_IMAGE) await writeFile(process.env.SHAREBILL_SHARED_QR_IMAGE, bytes);
-  if (process.env.SHAREBILL_QR_SHARE_SCREENSHOT) await page.screenshot({ path: process.env.SHAREBILL_QR_SHARE_SCREENSHOT });
+
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.goto(screen('so-du'));
   await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).click();
@@ -2103,9 +2077,11 @@ test('a shared payment page opens publicly, chooses a bank and asks the payer to
   await page.goto(screen('so-du'));
   await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).click();
   await page.getByRole('button', { name: 'Tạo QR cho Bình thanh toán', exact: true }).click();
-  const sharePage = page.getByRole('link', { name: 'Mở trang thanh toán', exact: true });
-  await sharePage.waitFor();
-  const url = await sharePage.getAttribute('href');
+  await page.getByRole('link', { name: 'Tải ảnh QR', exact: true }).waitFor();
+  const link = await call(root + '/payment-links', session, { method: 'POST', body: {
+    fromParticipantId: person.id, toParticipantId: trip.ownerParticipantId, amountMinor: 120000,
+  } });
+  const url = web + '/#thanh-toan/' + link.token;
 
   const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 } });
   t.after(() => anonymous.close());

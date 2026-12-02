@@ -356,7 +356,6 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
         {automatic ? <section className="card field-card" aria-label="Chia đều tự động" id="expense-split" tabIndex={-1}>
           <h2>Khoản cũ chia đều cho cả nhóm</h2>
           {errorIn('split')}
-          <p>Giữ cách chia cũ khi chỉ sửa nội dung. Chọn người riêng sẽ cập nhật phần chia và công nợ của khoản này.</p>
           <button type="button" className="secondary-button" onClick={() => { setSelected(active.map(member => member.id)); setMode('equal'); setCustomSplit(true); }}>Chọn người cho khoản này</button>
           <a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền của từng người</a>
         </section> : <fieldset className="card field-card" id="expense-split" tabIndex={-1}>
@@ -481,13 +480,11 @@ export function ExpenseDetail({ data, expense, update, receiptActions }: { data:
         <div key={member.id} className="list-row" aria-label={'Phần phải chịu của ' + nameOf(data, member.id)}><Avatar member={member} /><span className="row-text"><strong>{nameOf(data, member.id)}{member.id === viewerOf(data) && ' (bạn)'}</strong><span>{member.id === expense.payer ? 'Người đã ứng tiền' : 'Phần được chia'}{!active.some(person => person.id === member.id) && (data.remote?.sharingMode === 'group-equal' ? ' · Đã rời nhóm' : ' · Ngừng dùng')}</span></span>
           <strong className="row-end"><Amount value={shares![member.id]} /></strong></div>
       )}</div>
-      {data.remote?.sharingMode === 'group-equal' && expense.sharingScope !== 'selected' && <p className="inline-note">Khoản cũ vẫn chia đều cho các thành viên đang được tính trong nhóm. Phần lẻ của các khoản cũ được cân bằng trên tổng chi.</p>}
       <a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền còn cần trả / được nhận</a>
     </section>
     <section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi">
       <h2 id="bill-receipts" tabIndex={-1}><ReceiptText size={18} aria-hidden /> Ảnh hóa đơn <span className="tag">{receipts.length}/3 ảnh</span></h2>
       {receipts.length ? <>
-        <p>Bấm vào ảnh để xem hóa đơn.</p>
         <div className="receipt-grid">{receipts.map(receipt => <PaymentImage key={receipt.id} receipt={receipt} actions={receiptActions} label={receipt.name} onOpen={() => setImage(receipt)} />)}</div>
       </> : <p>Khoản chi này chưa có ảnh hóa đơn.</p>}
       {editable && <a className="secondary-button" href={receiptsHref}>

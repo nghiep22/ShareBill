@@ -57,7 +57,6 @@ export function InviteShare({ url, group, expiresAt }: { url: string; group: str
     <a className="text-button" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo để gửi liên kết</a>
     {notice && <p role="status">{notice}</p>}
     <h3>QR tham gia chuyến đi</h3>
-    <p>Quét QR bằng camera điện thoại hoặc Zalo để mở lời mời. Đăng nhập rồi xác nhận tham gia chuyến đi.</p>
     {prepared ? <div className="payment-image invite-qr">
       <img src={prepared.src} alt={'QR mời tham gia chuyến đi ' + group} width={900} height={1120} />
       <QrShareActions prepared={prepared} />

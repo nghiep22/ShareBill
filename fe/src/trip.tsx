@@ -96,7 +96,6 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
       <button aria-pressed={!memberView} onClick={() => { setMemberView(false); setNotice(''); }}>Chủ chuyến</button>
       <button aria-pressed={memberView} onClick={() => { setMemberView(true); setNotice(''); }}>Góc nhìn thành viên</button>
     </div>}
-    {!ownerView && <p className="inline-note"><Users size={18} aria-hidden /> {data.ownerId || !data.remote ? nameOf(data, ownerOf(data)) : 'Chủ chuyến'} quản lý lịch trình.{writable && ' Thành viên có thể đề xuất điểm đến.'}</p>}
     {loading && <p className="inline-note" role="status">Đang cập nhật lịch trình…</p>}
     <section className="card field-card itinerary-controls" aria-label="Chọn ngày xem lịch trình">
       <label className="itinerary-day-picker">Ngày xem lịch trình

@@ -35,7 +35,6 @@ export function BankPicker({ payload, amount, onClose }: { payload: string; amou
   return <Dialog title="Chọn ngân hàng chuyển tiền" onClose={onClose}>
     {result && <>
       <p>Chuyển tới {transfer.accountNumber} · {result.bank.shortName}.</p>
-      <p className="payment-caption">Ngân hàng hỗ trợ sẽ điền sẵn thông tin. Bạn kiểm tra người nhận và số tiền trong ứng dụng trước khi xác nhận.</p>
       <div className="bank-app-list">{result.apps.map(app => {
         const query = new URLSearchParams({ app: app.appId, ba: transfer.accountNumber + '@' + result.bank.code.toLowerCase(),
           am: String(amount), tn: transfer.content || 'ShareBill', url: window.location.origin });
@@ -45,6 +44,5 @@ export function BankPicker({ payload, amount, onClose }: { payload: string; amou
     </>}
     {!result && !error && <p role="status">Đang tải danh sách ngân hàng…</p>}
     {error && <><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tải lại</button></>}
-    <p className="payment-caption">Mở ứng dụng qua VietQR. Khi chuyển xong, quay lại trang này và bấm Xác nhận đã chuyển.</p>
   </Dialog>;
 }

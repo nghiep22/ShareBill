@@ -306,13 +306,6 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
           : <button className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</button>)}
       </div>)}</div>
     </section>
-    {groupEqual && complete && <section className="card field-card" aria-label="Cách chia đều của nhóm">
-      <h2>{hasSelected ? 'Phần chia theo từng khoản' : <>Tổng chi chia đều cho {group.length} thành viên</>}</h2>
-      {hasSelected ? <>
-        <p>Mỗi người chịu tổng các phần đã chọn trong từng khoản chi.</p>
-        {data.remote!.total > allocatedTotal && <p>Các khoản cũ chia đều: <Amount value={data.remote!.total - allocatedTotal} /> cho {group.length} thành viên. Phần này được cộng vào số tiền từng người bên dưới.</p>}
-      </> : <p><Amount value={data.remote!.total} /> ÷ {group.length} người. Mỗi người chịu <strong><Amount value={Number(BigInt(data.remote!.total) / BigInt(group.length))} />{data.remote!.total % group.length > 0 && <> – <Amount value={Number(BigInt(data.remote!.total) / BigInt(group.length)) + 1} /></>}</strong>.</p>}
-    </section>}
     <section>
       <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><span className="tag">{visibleMembers.length} người</span></div>
       <div className="card rows">{visibleMembers.map(member => {

@@ -6,7 +6,6 @@ import { money } from './model';
 export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string };
 export type PreparedQrShare = {
   src: string; file: File; message: { text: string; title: string };
-  paymentLink?: { url: string; text: string };
 };
 
 function drawLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lineHeight: number, limit = 2) {
@@ -64,8 +63,7 @@ export async function prepareQrShare(url: string, info: QrShareInfo, amount: num
     'Mở trang thanh toán ShareBill',
   ];
   return { src: canvas.toDataURL('image/png'), file: new File([blob], 'sharebill-' + safeName + '-' + amount + '.png', { type: 'image/png' }),
-    message: { title: 'ShareBill · Chuyển ' + money(amount) + ' cho ' + info.to, text: [...lines, url].join('\n') },
-    paymentLink: { url, text: lines.join('\n') } };
+    message: { title: 'ShareBill · Chuyển ' + money(amount) + ' cho ' + info.to, text: [...lines, url].join('\n') } };
 }
 
 /** The invite capability stays in the URL fragment and is encoded locally. */
@@ -93,13 +91,12 @@ export async function prepareInviteQrShare(url: string, group: string, expiresAt
     message: { title: 'ShareBill · Mời vào chuyến đi', text: ['Mời bạn tham gia chuyến đi ' + group + '.', 'Hết hạn: ' + expiry, url].join('\n') } };
 }
 
-export function QrShareActions({ prepared, children, downloadLabel = 'Tải ảnh gửi Zalo' }: {
-  prepared: PreparedQrShare; children?: ReactNode; downloadLabel?: string;
+export function QrShareActions({ prepared, children, downloadLabel = 'Tải ảnh gửi Zalo', imageOnly = false }: {
+  prepared: PreparedQrShare; children?: ReactNode; downloadLabel?: string; imageOnly?: boolean;
 }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
-  const [manualLink, setManualLink] = useState(false);
   const locked = useRef(false);
   async function share() {
     if (locked.current) return;
@@ -107,64 +104,37 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
     try {
       const image = { files: [prepared.file] };
       if (!navigator.share || !navigator.canShare?.(image)) {
-        setNotice('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp. Hãy tải hoặc sao chép ảnh rồi gửi trong Zalo.'); return;
+        setNotice('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp. Bấm ' + downloadLabel + ' để gửi ảnh.'); return;
       }
       const data = { ...image, ...prepared.message };
       const canShareMessage = navigator.canShare(data);
       await navigator.share(canShareMessage ? data : image);
-      setNotice(canShareMessage ? 'Đã mở chia sẻ ảnh. Chọn Zalo và cuộc trò chuyện muốn gửi.' :
+      setNotice(canShareMessage || imageOnly ? 'Đã mở chia sẻ ảnh.' :
         'Đã mở chia sẻ ảnh. Bấm Sao chép nội dung gửi nhóm để gửi kèm tin nhắn.');
     }
     catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setNotice('Chưa chia sẻ được ảnh. Hãy tải hoặc sao chép ảnh rồi gửi trong Zalo.');
+      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setNotice('Chưa chia sẻ được ảnh. Bấm ' + downloadLabel + ' để gửi ảnh.');
     } finally { locked.current = false; setBusy(false); }
   }
 
-  async function shareLink() {
-    if (locked.current || !prepared.paymentLink) return;
-    locked.current = true; setBusy(true); setNotice('');
-    try {
-      const data = { title: prepared.message.title, ...prepared.paymentLink };
-      if (!navigator.share || (navigator.canShare && !navigator.canShare(data))) {
-        setNotice('Thiết bị chưa hỗ trợ chia sẻ liên kết trực tiếp. Sao chép liên kết thanh toán rồi mở Zalo để gửi.'); return;
-      }
-      await navigator.share(data);
-      setNotice('Đã mở chia sẻ liên kết. Chọn Zalo và cuộc trò chuyện muốn gửi.');
-    } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === 'AbortError')) {
-        setNotice('Chưa chia sẻ được liên kết. Sao chép liên kết thanh toán rồi gửi trong Zalo.');
-      }
-    } finally { locked.current = false; setBusy(false); }
-  }
   return <div className="qr-share-actions">
     <div className="qr-file-actions">
       <button type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</button>
       <a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a>
     </div>
     {notice && <p role="status">{notice}</p>}
-    {prepared.paymentLink && <>
-      <button type="button" className="secondary-button" disabled={busy} onClick={() => void shareLink()}>Chia sẻ liên kết qua Zalo</button>
-      <button type="button" className="text-button" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(prepared.paymentLink!.url);
-          setNotice('Đã sao chép liên kết thanh toán. Mở Zalo để dán và gửi.');
-        } catch { setManualLink(true); setNotice('Chọn đường dẫn thanh toán bên dưới để sao chép rồi gửi trong Zalo.'); }
-      }}>Sao chép liên kết thanh toán</button>
-      {manualLink && <label>Đường dẫn thanh toán<input readOnly value={prepared.paymentLink.url} onFocus={event => event.currentTarget.select()} /></label>}
-    </>}
-    <button type="button" className="text-button" onClick={async () => {
+    {!imageOnly && <><button type="button" className="text-button" onClick={async () => {
       try { await navigator.clipboard.writeText(prepared.message.text); setNotice('Đã sao chép nội dung.'); }
       catch { setManualCopy(true); setNotice('Không thể sao chép tự động.'); }
     }}>Sao chép nội dung gửi nhóm</button>
-    {manualCopy && <label>Nội dung gửi nhóm Zalo<textarea readOnly value={prepared.message.text} rows={6} onFocus={event => event.currentTarget.select()} /></label>}
+    {manualCopy && <label>Nội dung gửi nhóm Zalo<textarea readOnly value={prepared.message.text} rows={6} onFocus={event => event.currentTarget.select()} /></label>}</>}
     {children}
-    <button type="button" className="secondary-button" onClick={async () => {
+    {!imageOnly && <><button type="button" className="secondary-button" onClick={async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': prepared.file })]);
         setNotice('Đã sao chép ảnh. Mở Zalo, dán ảnh vào cuộc trò chuyện rồi bấm gửi.');
       } catch { setNotice('Chưa sao chép được ảnh. Bấm ' + downloadLabel + ' rồi đính kèm ảnh trong cuộc trò chuyện.'); }
     }}>Sao chép ảnh</button>
-    <a className="secondary-button" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web</a>
-    <p className="payment-caption">Nếu Zalo chỉ nhận ảnh, dùng Sao chép nội dung gửi nhóm rồi dán vào cuộc trò chuyện.</p>
+    <a className="secondary-button" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web</a></>}
   </div>;
 }

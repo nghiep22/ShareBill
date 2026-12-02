@@ -85,7 +85,7 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
     <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
     <section className="card field-card">
       <h2><ShieldCheck size={20} aria-hidden /> Quyền trong chuyến</h2>
-      <p><strong>{data.remote && !data.ownerId ? 'Chủ chuyến' : nameOf(data, ownerOf(data))}</strong> quản lý thành viên, lời mời và chốt chuyến. Thành viên có tài khoản có thể ghi khoản chi.</p>
+      <p>Chủ chuyến: <strong>{data.remote && !data.ownerId ? 'Chủ chuyến' : nameOf(data, ownerOf(data))}</strong></p>
     </section>
     {editing && !confirm && <Dialog title={selected ? 'Quản lý ' + nameOf(data, selected.id) : 'Thêm người chia tiền'} onClose={() => setEditing(null)}>
       {canEdit && <form className="field-card dialog-fields" onSubmit={save}>

@@ -114,7 +114,6 @@ export function PaymentPage({ token, session, api, onSignIn }: {
       {session && preview.status !== 'payable' && <a className="secondary-button" href={'#chuyen/' + preview.tripId + '/quyet-toan?status=pending'}>Xem lịch sử chuyển tiền</a>}
     </section> : !error && <p role="status">Đang tải thông tin thanh toán…</p>}
     {error && <div className="card field-card"><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Tải lại</button></div>}
-    {preview?.status === 'payable' && <p className="payment-caption">Sau khi chuyển, gửi ảnh giao dịch để người nhận xác nhận tiền về.</p>}
     {banks && qr && preview && <BankPicker payload={qr.payload} amount={preview.amountMinor} onClose={() => setBanks(false)} />}
     {confirming && preview && <Dialog title="Xác nhận đã chuyển" onClose={() => { if (!uploading && !saving) setConfirming(false); }} footer={canConfirm && <button className="primary-button" disabled={!proof || uploading || saving} onClick={() => void confirm()}>{saving ? 'Đang gửi…' : 'Gửi xác nhận đã chuyển'}</button>}>
       <p>{preview.from.name} → {preview.to.name} · <Amount value={preview.amountMinor} /></p>
