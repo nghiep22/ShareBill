@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import type { LocalWorkspace, Profile } from './local-workspace';
 import { activeExpenses, dateRange, defaultTimezone, nameOf, type Demo, type Trip } from './model';
 import { Amount, Empty, PageTitle } from './ui';
-import { tripHref } from './workspace-route';
+import { authRoute, tripHref } from './workspace-route';
 
 export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading }: {
   state: LocalWorkspace; onOpen: (id: string) => void; onStatus?: (archived: boolean) => void;
@@ -99,7 +99,9 @@ export function CreateTrip({ profile, onCreate, remote }: { profile?: Profile; o
   </div>;
 }
 
-export function SignIn({ registering, onSubmit, busy = false }: { registering: boolean; onSubmit: (profile: Profile, password: string) => void; busy?: boolean }) {
+export function SignIn({ registering, onSubmit, busy = false, invite }: {
+  registering: boolean; onSubmit: (profile: Profile, password: string) => void; busy?: boolean; invite?: string;
+}) {
   const [error, setError] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const passwordId = useId();
@@ -132,13 +134,13 @@ export function SignIn({ registering, onSubmit, busy = false }: { registering: b
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary-button" disabled={busy}>{busy ? registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…' : registering ? 'Tạo tài khoản' : 'Đăng nhập'} <ArrowRight size={17} aria-hidden /></button>
       </form>
-      {!registering && <a className="text-button" href="#quen-mat-khau">Quên mật khẩu?</a>}
-      <a className="text-button" href={registering ? '#dang-nhap' : '#dang-ky'}>{registering ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</a>
+      {!registering && <a className="text-button" href={'#' + authRoute('quen-mat-khau', invite)}>Quên mật khẩu?</a>}
+      <a className="text-button" href={'#' + authRoute(registering ? 'dang-nhap' : 'dang-ky', invite)}>{registering ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</a>
     </div>
   </div>;
 }
 
-export function PasswordReset({ busy, onSubmit }: { busy: boolean; onSubmit: (email: string, onSent: () => void) => void }) {
+export function PasswordReset({ busy, onSubmit, invite }: { busy: boolean; onSubmit: (email: string, onSent: () => void) => void; invite?: string }) {
   const [sent, setSent] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -157,7 +159,7 @@ export function PasswordReset({ busy, onSubmit }: { busy: boolean; onSubmit: (em
           <button className="primary-button" disabled={busy}>{busy ? 'Đang gửi yêu cầu…' : 'Gửi hướng dẫn'} <ArrowRight size={17} aria-hidden /></button>
         </form>
       </>}
-      <a className="text-button" href="#dang-nhap">Về đăng nhập</a>
+      <a className="text-button" href={'#' + authRoute('dang-nhap', invite)}>Về đăng nhập</a>
     </div>
   </div>;
 }

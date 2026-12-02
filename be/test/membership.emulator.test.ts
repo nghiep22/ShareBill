@@ -148,7 +148,11 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     const replay = await post('/api/v1/invites/accept', { token: invitation.token }, winner, undefined, keys[index]);
     expect(replay.headers['idempotency-replayed']).toBe('true');
     expect(replay.json().data).toEqual(joined);
-    expect((await post('/api/v1/invites/preview', { token: invitation.token }, winner)).statusCode).toBe(404);
+    const reopened = await post('/api/v1/invites/preview', { token: invitation.token }, winner);
+    expect(reopened.statusCode).toBe(200);
+    expect(reopened.json().data).toMatchObject({ alreadyMember: true, trip: { id: f.id } });
+    expect((await post('/api/v1/invites/preview', { token: invitation.token }, loser)).statusCode).toBe(404);
+    expect((await post('/api/v1/invites/accept', { token: invitation.token }, winner)).statusCode).toBe(404);
     expect((await post('/api/v1/invites/accept', { token: invitation.token }, loser)).statusCode).toBe(404);
     expect((await checkDatabase(db(), { tripId: f.id, pageSize: 20 })).issues).toEqual([]);
   }, 30_000);
@@ -157,8 +161,9 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     const f = await fixture(), person = await register(), invitation = await invite(f);
     const inviteRef = f.trip.collection('invites').doc(invitation.id), baseline = (await inviteRef.get()).data()!;
     const lookupRef = db().doc(`inviteTokens/${inviteTokenHash(invitation.token)}`), lookup = (await lookupRef.get()).data()!;
+    const expiredAt = Timestamp.fromMillis(Date.now() - 1);
     const states = [
-      { invite: { createdAt: Timestamp.fromMillis(Date.now() - 10_000), expiresAt: Timestamp.fromMillis(Date.now() - 1) } },
+      { invite: { createdAt: Timestamp.fromMillis(Date.now() - 10_000), expiresAt: expiredAt }, lookup: { expiresAt: expiredAt } },
       { invite: { revokedAt: Timestamp.now() } }, { trip: { inviteEpoch: 2 } },
       { trip: { status: 'archived' } }, { trip: { moderationStatus: 'suspended' } },
       { lookup: { expiresAt: Timestamp.fromMillis(Date.now() - 1) } },
@@ -181,6 +186,27 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     expect((await post('/api/v1/invites/accept', { token: invitation.token }, person)).statusCode).toBe(403);
     expect((await f.trip.collection('memberships').doc(person.user.uid).get()).exists).toBe(false);
     expect(logs.join('')).not.toContain(invitation.token);
+  }, 30_000);
+
+  it('lets a current member open a previously joined trip from an expired QR', async () => {
+    const f = await fixture(), person = await register(), { invitation } = await join(f, person);
+    const url = '/api/v1/invites/preview', payload = { token: invitation.token };
+    const fresh = await post(url, payload, person);
+    expect(fresh.statusCode).toBe(200);
+    expect(fresh.json().data).toMatchObject({ alreadyMember: true, trip: { id: f.id } });
+
+    const expiresAt = Timestamp.fromMillis(Date.now() - 1);
+    const inviteRef = f.trip.collection('invites').doc(invitation.id);
+    await inviteRef.update({ expiresAt, createdAt: Timestamp.fromMillis(expiresAt.toMillis() - 60_000) });
+    await db().doc(`inviteTokens/${inviteTokenHash(invitation.token)}`).update({ expiresAt });
+    const expired = await post(url, payload, person);
+    expect(expired.statusCode).toBe(200);
+    expect(expired.json().data).toMatchObject({ alreadyMember: true, trip: { id: f.id } });
+    expect((await inviteRef.get()).get('usedCount')).toBe(1);
+
+    const removed = await post(`${f.path}/memberships/${person.user.uid}/remove`, { reason: 'Đã rời nhóm' }, f.owner, 1);
+    expect(removed.statusCode, removed.body).toBe(200);
+    expect((await post(url, payload, person)).statusCode).toBe(404);
   }, 30_000);
 
   it('removes access with an unchanged ledger and restores the same membership and identity', async () => {

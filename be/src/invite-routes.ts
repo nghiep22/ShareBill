@@ -130,16 +130,16 @@ export async function registerInviteRoutes(app: FastifyInstance) {
     const uid = await requireUser(request), { token } = parse(inviteTokenInput, request.body), store = db();
     return store.runTransaction(async tx => {
       requireActiveProfile(await tx.get(store.doc(`users/${uid}`)));
-      const { trip, data } = await resolveInvite(tx, store, token);
-      if (data.usedCount >= data.maxUses) {
-        const member = await tx.get(trip.ref.collection('memberships').doc(uid));
-        if (member.get('status') !== 'active') return unavailableInvite();
-        return { data: { trip: { id: trip.id, name: trip.get('name'), sharingMode: trip.get('sharingMode') ?? null }, alreadyMember: true,
-          inviter: { displayName: null }, expiresAt: data.expiresAt.toDate().toISOString() } };
+      const { trip, tripRef, data, active } = await resolveInvite(tx, store, token);
+      const member = await tx.get(tripRef.collection('memberships').doc(uid));
+      const preview = { trip: { id: trip.id, name: trip.get('name'), sharingMode: trip.get('sharingMode') ?? null },
+        expiresAt: data.expiresAt.toDate().toISOString() };
+      if (member.get('status') === 'active') {
+        return { data: { ...preview, alreadyMember: true, inviter: { displayName: null } } };
       }
+      if (!active || data.usedCount >= data.maxUses) return unavailableInvite();
       const inviter = await tx.get(store.doc(`users/${data.createdBy}`));
-      return { data: { trip: { id: trip.id, name: trip.get('name'), sharingMode: trip.get('sharingMode') ?? null },
-        inviter: { displayName: auditActorName(inviter.get('displayName')) }, expiresAt: data.expiresAt.toDate().toISOString() } };
+      return { data: { ...preview, inviter: { displayName: auditActorName(inviter.get('displayName')) } } };
     }, { readOnly: true });
   });
 
@@ -155,7 +155,8 @@ export async function registerInviteRoutes(app: FastifyInstance) {
         await readTripActor(tx, store.doc(`trips/${replay.tripId}`), uid);
         return { outcome: replay, replayed: true };
       }
-      const { trip, tripRef, invite, data } = await resolveInvite(tx, store, input.token);
+      const { trip, tripRef, invite, data, active } = await resolveInvite(tx, store, input.token);
+      if (!active) return unavailableInvite();
       const memberRef = tripRef.collection('memberships').doc(uid), member = await tx.get(memberRef);
       if (member.exists && member.get('status') !== 'active') {
         throw new ApiError(409, 'MEMBERSHIP_REMOVED', 'Bạn đã bị gỡ khỏi chuyến. Hãy nhờ chủ chuyến khôi phục quyền.');

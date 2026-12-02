@@ -1887,8 +1887,9 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await page.getByText('Chọn đường dẫn bên trên để sao chép', { exact: false }).waitFor();
 
   // Opening the decoded QR in a different account goes through preview and acceptance.
+  const memberPassword = 'BrowserFixture-123!';
   const member = await call('auth/register', null, { method: 'POST', body: {
-    email: randomUUID() + '@example.test', password: 'BrowserFixture-123!', displayName: 'Bạn quét QR',
+    email: randomUUID() + '@example.test', password: memberPassword, displayName: 'Bạn quét QR',
   } });
   const memberContext = await browser.newContext();
   t.after(() => memberContext.close());
@@ -1900,6 +1901,10 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await memberPage.getByRole('button', { name: 'Tham gia chuyến đi', exact: true }).click();
   await heading(memberPage, 'Tổng quan');
   assert.ok((await call('trips/' + trip.id + '/members', session)).memberships.some(item => item.uid === member.user.uid && item.status === 'active'));
+  await memberPage.goto(decoded.data);
+  await memberPage.getByText('Bạn đã là thành viên của chuyến đi này.', { exact: true }).waitFor();
+  await memberPage.getByRole('button', { name: 'Mở chuyến đi', exact: true }).click();
+  await heading(memberPage, 'Tổng quan');
 
   // Creating another link must replace both the displayed QR and its downloaded payload.
   await page.getByRole('button', { name: 'Tạo liên kết', exact: true }).click();
@@ -1915,6 +1920,24 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await image.waitFor({ state: 'detached' });
   assert.equal(await page.getByLabel('Đường dẫn tham gia', { exact: true }).count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).count(), 0);
+
+  // The same member opens a shared QR for a revoked invite in a separate browser session.
+  const scanContext = await browser.newContext();
+  t.after(() => scanContext.close());
+  const scanPage = await scanContext.newPage();
+  await scanPage.goto(secondUrl);
+  await scanPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await scanPage.getByRole('link', { name: 'Quên mật khẩu?', exact: true }).click();
+  await scanPage.getByRole('link', { name: 'Về đăng nhập', exact: true }).click();
+  await scanPage.reload();
+  await scanPage.getByLabel('Email', { exact: true }).fill(member.user.email);
+  await scanPage.getByLabel('Mật khẩu', { exact: true }).fill(memberPassword);
+  await scanPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await heading(scanPage, trip.name);
+  await scanPage.getByRole('button', { name: 'Mở chuyến đi', exact: true }).click();
+  await heading(scanPage, 'Tổng quan');
+  await scanPage.goto(web + '/#chuyen-di');
+  await scanPage.getByRole('button', { name: new RegExp(trip.name) }).waitFor();
 });
 
 test('shares only a bank QR PNG on mobile and downloads the same scannable image', { timeout: 90000 }, async t => {

@@ -18,7 +18,7 @@ import { Itinerary, Settings } from './trip';
 import type { UpdateTrip } from './trip-command';
 import { MutationFeedback, PageTitle } from './ui';
 import { useHash, useOnline, WorkspaceShell } from './workspace-shell';
-import { isParticipantId, isTripScreen, readWorkspaceRoute, tripHref, tripRoute } from './workspace-route';
+import { authRoute, isParticipantId, isTripScreen, readWorkspaceRoute, tripHref, tripRoute } from './workspace-route';
 import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
 import { clearDeviceData, clearExpenseDraft, getTripSnapshot, preferenceKey, saveTripSnapshot, setTrustedDevice, trustedDevice } from './private-device';
@@ -79,6 +79,8 @@ export function ConnectedWorkspace() {
   const location = readWorkspaceRoute(hash);
   const route = location.route ?? '';
   const token = location.id;
+  const authInvite = ['dang-nhap', 'dang-ky', 'quen-mat-khau'].includes(route) ? location.query.get('invite') : null;
+  const pendingInvite = authInvite && invitePattern.test(authInvite) ? authInvite : undefined;
   const [session, setSession] = useState<Session | null>(null);
   const [sessionProblem, setSessionProblem] = useState('');
   const [ready, setReady] = useState(false);
@@ -87,7 +89,6 @@ export function ConnectedWorkspace() {
     try { setTrustedDevice(uid, false); } catch { /* Storage is unavailable. */ }
     void clearDeviceData(uid).catch(() => {});
   }));
-  const pendingInvite = useRef<string | undefined>(undefined);
   const auth = useMutation(hash);
 
   useEffect(() => {
@@ -101,7 +102,6 @@ export function ConnectedWorkspace() {
       try { setTrustedDevice(session.user.uid, false); } catch { /* Storage is unavailable. */ }
       setSessionProblem('');
       api.setSession(null);
-      pendingInvite.current = undefined;
       auth.clear();
       replaceRoute('dang-nhap');
     }} />;
@@ -117,23 +117,21 @@ export function ConnectedWorkspace() {
       <section className="card field-card">
         <h2>{valid ? 'Đăng nhập để xem lời mời' : 'Liên kết không còn sử dụng được'}</h2>
         {valid && <div className="button-pair">
-          <button className="primary-button" onClick={() => { pendingInvite.current = token; auth.clear(); replaceRoute('dang-nhap'); }}>Đăng nhập</button>
-          <button className="secondary-button" onClick={() => { pendingInvite.current = token; auth.clear(); replaceRoute('dang-ky'); }}>Đăng ký</button>
+          <button className="primary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-nhap', token)); }}>Đăng nhập</button>
+          <button className="secondary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-ky', token)); }}>Đăng ký</button>
         </div>}
       </section>
     </div>;
   } else if (route === 'quen-mat-khau') {
-    content = <PasswordReset busy={auth.busy} onSubmit={(email, onSent) => {
+    content = <PasswordReset busy={auth.busy} invite={pendingInvite} onSubmit={(email, onSent) => {
       auth.run(() => api.resetPassword(email), onSent);
     }} />;
   } else {
     const registering = route === 'dang-ky';
-    content = <SignIn key={route} registering={registering} busy={auth.busy} onSubmit={(profile, password) => {
+    content = <SignIn key={route} registering={registering} busy={auth.busy} invite={pendingInvite} onSubmit={(profile, password) => {
       auth.run(() => api.signIn(profile.email, password, registering ? profile.name : undefined), () => {
-        const invite = pendingInvite.current;
-        pendingInvite.current = undefined;
         setSessionProblem('');
-        replaceRoute(invite ? 'tham-gia/' + invite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
+        replaceRoute(pendingInvite ? 'tham-gia/' + pendingInvite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
       });
     }} />;
   }
@@ -356,7 +354,10 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   } else if (route === 'tham-gia') {
     if (!hasToken || invitation.error) content = <div className="form-page">
       <PageTitle title="Lời mời tham gia" back="#chuyen-di" />
-      <section className="card field-card"><p>{invitation.error ?? 'Liên kết không còn sử dụng được.'}</p></section>
+      <section className="card field-card">
+        <p>{invitation.error ?? 'Liên kết không còn sử dụng được.'}</p>
+        <a className="secondary-button" href="#chuyen-di">Xem chuyến đi của tôi</a>
+      </section>
     </div>;
     else if (invitation.data) content = <JoinPreview preview={invitation.data} onJoin={() => {
       if (invitation.data?.alreadyMember) openTrip(invitation.data.trip.id, true);

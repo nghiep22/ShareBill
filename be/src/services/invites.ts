@@ -23,7 +23,7 @@ export function unavailableInvite(): never {
   throw new ApiError(404, 'INVITE_UNAVAILABLE', 'Lời mời không còn hiệu lực hoặc không tồn tại.');
 }
 
-/** Resolves and validates the capability without storing or returning its raw token. */
+/** Resolves a known invite and checks whether it can still grant access. */
 export async function resolveInvite(tx: Transaction, store: FirebaseFirestore.Firestore, token: string) {
   const lookup = inviteLookupSchema.safeParse((await tx.get(store.doc(`inviteTokens/${inviteTokenHash(token)}`))).data());
   if (!lookup.success) return unavailableInvite();
@@ -32,13 +32,14 @@ export async function resolveInvite(tx: Transaction, store: FirebaseFirestore.Fi
     tx.get(tripRef), tx.get(tripRef.collection('invites').doc(lookup.data.inviteId)),
   ]);
   const parsed = inviteDocumentSchema.safeParse(invite.data());
+  if (!trip.exists || !parsed.success || lookup.data.expiresAt.toMillis() !== parsed.data.expiresAt.toMillis()) {
+    return unavailableInvite();
+  }
+  const data = parsed.data;
   // Recheck time on each attempt rather than using the original request time.
-  const now = Date.now();
-  if (!trip.exists || !parsed.success || lookup.data.expiresAt.toMillis() <= now ||
-      lookup.data.expiresAt.toMillis() !== parsed.data.expiresAt.toMillis() || parsed.data.expiresAt.toMillis() <= now ||
-      parsed.data.revokedAt !== null || parsed.data.epoch !== trip.get('inviteEpoch') ||
-      trip.get('status') !== 'active' || trip.get('moderationStatus') !== 'normal') return unavailableInvite();
-  return { trip, tripRef, invite, data: parsed.data };
+  const active = data.expiresAt.toMillis() > Date.now() && data.revokedAt === null &&
+    data.epoch === trip.get('inviteEpoch') && trip.get('status') === 'active' && trip.get('moderationStatus') === 'normal';
+  return { trip, tripRef, invite, data, active };
 }
 
 export function inviteDto(id: string, data: InviteDocument, epoch: number, now = Date.now()) {

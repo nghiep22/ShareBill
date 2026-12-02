@@ -11,7 +11,7 @@ Vào **Thành viên → Mời bạn → Tạo liên kết**. Giao diện hiện 
 - `InviteShare()` trong `fe/src/invite-share.tsx` hiển thị QR, sao chép và chia sẻ liên kết; `shareLink()` gọi `navigator.share({ title, text, url })` trực tiếp từ thao tác bấm.
 - `InviteManager()` trong `fe/src/api-trip-screens.tsx` tạo và thu hồi lời mời qua API. Khi tạo liên kết mới, ảnh cũ được thay; khi thu hồi, hết hạn hoặc API báo hết lượt, giao diện ngừng cung cấp ảnh/link đó để chia sẻ.
 - Backend `newInviteToken()` dùng `crypto.randomBytes(32).toString('base64url')`; `inviteTokenHash()` dùng SHA-256 để tra cứu token trong Firestore. `resolveInvite()` kiểm tra thời hạn, thu hồi, trạng thái chuyến và epoch. API accept kiểm tra lượt sử dụng trong transaction.
-- Token chỉ trả ở lần tạo mới, không đọc lại từ danh sách. Tải lại trang sẽ mất bản link/QR vừa tạo trong bộ nhớ; có thể dùng ảnh đã tải hoặc tạo lời mời mới. QR/link đã gửi cũng hết hiệu lực theo lời mời trên server.
+- Token chỉ trả ở lần tạo mới, không đọc lại từ danh sách. Tải lại trang sẽ mất bản link/QR vừa tạo trong bộ nhớ; có thể dùng ảnh đã tải hoặc tạo lời mời mới. Khi mở QR đã gửi, tài khoản còn là thành viên có thể chọn **Mở chuyến đi**, kể cả khi lời mời đã hết hạn, hết lượt hoặc bị thu hồi. Việc cấp quyền cho thành viên mới vẫn phụ thuộc vào hiệu lực của lời mời.
 
 ## QR chuyển khoản
 
