@@ -22,6 +22,8 @@ Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ ảnh QR
 
 Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền thanh toán tại lúc tạo và tên khoản chi nếu có. **Chia sẻ ảnh** gửi tệp PNG kèm số tiền và link mở trang thanh toán khi thiết bị hỗ trợ. Nếu Zalo chỉ nhận ảnh, dùng **Sao chép nội dung gửi nhóm** để dán tin nhắn có link vào cuộc trò chuyện. Có thể chọn **Tải ảnh QR** hoặc **Sao chép ảnh** để gửi thủ công.
 
+**Chia sẻ liên kết qua Zalo** mở bảng chia sẻ với số tiền, người nhận và đường dẫn thanh toán. **Sao chép liên kết thanh toán** lấy riêng đường dẫn. Khi trình duyệt chặn sao chép, ô đường dẫn hiện để chọn và sao chép thủ công.
+
 Người nhận quét ảnh bằng camera hoặc Zalo để xem ngay người chuyển, người nhận, số tiền và QR ngân hàng. **Chuyển tiền** mở danh sách ứng dụng ngân hàng qua VietQR Deeplink. Khả năng điền sẵn phụ thuộc ứng dụng ngân hàng hỗ trợ. **Xác nhận đã chuyển** yêu cầu đăng nhập bằng tài khoản liên kết người chuyển, đính kèm ảnh giao dịch và gửi khoản chờ người nhận xác nhận. Luồng đăng nhập giữ trang thanh toán qua tải lại và quên mật khẩu. [Công nghệ và các hàm QR](QR_SHARING.md).
 
 Liên kết thanh toán có chữ ký riêng, hết hạn sau 7 ngày và được kiểm quyền, công nợ, trạng thái nhóm cùng QR hiện tại khi mở. Trang cập nhật số tiền tối đa theo công nợ còn lại. Thay QR nhận tiền làm liên kết cũ hết hiệu lực. Trang lấy ảnh qua URL xem có hạn, đọc QR, kiểm CRC và tạo QR ngân hàng có số tiền ngay trong trình duyệt. Khoản đang chờ hoặc đã cân bằng hiện trạng thái tương ứng.

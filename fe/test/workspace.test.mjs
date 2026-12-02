@@ -1966,15 +1966,20 @@ test('shares the same downloadable payment QR with the payable amount and its li
   await page.getByRole('button', { name: 'Lưu QR nhận tiền', exact: true }).click();
   await page.getByRole('button', { name: 'Đổi QR nhận tiền', exact: true }).waitFor();
   await context.addInitScript(() => {
-    window.__shareCalls = 0; window.__shareMode = 'full';
+    window.__shareCalls = 0; window.__shareMode = 'full'; window.__linkShares = [];
     Object.defineProperty(navigator, 'canShare', { configurable: true,
-      value: data => window.__shareMode === 'full' || (window.__shareMode === 'image' && !data.text) });
+      value: data => window.__shareMode === 'full' || (window.__shareMode === 'image' && !data.text) ||
+        (window.__shareMode === 'link' && !data.files) });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => {
       if (window.__clipboardBlocked) throw new DOMException('Denied', 'NotAllowedError');
       window.__copiedQrText = text;
     } } });
     Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.__shareCalls++;
+      if (!data.files) {
+        if (window.__linkShareFailure) throw new DOMException('Blocked', window.__linkShareFailure);
+        window.__linkShares.push({ ...data }); return;
+      }
       const file = data.files[0], hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       window.__sharedQr = { text: data.text, title: data.title, fileCount: data.files.length, name: file.name, type: file.type,
         hash: Array.from(new Uint8Array(hash)).map(value => value.toString(16).padStart(2, '0')).join('') };
@@ -2021,6 +2026,24 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.equal(shared.text.split('\n').at(-1), decoded.data);
   assert.equal(await dialog.getByRole('link', { name: 'Mở trang thanh toán', exact: true }).getAttribute('href'), decoded.data);
   assert.equal(shared.fileCount, 1);
+  const shareLink = dialog.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true });
+  const copyLink = dialog.getByRole('button', { name: 'Sao chép liên kết thanh toán', exact: true });
+  await page.evaluate(() => { window.__shareMode = 'link'; });
+  await shareLink.click();
+  await dialog.getByRole('status').filter({ hasText: 'Đã mở chia sẻ liên kết.' }).waitFor();
+  const linkShare = await page.evaluate(() => window.__linkShares[0]);
+  assert.equal(linkShare.url, decoded.data);
+  assert.equal(linkShare.title, shared.title);
+  assert.equal(linkShare.text + '\n' + linkShare.url, shared.text);
+  assert.equal(linkShare.files, undefined);
+  await copyLink.click();
+  assert.equal(await page.evaluate(() => window.__copiedQrText), decoded.data);
+  await page.evaluate(() => { window.__linkShareFailure = 'AbortError'; });
+  await shareLink.click();
+  assert.equal(await dialog.getByRole('status').count(), 0, 'Cancelling link sharing returns to the QR');
+  await page.evaluate(() => { window.__linkShareFailure = 'NotAllowedError'; });
+  await shareLink.click();
+  await dialog.getByRole('status').filter({ hasText: 'Chưa chia sẻ được liên kết.' }).waitFor();
   const copy = dialog.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true });
   await copy.click();
   assert.equal(await page.evaluate(() => window.__copiedQrText), shared.text);
@@ -2032,11 +2055,20 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.equal(await page.evaluate(() => window.__sharedQr.hash), shared.hash);
   await copy.click();
   assert.equal(await dialog.getByRole('textbox', { name: 'Nội dung gửi nhóm Zalo', exact: true }).inputValue(), shared.text);
+  await copyLink.click();
+  assert.equal(await dialog.getByRole('textbox', { name: 'Đường dẫn thanh toán', exact: true }).inputValue(), decoded.data);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Sharing layout fits ' + width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { window.__shareMode = 'unsupported'; });
+  await shareLink.click();
+  await dialog.getByRole('status').filter({ hasText: 'Thiết bị chưa hỗ trợ chia sẻ liên kết trực tiếp.' }).waitFor();
   await share.click();
   await dialog.getByText('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp.', { exact: false }).waitFor();
   assert.equal(await download.isVisible(), true);
-  assert.equal(await page.evaluate(() => window.__shareCalls), 2);
+  assert.equal(await page.evaluate(() => window.__shareCalls), 5);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.equal(writes.length, 0, 'Sharing does not create or confirm settlements');
   assert.equal((await call(root + '/settlements?status=pending', session)).items[0].id, pending.id);

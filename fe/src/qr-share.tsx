@@ -4,7 +4,10 @@ import { useRef, useState, type ReactNode } from 'react';
 import { money } from './model';
 
 export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string };
-export type PreparedQrShare = { src: string; file: File; message: { text: string; title: string } };
+export type PreparedQrShare = {
+  src: string; file: File; message: { text: string; title: string };
+  paymentLink?: { url: string; text: string };
+};
 
 function drawLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lineHeight: number, limit = 2) {
   const words = Array.from(text.replace(/\s+/g, ' ').trim());
@@ -59,10 +62,10 @@ export async function prepareQrShare(url: string, info: QrShareInfo, amount: num
     info.from + ' cần chuyển ' + money(amount) + ' cho ' + info.to + '.',
     info.expenseTitle ? info.expenseTitle + ' · ' + info.group : info.group,
     'Mở trang thanh toán ShareBill',
-    url,
   ];
   return { src: canvas.toDataURL('image/png'), file: new File([blob], 'sharebill-' + safeName + '-' + amount + '.png', { type: 'image/png' }),
-    message: { title: 'ShareBill · Chuyển ' + money(amount) + ' cho ' + info.to, text: lines.join('\n') } };
+    message: { title: 'ShareBill · Chuyển ' + money(amount) + ' cho ' + info.to, text: [...lines, url].join('\n') },
+    paymentLink: { url, text: lines.join('\n') } };
 }
 
 /** The invite capability stays in the URL fragment and is encoded locally. */
@@ -96,6 +99,7 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
+  const [manualLink, setManualLink] = useState(false);
   const locked = useRef(false);
   async function share() {
     if (locked.current) return;
@@ -115,12 +119,39 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
       if (!(cause instanceof DOMException && cause.name === 'AbortError')) setNotice('Chưa chia sẻ được ảnh. Hãy tải hoặc sao chép ảnh rồi gửi trong Zalo.');
     } finally { locked.current = false; setBusy(false); }
   }
+
+  async function shareLink() {
+    if (locked.current || !prepared.paymentLink) return;
+    locked.current = true; setBusy(true); setNotice('');
+    try {
+      const data = { title: prepared.message.title, ...prepared.paymentLink };
+      if (!navigator.share || (navigator.canShare && !navigator.canShare(data))) {
+        setNotice('Thiết bị chưa hỗ trợ chia sẻ liên kết trực tiếp. Sao chép liên kết thanh toán rồi mở Zalo để gửi.'); return;
+      }
+      await navigator.share(data);
+      setNotice('Đã mở chia sẻ liên kết. Chọn Zalo và cuộc trò chuyện muốn gửi.');
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === 'AbortError')) {
+        setNotice('Chưa chia sẻ được liên kết. Sao chép liên kết thanh toán rồi gửi trong Zalo.');
+      }
+    } finally { locked.current = false; setBusy(false); }
+  }
   return <div className="qr-share-actions">
     <div className="qr-file-actions">
       <button type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</button>
       <a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a>
     </div>
     {notice && <p role="status">{notice}</p>}
+    {prepared.paymentLink && <>
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => void shareLink()}>Chia sẻ liên kết qua Zalo</button>
+      <button type="button" className="text-button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(prepared.paymentLink!.url);
+          setNotice('Đã sao chép liên kết thanh toán. Mở Zalo để dán và gửi.');
+        } catch { setManualLink(true); setNotice('Chọn đường dẫn thanh toán bên dưới để sao chép rồi gửi trong Zalo.'); }
+      }}>Sao chép liên kết thanh toán</button>
+      {manualLink && <label>Đường dẫn thanh toán<input readOnly value={prepared.paymentLink.url} onFocus={event => event.currentTarget.select()} /></label>}
+    </>}
     <button type="button" className="text-button" onClick={async () => {
       try { await navigator.clipboard.writeText(prepared.message.text); setNotice('Đã sao chép nội dung.'); }
       catch { setManualCopy(true); setNotice('Không thể sao chép tự động.'); }
