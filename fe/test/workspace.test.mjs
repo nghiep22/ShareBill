@@ -1941,7 +1941,7 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await scanPage.getByRole('button', { name: new RegExp(trip.name) }).waitFor();
 });
 
-test('shares a payment-page QR PNG on mobile and keeps the same downloadable image', { timeout: 90000 }, async t => {
+test('shares the same downloadable payment QR with the payable amount and its link', { timeout: 90000 }, async t => {
   const { page, context, session, trip, screen } = await fixture(t, 'per-expense', devices['Pixel 7']);
   const root = 'trips/' + trip.id;
   const binh = await call(root + '/participants', session, { method: 'POST', body: { displayName: 'Bình' } });
@@ -1966,17 +1966,22 @@ test('shares a payment-page QR PNG on mobile and keeps the same downloadable ima
   await page.getByRole('button', { name: 'Lưu QR nhận tiền', exact: true }).click();
   await page.getByRole('button', { name: 'Đổi QR nhận tiền', exact: true }).waitFor();
   await context.addInitScript(() => {
-    window.__shareCalls = 0; window.__canShareImages = true;
-    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => window.__canShareImages });
+    window.__shareCalls = 0; window.__shareMode = 'full';
+    Object.defineProperty(navigator, 'canShare', { configurable: true,
+      value: data => window.__shareMode === 'full' || (window.__shareMode === 'image' && !data.text) });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => {
+      if (window.__clipboardBlocked) throw new DOMException('Denied', 'NotAllowedError');
+      window.__copiedQrText = text;
+    } } });
     Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.__shareCalls++;
       const file = data.files[0], hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-      window.__sharedQr = { keys: Object.keys(data), fileCount: data.files.length, name: file.name, type: file.type,
+      window.__sharedQr = { text: data.text, title: data.title, fileCount: data.files.length, name: file.name, type: file.type,
         hash: Array.from(new Uint8Array(hash)).map(value => value.toString(16).padStart(2, '0')).join('') };
     } });
   });
   await page.reload(); // Hash navigation alone does not install the new document's share mocks.
-  assert.equal(await page.evaluate(() => window.__canShareImages), true);
+  assert.equal(await page.evaluate(() => window.__shareMode), 'full');
   await page.setViewportSize({ width: 390, height: 844 });
   const writes = [];
   page.on('request', request => { if (request.method() === 'POST' && /\/settlements(?:\/|$)/.test(new URL(request.url()).pathname)) writes.push(request.url()); });
@@ -1990,7 +1995,7 @@ test('shares a payment-page QR PNG on mobile and keeps the same downloadable ima
   await dialog.getByRole('button', { name: 'Tạo QR cho Bình', exact: true }).click();
   const download = dialog.getByRole('link', { name: 'Tải ảnh QR', exact: true });
   await download.waitFor();
-  assert.match(await download.getAttribute('download'), /Binh-150000\.png$/);
+  assert.match(await download.getAttribute('download'), /Binh-100000\.png$/);
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
   const bytes = await readFile(await file.path());
   const sharp = createRequire(new URL('../../be/package.json', import.meta.url))('sharp');
@@ -2010,14 +2015,28 @@ test('shares a payment-page QR PNG on mobile and keeps the same downloadable ima
   const shared = await page.evaluate(() => window.__sharedQr);
   assert.equal(shared.type, 'image/png');
   assert.equal(shared.hash, createHash('sha256').update(bytes).digest('hex'));
-  assert.deepEqual(shared.keys, ['files']);
+  assert.equal(shared.title, 'ShareBill · Chuyển 100.000đ cho An');
+  assert.equal(shared.text.split('\n')[0], 'Bình cần chuyển 100.000đ cho An.');
+  assert.ok(shared.text.includes('Ăn tối chia nhóm'));
+  assert.equal(shared.text.split('\n').at(-1), decoded.data);
+  assert.equal(await dialog.getByRole('link', { name: 'Mở trang thanh toán', exact: true }).getAttribute('href'), decoded.data);
   assert.equal(shared.fileCount, 1);
-  assert.equal(await dialog.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true }).count(), 0);
-  await page.evaluate(() => { window.__canShareImages = false; });
-  await dialog.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();
+  const copy = dialog.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true });
+  await copy.click();
+  assert.equal(await page.evaluate(() => window.__copiedQrText), shared.text);
+  assert.equal(await dialog.getByRole('link', { name: 'Mở Zalo Web', exact: true }).getAttribute('href'), 'https://chat.zalo.me/');
+  await page.evaluate(() => { window.__shareMode = 'image'; window.__clipboardBlocked = true; });
+  await share.click();
+  await dialog.getByRole('status').filter({ hasText: 'để gửi kèm tin nhắn' }).waitFor();
+  assert.equal(await page.evaluate(() => window.__sharedQr.text), undefined);
+  assert.equal(await page.evaluate(() => window.__sharedQr.hash), shared.hash);
+  await copy.click();
+  assert.equal(await dialog.getByRole('textbox', { name: 'Nội dung gửi nhóm Zalo', exact: true }).inputValue(), shared.text);
+  await page.evaluate(() => { window.__shareMode = 'unsupported'; });
+  await share.click();
   await dialog.getByText('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp.', { exact: false }).waitFor();
   assert.equal(await download.isVisible(), true);
-  assert.equal(await page.evaluate(() => window.__shareCalls), 1);
+  assert.equal(await page.evaluate(() => window.__shareCalls), 2);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.equal(writes.length, 0, 'Sharing does not create or confirm settlements');
   assert.equal((await call(root + '/settlements?status=pending', session)).items[0].id, pending.id);

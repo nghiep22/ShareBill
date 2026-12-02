@@ -30,7 +30,7 @@ export function ShareRepaymentQrs({ data, actions, disabled, expense }: { data: 
     </div>}>
       {expense && <p className="inline-note">Phần chia của khoản chi, chưa trừ các khoản đã chuyển. <a href={tripHref(data, 'so-du')}>Xem công nợ còn lại</a>.</p>}
       {!ready ? <p role="status">Đang cập nhật số tiền cần chuyển…</p> : chosen ? <>
-        {receiver?.paymentQrReceiptId ? <PaymentLinkQr key={chosen.from + '/' + chosen.to} actions={actions}
+        {receiver?.paymentQrReceiptId ? <PaymentLinkQr key={chosen.from + '/' + chosen.to + '/' + chosen.amount + '/' + receiver.paymentQrReceiptId} actions={actions}
           from={chosen.from} to={chosen.to} amount={chosen.amount} expenseId={expense?.id}
           info={{ group: data.trip.name, from: nameOf(data, chosen.from), to: nameOf(data, chosen.to), expenseTitle: expense?.title }} />
           : <p role="status">{nameOf(data, chosen.to)} chưa thêm QR nhận tiền.</p>}

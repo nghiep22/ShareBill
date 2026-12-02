@@ -378,7 +378,7 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .qr-share-actions { gap: 8px; }
 .qr-file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .qr-file-actions > * { padding-inline: 8px; }
-.qr-payment-actions > * { min-height: 48px; font-size: 14px; }
+.transfer-qr-share .qr-file-actions > * { min-height: 48px; font-size: 14px; }
 .qr-share-actions p, .share-recipient p, .share-chosen { overflow-wrap: anywhere; }
 .qr-share-actions textarea { width: 100%; }
 .payment-page-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: 10px; background: white; padding-block: 10px; }

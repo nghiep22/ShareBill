@@ -33,11 +33,11 @@ Frontend hiện dùng `qrcode@1.5.4`, `jsqr@1.4.0`, React và TypeScript. Không
 
 | Thao tác | Hàm/API |
 | --- | --- |
-| Chia sẻ ảnh | Kiểm tra `navigator.canShare({ files })`. Với QR chuyển khoản, gọi `navigator.share({ files })` chỉ với tệp PNG. QR lời mời còn kèm tên và nội dung lời mời. |
+| Chia sẻ ảnh | Gửi ảnh PNG kèm tiêu đề và nội dung qua `navigator.share()`. Nội dung thanh toán có số tiền và link mở cùng trang mà QR mã hóa. Nếu thiết bị chỉ hỗ trợ gửi ảnh, người dùng có thể sao chép nội dung riêng. |
 | Tải ảnh QR | Thẻ `<a download>` lưu PNG để đính kèm trong Zalo. |
 | Sao chép ảnh | `navigator.clipboard.write([new ClipboardItem({ 'image/png': file })])`; mở Zalo, dán ảnh rồi gửi. Nếu clipboard không hỗ trợ/bị chặn, giao diện hướng dẫn tải ảnh. |
-| Sao chép link/nội dung lời mời | `navigator.clipboard.writeText()`. Khi bị chặn vẫn có ô để chọn và sao chép thủ công. |
-| Mở Zalo Web từ lời mời | Liên kết `https://chat.zalo.me/` để người dùng chọn cuộc trò chuyện. |
+| Sao chép nội dung gửi nhóm | `navigator.clipboard.writeText()`. Khi bị chặn vẫn có ô để chọn và sao chép thủ công. |
+| Mở Zalo Web | Liên kết `https://chat.zalo.me/` để người dùng chọn cuộc trò chuyện. |
 
 **Không dùng Zalo SDK, Zalo OA API hay Zalo Mini App.** Nút chia sẻ dùng [Web Share API của trình duyệt](https://www.w3.org/TR/web-share/). API mở danh sách ứng dụng do thiết bị cung cấp, không có tham số ép chọn Zalo; Zalo cần xuất hiện như một ứng dụng nhận chia sẻ trên thiết bị. Web Share cần secure context (HTTPS, hoặc localhost khi phát triển) và thao tác bấm của người dùng. Không thể bảo đảm mọi trình duyệt, Zalo WebView hay Zalo trên Windows đều hỗ trợ nhận file qua API này.
 
