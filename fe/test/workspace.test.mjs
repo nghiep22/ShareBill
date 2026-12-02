@@ -99,6 +99,55 @@ async function waitForPrivateRecord(page, kind = 'overview', amount) {
   }, { kind, amount });
 }
 
+test('overview scroll keeps the full trip card visible below fixed totals on short mobile screens', async t => {
+  const { page, trip, session, screen, create } = await fixture(t);
+  for (const populated of [false, true]) {
+    if (populated) {
+      const { trip: current } = await call('trips/' + trip.id + '/overview', session);
+      await call('trips/' + trip.id, session, { method: 'PATCH', version: current.version, body: {
+        name: 'Chuyến đi cùng gia đình và bạn bè tại Đà Lạt trong kỳ nghỉ cuối năm',
+        startDate: '2026-12-01', endDate: '2026-12-07',
+      } });
+      await create('Ăn tối cùng gia đình', 'food');
+    }
+    for (const viewport of [{ width: 320, height: 568 }, { width: 393, height: 740 },
+      { width: 393, height: 550 }, { width: 393, height: 820 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto(screen('tong-quan'));
+      if (populated) await page.getByText('Ăn tối cùng gia đình', { exact: true }).waitFor();
+      else await page.getByText('Chuyến đi chưa có khoản chi nào.', { exact: true }).waitFor();
+      const card = page.getByRole('region', { name: 'Thông tin chuyến đi', exact: true });
+      const clipping = await card.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        const title = element.querySelector('h2').getBoundingClientRect();
+        const members = element.querySelector('.trip-members').getBoundingClientRect();
+        return { contentFits: element.scrollHeight <= element.clientHeight + 1,
+          titleFits: title.top >= bounds.top && title.bottom <= bounds.bottom,
+          controlsFit: members.bottom <= bounds.bottom };
+      });
+      const description = JSON.stringify({ viewport, populated });
+      assert.deepEqual(clipping, { contentFits: true, titleFits: true, controlsFit: true }, description);
+      assert.ok((await page.locator('.overview-sections').boundingBox()).y >=
+        (await card.boundingBox()).y + (await card.boundingBox()).height, 'Cards stay in order ' + description);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, description);
+      const summary = page.locator('.overview-summary');
+      const summaryTop = (await summary.boundingBox()).y;
+      const panel = page.getByRole('region', { name: 'Thông tin chuyến đi và giao dịch gần đây', exact: true });
+      const scrollable = await panel.evaluate(element => element.scrollHeight > element.clientHeight);
+      if (scrollable) {
+        await panel.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        assert.ok(await panel.evaluate(element => element.scrollTop > 0), description);
+        assert.equal((await summary.boundingBox()).y, summaryTop, description);
+        assert.equal(await page.evaluate(() => window.scrollY), 0, description);
+      }
+      const itinerary = card.getByRole('link', { name: 'Lịch trình', exact: true });
+      await itinerary.scrollIntoViewIfNeeded();
+      await itinerary.click();
+      await heading(page, 'Lịch trình chuyến đi');
+    }
+  }
+});
+
 test('responsive screens keep primary actions and navigation reachable while scrolling', async t => {
   const { page, trip, session, screen, create } = await fixture(t);
   await call('trips/' + trip.id, session, { method: 'PATCH', version: 1, body: { startDate: '2026-11-18', endDate: '2026-12-02' } });

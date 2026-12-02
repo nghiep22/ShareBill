@@ -549,7 +549,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .money-screen, .money-fixed, .money-scroll { display: grid; min-width: 0; gap: 10px; }
 .money-fixed { align-content: start; }
 .workspace .money-fixed .page-title { position: static; }
-.money-scroll { align-content: start; }
+.money-scroll { align-content: start; grid-auto-rows: max-content; }
 .money-scroll:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; border-radius: 6px; }
 .balance-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .balance-actions .pill { padding-inline: 8px; }
