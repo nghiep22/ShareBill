@@ -1,0 +1,126 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, readPublic, type Session, type ShareBillApi } from './api-client';
+import { receiptActions, type TripOverview } from './api-data';
+import { BankPicker } from './bank-picker';
+import { PaymentImagePicker } from './payments';
+import { readQr } from './transfer-qr';
+import { withVietQrAmount } from './vietqr';
+import { Amount, Dialog, PageTitle } from './ui';
+import { today, type Receipt } from './model';
+
+type PaymentPreview = {
+  tripId: string; group: string; from: { id: string; name: string }; to: { id: string; name: string };
+  amountMinor: number; originalAmountMinor: number; status: 'payable' | 'pending' | 'settled';
+  expiresAt: string; expenseTitle?: string; qr: { id: string } | null;
+};
+
+export function PaymentPage({ token, session, api, onSignIn }: {
+  token: string; session: Session | null; api: ShareBillApi; onSignIn: () => void;
+}) {
+  const [preview, setPreview] = useState<PaymentPreview>();
+  const [qr, setQr] = useState<{ src: string; payload: string }>();
+  const [error, setError] = useState('');
+  const [attempt, retry] = useState(0);
+  const [banks, setBanks] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [proof, setProof] = useState<Receipt>();
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const locked = useRef(false);
+  const [access, setAccess] = useState<{ overview?: TripOverview; error?: string }>();
+
+  useEffect(() => {
+    setProof(undefined); setConfirming(false); setSaved(false);
+  }, [session?.user.uid]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    setPreview(undefined); setQr(undefined); setError('');
+    async function load() {
+      const data = await readPublic<PaymentPreview>('/payment-links/preview', { token });
+      if (!active) return;
+      setPreview(data);
+      if (data.status === 'payable' && data.qr) {
+        const image = await readPublic<{ url: string }>('/payment-links/qr', { token });
+        const payload = withVietQrAmount(await readQr(image.url, controller.signal), data.amountMinor);
+        const { default: code } = await import('qrcode');
+        const src = await code.toDataURL(payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' });
+        if (active) setQr({ payload, src });
+      }
+    }
+    void load().catch(cause => { if (active) setError(cause instanceof ApiError ? cause.message : 'Chưa đọc được QR ngân hàng. Hãy thử tải lại.'); });
+    return () => { active = false; controller.abort(); clearTimeout(timeout); };
+  }, [token, attempt]);
+
+  useEffect(() => {
+    let active = true;
+    setAccess(undefined);
+    if (session && preview) void api.read<TripOverview>('/trips/' + preview.tripId + '/overview').then(
+      overview => { if (active) setAccess({ overview }); },
+      () => { if (active) setAccess({ error: 'Tài khoản này chưa có quyền xác nhận khoản chuyển trong nhóm.' }); },
+    );
+    return () => { active = false; };
+  }, [api, session?.user.uid, preview, attempt]);
+
+  const actions = useRef<{ tripId: string; actions: ReturnType<typeof receiptActions> } | undefined>(undefined);
+  if (preview && actions.current?.tripId !== preview.tripId) actions.current = { tripId: preview.tripId, actions: receiptActions(api, preview.tripId) };
+  const payer = access?.overview?.participants.find(person => person.id === preview?.from.id);
+  const canConfirm = session && payer?.linkedUid === session.user.uid;
+
+  async function confirm() {
+    if (locked.current || !preview || !proof || !canConfirm || !access?.overview) return;
+    locked.current = true; setSaving(true); setError('');
+    try {
+      // Re-read the link and ledger immediately before recording a payment.
+      const current = await readPublic<PaymentPreview>('/payment-links/preview', { token });
+      if (current.status !== 'payable' || current.amountMinor !== preview.amountMinor) {
+        setConfirming(false); retry(value => value + 1); return;
+      }
+      const latest = await api.read<TripOverview>('/trips/' + preview.tripId + '/overview');
+      await api.write('/trips/' + preview.tripId + '/settlements', {
+        fromParticipantId: preview.from.id, toParticipantId: preview.to.id, amountMinor: preview.amountMinor,
+        occurredOn: today(latest.trip.timezone), note: null, basedOnLedgerVersion: latest.trip.ledgerVersion, receiptIds: [proof.id],
+      });
+      setSaved(true); setConfirming(false); setProof(undefined); retry(value => value + 1);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa gửi được xác nhận. Hãy thử lại.'); }
+    finally { locked.current = false; setSaving(false); }
+  }
+
+  return <div className="form-page payment-page">
+    <PageTitle title="Thanh toán ShareBill" description={preview?.group} />
+    {preview ? <section className="card field-card">
+      <section className="payment-amount" aria-label="Thông tin khoản chuyển">
+        <span>{preview.from.name} chuyển cho {preview.to.name}</span>
+        <strong><Amount value={preview.amountMinor} /></strong>
+        {preview.expenseTitle && <span>{preview.expenseTitle}</span>}
+      </section>
+      {preview.amountMinor !== preview.originalAmountMinor && preview.status === 'payable' && <p role="status">Công nợ đã thay đổi. Trang đang hiển thị số tiền còn cần chuyển.</p>}
+      {preview.status === 'payable' && <>
+        {qr ? <div className="payment-image"><img src={qr.src} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} />
+          <a className="text-button" href={qr.src} download={'sharebill-' + preview.amountMinor + '.png'}>Tải QR ngân hàng</a></div>
+          : !error && <p role="status">Đang tải QR ngân hàng…</p>}
+        <div className="payment-page-actions">
+          <button className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</button>
+          <button className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</button>
+        </div>
+      </>}
+      {(preview.status === 'pending' || saved) && <p role="status">Đã báo chuyển tiền, đang chờ {preview.to.name} xác nhận đã nhận.</p>}
+      {preview.status === 'settled' && !saved && <p role="status">Khoản này hiện không còn số tiền cần chuyển.</p>}
+      {session && preview.status !== 'payable' && <a className="secondary-button" href={'#chuyen/' + preview.tripId + '/quyet-toan?status=pending'}>Xem lịch sử chuyển tiền</a>}
+    </section> : !error && <p role="status">Đang tải thông tin thanh toán…</p>}
+    {error && <div className="card field-card"><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Tải lại</button></div>}
+    {banks && qr && preview && <BankPicker payload={qr.payload} amount={preview.amountMinor} onClose={() => setBanks(false)} />}
+    {confirming && preview && <Dialog title="Xác nhận đã chuyển" onClose={() => { if (!uploading && !saving) setConfirming(false); }} footer={canConfirm && <button className="primary-button" disabled={!proof || uploading || saving} onClick={() => void confirm()}>{saving ? 'Đang gửi…' : 'Gửi xác nhận đã chuyển'}</button>}>
+      <p>{preview.from.name} → {preview.to.name} · <Amount value={preview.amountMinor} /></p>
+      {!access ? <p role="status">Đang kiểm tra tài khoản…</p> : canConfirm ? <PaymentImagePicker receipt={proof} onChange={setProof}
+        actions={actions.current!.actions} label="Ảnh chuyển khoản" busy={uploading} onBusy={setUploading} disabled={saving} />
+        : <p role="alert">{access.error ?? 'Hãy dùng tài khoản của ' + preview.from.name + ' để xác nhận khoản chuyển này.'}</p>}
+      {error && <p role="alert">{error}</p>}
+    </Dialog>}
+  </div>;
+}
