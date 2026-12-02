@@ -53,6 +53,10 @@ export function readSession(): Session | null {
   }
 }
 
+export function readPublic<T>(path: string, body: object): Promise<T> {
+  return request<T>(path, { method: 'POST', body });
+}
+
 function sessionFrom(tokens: Tokens): Session {
   return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: tokens.user, expiresAt: Date.now() + tokens.expiresIn * 1000 };
 }

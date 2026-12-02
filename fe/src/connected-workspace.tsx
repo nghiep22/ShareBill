@@ -21,6 +21,7 @@ import { useHash, useOnline, WorkspaceShell } from './workspace-shell';
 import { authRoute, isParticipantId, isTripScreen, readWorkspaceRoute, tripHref, tripRoute } from './workspace-route';
 import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
+import { PaymentPage } from './payment-page';
 import { clearDeviceData, clearExpenseDraft, getTripSnapshot, preferenceKey, saveTripSnapshot, setTrustedDevice, trustedDevice } from './private-device';
 
 const invitePattern = /^[A-Za-z0-9_-]{43}$/;
@@ -81,6 +82,8 @@ export function ConnectedWorkspace() {
   const token = location.id;
   const authInvite = ['dang-nhap', 'dang-ky', 'quen-mat-khau'].includes(route) ? location.query.get('invite') : null;
   const pendingInvite = authInvite && invitePattern.test(authInvite) ? authInvite : undefined;
+  const authPayment = ['dang-nhap', 'dang-ky', 'quen-mat-khau'].includes(route) ? location.query.get('payment') : null;
+  const pendingPayment = authPayment && authPayment.length <= 2048 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authPayment) ? authPayment : undefined;
   const [session, setSession] = useState<Session | null>(null);
   const [sessionProblem, setSessionProblem] = useState('');
   const [ready, setReady] = useState(false);
@@ -95,6 +98,13 @@ export function ConnectedWorkspace() {
     api.setSession(readSession());
     setReady(true);
   }, [api]);
+
+  if (ready && route === 'thanh-toan') {
+    return <WorkspaceShell publicPage={!session} hash={hash} route={route}>
+      <PaymentPage key={token} token={token ?? ''} session={session} api={api}
+        onSignIn={() => replaceRoute(authRoute('dang-nhap', undefined, token))} />
+    </WorkspaceShell>;
+  }
 
   if (session && ready) {
     return <AuthenticatedWorkspace key={session.user.uid} session={session} api={api} hash={hash} onSignOut={() => {
@@ -123,15 +133,15 @@ export function ConnectedWorkspace() {
       </section>
     </div>;
   } else if (route === 'quen-mat-khau') {
-    content = <PasswordReset busy={auth.busy} invite={pendingInvite} onSubmit={(email, onSent) => {
+    content = <PasswordReset busy={auth.busy} invite={pendingInvite} payment={pendingPayment} onSubmit={(email, onSent) => {
       auth.run(() => api.resetPassword(email), onSent);
     }} />;
   } else {
     const registering = route === 'dang-ky';
-    content = <SignIn key={route} registering={registering} busy={auth.busy} invite={pendingInvite} onSubmit={(profile, password) => {
+    content = <SignIn key={route} registering={registering} busy={auth.busy} invite={pendingInvite} payment={pendingPayment} onSubmit={(profile, password) => {
       auth.run(() => api.signIn(profile.email, password, registering ? profile.name : undefined), () => {
         setSessionProblem('');
-        replaceRoute(pendingInvite ? 'tham-gia/' + pendingInvite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
+        replaceRoute(pendingPayment ? 'thanh-toan/' + pendingPayment : pendingInvite ? 'tham-gia/' + pendingInvite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
       });
     }} />;
   }

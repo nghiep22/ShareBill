@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withVietQrAmount } from '../../fe/src/vietqr.js';
+import { vietQrTransfer, withVietQrAmount } from '../../fe/src/vietqr.js';
 
 // Account-transfer fixture with an existing amount and description (never used to send funds).
 const example = '00020101021238590010A0000007270129000697044101156607040600001290208QRIBFTTA5204999953037045405100005802VN62180814SHAREBILL TEST630403F2';
@@ -19,6 +19,10 @@ function seal(body: string) {
 const body = example.slice(0, -8);
 
 describe('VietQR transfer amounts', () => {
+  it('extracts a validated bank destination and transfer content for bank links', () => {
+    expect(vietQrTransfer(example)).toMatchObject({ bankBin: '970441', accountNumber: '660704060000129', content: 'SHAREBILL TEST' });
+    expect(() => vietQrTransfer(example.slice(0, -1) + '0')).toThrow();
+  });
   it('matches the reference CRC and retains bank, account and description while replacing the amount', () => {
     expect(seal(body)).toBe(example);
     const generated = withVietQrAmount(example, 1141666);

@@ -24,7 +24,7 @@ function drawLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: nu
   });
 }
 
-/** One bank QR per PNG, with the payer and amount printed outside its quiet zone. */
+/** One payment-page QR per PNG, with the payer and amount outside its quiet zone. */
 export async function prepareQrShare(qrSrc: string, info: QrShareInfo, amount: number): Promise<PreparedQrShare> {
   await document.fonts.ready;
   const image = new Image(); image.src = qrSrc; await image.decode();
@@ -45,10 +45,10 @@ export async function prepareQrShare(qrSrc: string, info: QrShareInfo, amount: n
   ctx.fillStyle = '#006c62'; ctx.font = '700 64px sans-serif'; ctx.fillText(money(amount), 56, 626);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(image, 194, 650, 512, 512);
   ctx.fillStyle = '#53647a'; ctx.font = '22px sans-serif';
-  ctx.fillText('Lưu ảnh rồi chọn ảnh trong mục Quét QR của ứng dụng ngân hàng.', 56, 1210);
+  ctx.fillText('Quét bằng camera hoặc Zalo để mở trang thanh toán.', 56, 1210);
   ctx.font = '20px sans-serif';
   ctx.fillText(info.expenseTitle ? 'Phần của khoản chi này, chưa trừ các khoản đã chuyển.' : 'Công nợ đã trừ tiền ứng và các khoản đã xác nhận.', 56, 1250);
-  ctx.fillText('Đối chiếu số dư hiện tại trong ShareBill trước khi chuyển.', 56, 1284);
+  ctx.fillText('Chọn ngân hàng trên trang thanh toán để chuyển tiền.', 56, 1284);
   ctx.font = '18px sans-serif';
   ctx.fillText('Tạo lúc ' + new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), 56, 1344);
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Chưa tạo được ảnh chia sẻ.')), 'image/png'));
@@ -123,6 +123,6 @@ export function QrShareActions({ prepared, children }: { prepared: PreparedQrSha
       }}>Sao chép nội dung gửi nhóm</button>
       <p className="payment-caption">Chọn Zalo trong bảng chia sẻ. Nếu không thấy Zalo, tải hoặc sao chép ảnh rồi mở Zalo để gửi.</p>
       {manualCopy && <label>Nội dung gửi nhóm Zalo<textarea readOnly value={invitation.text} rows={6} /></label>}
-    </> : <p className="payment-caption">Gửi ảnh vào nhóm Zalo. Người nhận lưu ảnh, rồi chọn ảnh trong mục Quét QR của ứng dụng ngân hàng.</p>}
+    </> : <p className="payment-caption">Gửi ảnh vào nhóm Zalo. Người nhận quét bằng camera hoặc Zalo để mở trang thanh toán, chọn ngân hàng và báo đã chuyển.</p>}
   </div>;
 }

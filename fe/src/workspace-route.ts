@@ -20,8 +20,9 @@ export function tripRoute(tripId: string, route: string, id?: string, query?: st
   return ['chuyen', tripId, route, id].filter(Boolean).join('/') + (query ? '?' + query : '');
 }
 
-export function authRoute(route: 'dang-nhap' | 'dang-ky' | 'quen-mat-khau', invite?: string) {
-  return route + (invite ? '?' + new URLSearchParams({ invite }) : '');
+export function authRoute(route: 'dang-nhap' | 'dang-ky' | 'quen-mat-khau', invite?: string, payment?: string) {
+  const query = new URLSearchParams({ ...(invite && { invite }), ...(payment && { payment }) });
+  return route + (query.size ? '?' + query : '');
 }
 
 export function tripHref(data: Demo, route: string, id?: string) {

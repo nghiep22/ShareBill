@@ -381,6 +381,10 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .qr-payment-actions > * { min-height: 48px; font-size: 14px; }
 .qr-share-actions p, .share-recipient p, .share-chosen { overflow-wrap: anywhere; }
 .qr-share-actions textarea { width: 100%; }
+.payment-page-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: 10px; background: white; padding-block: 10px; }
+.payment-page-actions > button { min-width: 0; }
+.bank-app-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bank-app-list > a { overflow-wrap: anywhere; text-align: center; }
 .invite-qr { justify-items: center; }
 .invite-qr > img { width: min(360px, 100%); height: auto; max-height: none; border-radius: 0; }
 .share-recipient { border: 1px solid var(--line); border-radius: 12px; }

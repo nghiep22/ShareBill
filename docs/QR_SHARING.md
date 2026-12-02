@@ -22,7 +22,7 @@ Vào **Thành viên → Mời bạn → Tạo liên kết**. Giao diện hiện 
 | Đọc QR từ ảnh ngân hàng | `readQr()` trong `fe/src/transfer-qr.tsx`: tải ảnh, vẽ lên Canvas, lấy pixel bằng `getImageData()`, giải mã bằng thư viện `jsqr` qua `jsQR()`. |
 | Gắn số tiền cần chuyển | `withVietQrAmount()` trong `fe/src/vietqr.ts`: đọc VietQR NAPAS theo EMV TLV, kiểm CRC, giữ ngân hàng/tài khoản nhận, thay trường `54` bằng số tiền VND, đặt trường `01` thành `12`, tính lại CRC-16/CCITT-FALSE bằng `crc16()`. Chỉ hỗ trợ VietQR chuyển vào tài khoản NAPAS hợp lệ. |
 | Tạo QR chuyển khoản mới | `TransferQr()` gọi `qrcode.toDataURL(payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' })`. |
-| Tạo ảnh gửi nhóm | `prepareQrShare()` trong `fe/src/qr-share.tsx`: Canvas 2D ghép QR, tên nhóm/người chuyển/người nhận, số tiền, thời điểm; `toBlob()` và `File` xuất PNG. |
+| Tạo ảnh gửi nhóm | `PaymentLinkQr()` xin liên kết có chữ ký từ API, tạo QR mở trang `/#thanh-toan/<token>`. `prepareQrShare()` ghép QR, tên nhóm/người chuyển/người nhận, số tiền, thời điểm và xuất PNG. |
 | Chọn người và số cần trả | `ShareRepaymentQrs()` lấy công nợ hiện tại từ `financialSnapshot()` và `validSuggestions()` trên màn Số dư. Chi tiết khoản chi dùng `expenseRepayments()`. |
 
 Frontend hiện dùng `qrcode@1.5.4`, `jsqr@1.4.0`, React và TypeScript. Không gọi dịch vụ tạo QR bên ngoài. Ảnh QR chỉ mang thông tin chuyển khoản; việc chuyển tiền thực hiện trong ứng dụng ngân hàng. ShareBill cập nhật công nợ qua luồng ghi nhận và xác nhận đã nhận tiền.
@@ -41,6 +41,6 @@ Frontend hiện dùng `qrcode@1.5.4`, `jsqr@1.4.0`, React và TypeScript. Không
 
 **Không dùng Zalo SDK, Zalo OA API hay Zalo Mini App.** Nút chia sẻ dùng [Web Share API của trình duyệt](https://www.w3.org/TR/web-share/). API mở danh sách ứng dụng do thiết bị cung cấp, không có tham số ép chọn Zalo; Zalo cần xuất hiện như một ứng dụng nhận chia sẻ trên thiết bị. Web Share cần secure context (HTTPS, hoặc localhost khi phát triển) và thao tác bấm của người dùng. Không thể bảo đảm mọi trình duyệt, Zalo WebView hay Zalo trên Windows đều hỗ trợ nhận file qua API này.
 
-Với QR chuyển khoản, bấm **Chia sẻ ảnh** rồi chọn Zalo nếu thiết bị hỗ trợ. Có thể **Tải ảnh QR** rồi đính kèm, hoặc **Sao chép ảnh** và dán vào cuộc trò chuyện. Người nhận lưu ảnh rồi mở từ mục Quét QR của ứng dụng ngân hàng. Chia sẻ QR không tạo hoặc xác nhận giao dịch tiền.
+Với QR thanh toán chia sẻ, bấm **Chia sẻ ảnh** rồi chọn Zalo nếu thiết bị hỗ trợ. Có thể **Tải ảnh QR** rồi đính kèm, hoặc **Sao chép ảnh** và dán vào cuộc trò chuyện. Người nhận quét bằng camera hoặc Zalo để mở trang thanh toán công khai. Trang hiện QR ngân hàng có số tiền cùng hai nút **Chuyển tiền** và **Xác nhận đã chuyển**. Bước xác nhận yêu cầu đúng tài khoản người chuyển và ảnh giao dịch. [Luồng trang thanh toán](PAYMENTS.md).
 
 Kiểm thử trình duyệt giải mã ảnh QR tải xuống để đối chiếu đúng URL lời mời/số tiền chuyển khoản; thử mở QR lời mời bằng tài khoản khác và tham gia thật trên Firebase Emulator. Các nhánh Web Share/clipboard được mô phỏng để kiểm hỗ trợ, bị chặn và hủy; việc Zalo nhận ảnh trên từng điện thoại/máy tính cần nghiệm thu trên thiết bị đó.

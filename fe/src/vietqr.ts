@@ -48,3 +48,16 @@ export function withVietQrAmount(source: string, amount: number): string {
   const payload = next.map(field => field.id + String(field.value.length).padStart(2, '0') + field.value).join('') + '6304';
   return payload + crc16(payload);
 }
+
+export function vietQrTransfer(source: string) {
+  const root = fields(withVietQrAmount(source, 1));
+  const account = fields(root.find(field => field.id === '38')!.value);
+  const recipient = fields(account.find(field => field.id === '01')!.value);
+  const additional = root.find(field => field.id === '62');
+  return {
+    bankBin: recipient.find(field => field.id === '00')!.value,
+    accountNumber: recipient.find(field => field.id === '01')!.value,
+    accountName: root.find(field => field.id === '59')?.value,
+    content: additional ? fields(additional.value).find(field => field.id === '08')?.value : undefined,
+  };
+}

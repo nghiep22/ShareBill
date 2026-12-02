@@ -202,6 +202,10 @@ export function receiptActions(api: ShareBillApi, tripId: string): ReceiptAction
   const attempts = new WeakMap<File, UploadAttempt>();
   const path = '/trips/' + tripId + '/receipts';
   return {
+    async paymentLink(input) {
+      const result = await api.read<{ token: string }>('/trips/' + tripId + '/payment-links', input);
+      return new URL('/#thanh-toan/' + result.token, window.location.origin).href;
+    },
     async upload(file, progress) {
       let attempt = attempts.get(file);
       if (!attempt || (!attempt.uploaded && attempt.intent && Date.parse(attempt.intent.expiresAt) <= Date.now())) {

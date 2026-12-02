@@ -20,11 +20,13 @@ Trong **Thành viên & phân quyền**, thẻ **QR nhận tiền của bạn** n
 
 Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ ảnh QR**, rồi chọn **Tạo QR cho [tên người trả]**. Ảnh từ **Số dư** dùng công nợ toàn chuyến. Ảnh từ **Chi tiết khoản chi** dùng phần chia của khoản đó. Cặp đang chờ xác nhận cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
 
-Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền, thời điểm tạo và tên khoản chi nếu mở từ chi tiết khoản chi. **Chia sẻ ảnh** mở bảng chia sẻ của thiết bị với một tệp PNG. Chọn Zalo và nhóm nhận. Khi thiết bị không hỗ trợ chia sẻ tệp trực tiếp, chọn **Tải ảnh QR** rồi đính kèm ảnh trong Zalo, hoặc **Sao chép ảnh** và dán vào cuộc trò chuyện nếu thiết bị hỗ trợ.
+Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền, thời điểm tạo và tên khoản chi nếu mở từ chi tiết khoản chi. QR trong ảnh mở trang thanh toán ShareBill. **Chia sẻ ảnh** mở bảng chia sẻ của thiết bị với một tệp PNG. Chọn Zalo và nhóm nhận. Khi thiết bị không hỗ trợ chia sẻ tệp trực tiếp, chọn **Tải ảnh QR** rồi đính kèm ảnh trong Zalo, hoặc **Sao chép ảnh** và dán vào cuộc trò chuyện nếu thiết bị hỗ trợ.
 
-Người nhận lưu ảnh từ nhóm rồi chọn ảnh trong mục **Quét QR** của ứng dụng ngân hàng. [Công nghệ và các hàm QR](QR_SHARING.md).
+Người nhận quét ảnh bằng camera hoặc Zalo để xem ngay người chuyển, người nhận, số tiền và QR ngân hàng. **Chuyển tiền** mở danh sách ứng dụng ngân hàng qua VietQR Deeplink. Khả năng điền sẵn phụ thuộc ứng dụng ngân hàng hỗ trợ. **Xác nhận đã chuyển** yêu cầu đăng nhập bằng tài khoản liên kết người chuyển, đính kèm ảnh giao dịch và gửi khoản chờ người nhận xác nhận. Luồng đăng nhập giữ trang thanh toán qua tải lại và quên mật khẩu. [Công nghệ và các hàm QR](QR_SHARING.md).
 
-QR được đọc, kiểm CRC và tạo ảnh ngay trong trình duyệt từ QR người nhận đã lưu; không dùng API tạo QR bên ngoài hoặc công khai kho Blob. Chia sẻ ảnh không tạo/xác nhận settlement. Khi số dư thay đổi, QR mới dùng số mới; ảnh đã gửi là ảnh chụp số dư tại thời điểm tạo, cần đối chiếu số dư trước khi chuyển.
+Liên kết thanh toán có chữ ký riêng, hết hạn sau 7 ngày và được kiểm quyền, công nợ, trạng thái nhóm cùng QR hiện tại khi mở. Trang cập nhật số tiền tối đa theo công nợ còn lại. Thay QR nhận tiền làm liên kết cũ hết hiệu lực. Trang lấy ảnh qua URL xem có hạn, đọc QR, kiểm CRC và tạo QR ngân hàng có số tiền ngay trong trình duyệt. Khoản đang chờ hoặc đã cân bằng hiện trạng thái tương ứng.
+
+Danh sách ứng dụng và mã ngân hàng lấy từ VietQR. Chỉ khi người dùng chọn ngân hàng, trình duyệt mở `dl.vietqr.io` với tài khoản nhận, ngân hàng nhận, số tiền và nội dung. Token trang ShareBill được giữ trong fragment của trang gốc. [Hợp đồng VietQR Deeplink](https://www.vietqr.io/deeplink).
 
 ## Hợp đồng API và dữ liệu
 

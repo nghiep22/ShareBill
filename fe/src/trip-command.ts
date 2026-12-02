@@ -25,4 +25,5 @@ export type ReceiptActions = {
   upload: (file: File, progress: (status: string) => void) => Promise<Receipt>;
   discard: (receipt: Receipt) => Promise<void>;
   view: (id: string) => Promise<string>;
+  paymentLink?: (input: { fromParticipantId: string; toParticipantId: string; amountMinor: number; expenseId?: string }) => Promise<string>;
 };

@@ -5,7 +5,7 @@ import { financialSnapshot, validSuggestions } from './finance-view';
 import { canWrite, memberFor, nameOf, type Demo, type Expense } from './model';
 import { expenseRepayments } from './expense-sharing';
 import type { ReceiptActions } from './trip-command';
-import { TransferQr } from './transfer-qr';
+import { PaymentLinkQr } from './payment-link-qr';
 import { Amount, Dialog } from './ui';
 import { tripHref } from './workspace-route';
 
@@ -30,9 +30,9 @@ export function ShareRepaymentQrs({ data, actions, disabled, expense }: { data: 
     </div>}>
       {expense && <p className="inline-note">Phần chia của khoản chi, chưa trừ các khoản đã chuyển. <a href={tripHref(data, 'so-du')}>Xem công nợ còn lại</a>.</p>}
       {!ready ? <p role="status">Đang cập nhật số tiền cần chuyển…</p> : chosen ? <>
-        {receiver?.paymentQrReceiptId ? <TransferQr key={chosen.from + '/' + chosen.to} receipt={{ id: receiver.paymentQrReceiptId, name: 'QR người nhận' }} actions={actions}
-          amount={chosen.amount} label={'QR ' + nameOf(data, chosen.from) + ' chuyển cho ' + nameOf(data, chosen.to)}
-          shareInfo={{ group: data.trip.name, from: nameOf(data, chosen.from), to: nameOf(data, chosen.to), expenseTitle: expense?.title }} />
+        {receiver?.paymentQrReceiptId ? <PaymentLinkQr key={chosen.from + '/' + chosen.to} actions={actions}
+          from={chosen.from} to={chosen.to} amount={chosen.amount} expenseId={expense?.id}
+          info={{ group: data.trip.name, from: nameOf(data, chosen.from), to: nameOf(data, chosen.to), expenseTitle: expense?.title }} />
           : <p role="status">{nameOf(data, chosen.to)} chưa thêm QR nhận tiền.</p>}
       </> : transfers.length ? <div className="share-recipient-list">{transfers.map(item => <section className="field-card share-recipient" key={item.from + '/' + item.to} aria-label={'Khoản cần trả của ' + nameOf(data, item.from)}>
         <strong>{nameOf(data, item.from)} → {nameOf(data, item.to)}</strong><Amount value={item.amount} />

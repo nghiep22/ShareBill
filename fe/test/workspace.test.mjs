@@ -322,6 +322,7 @@ async function paymentImageTransport(context, root, actor, qrPayload) {
     await route.fulfill({ json: { data: { id, version: 3 } } });
   });
   await context.route('**/' + root + '/receipts/*/view-url', route => route.fulfill({ json: { data: { url: imageUrl } } }));
+  await context.route('**/api/v1/payment-links/qr', route => route.fulfill({ json: { data: { url: imageUrl } } }));
   return { name: qrPayload ? 'chuyen-khoan.jpg' : 'chuyen-khoan.png', mimeType: contentType, buffer };
 }
 
@@ -1940,7 +1941,7 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await scanPage.getByRole('button', { name: new RegExp(trip.name) }).waitFor();
 });
 
-test('shares only a bank QR PNG on mobile and downloads the same scannable image', { timeout: 90000 }, async t => {
+test('shares a payment-page QR PNG on mobile and keeps the same downloadable image', { timeout: 90000 }, async t => {
   const { page, context, session, trip, screen } = await fixture(t, 'per-expense', devices['Pixel 7']);
   const root = 'trips/' + trip.id;
   const binh = await call(root + '/participants', session, { method: 'POST', body: { displayName: 'Bình' } });
@@ -1997,8 +1998,11 @@ test('shares only a bank QR PNG on mobile and downloads the same scannable image
   const jsQR = createRequire(new URL('../package.json', import.meta.url))('jsqr');
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), pixels.info.width, pixels.info.height);
   assert.equal(pixels.info.width, 900); assert.equal(pixels.info.height, 1400);
-  assert.ok(decoded?.data.includes('00069704410115660704060000129'));
-  assert.ok(decoded.data.includes('5406150000'), 'Expense QR uses this bill share of 150000');
+  assert.ok(decoded?.data.startsWith(web + '/#thanh-toan/'));
+  const linkToken = decoded.data.split('/#thanh-toan/')[1];
+  const paymentPreview = await call('payment-links/preview', null, { method: 'POST', body: { token: linkToken } });
+  assert.equal(paymentPreview.originalAmountMinor, 150000);
+  assert.equal(paymentPreview.amountMinor, 100000, 'The payment page caps an old bill share at the current debt');
   const share = dialog.getByRole('button', { name: 'Chia sẻ ảnh', exact: true });
   assert.ok((await share.boundingBox()).y < (await dialog.getByRole('img').boundingBox()).y, 'Image actions appear before the preview on mobile');
   await share.tap();
@@ -2024,6 +2028,86 @@ test('shares only a bank QR PNG on mobile and downloads the same scannable image
   await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tạo QR cho Bình', exact: true }).waitFor();
   await page.getByRole('dialog').getByRole('region', { name: 'Khoản cần trả của Bình', exact: true }).getByText('100.000đ', { exact: true }).waitFor();
+});
+
+test('a shared payment page opens publicly, chooses a bank and asks the payer to sign in before reporting a transfer', { timeout: 90000 }, async t => {
+  const { page, context, session, trip, screen } = await fixture(t);
+  const root = 'trips/' + trip.id;
+  const person = await call(root + '/participants', session, { method: 'POST', body: { displayName: 'Bình thanh toán' } });
+  const password = 'BrowserFixture-123!';
+  const payer = await call('auth/register', null, { method: 'POST', body: { email: randomUUID() + '@example.test', password, displayName: 'Bình thanh toán' } });
+  const invite = await call(root + '/invites', session, { method: 'POST', body: {} });
+  await call('invites/accept', payer, { method: 'POST', body: { token: invite.token } });
+  await call(root + '/memberships/' + payer.user.uid + '/link', session, { method: 'POST', version: 1, body: { participantId: person.id, reason: 'Liên kết người chuyển' } });
+  await call(root + '/expenses', session, { method: 'POST', body: { title: 'Ăn tối', amountMinor: 240000,
+    payerParticipantId: trip.ownerParticipantId, occurredOn: '2026-12-02', category: 'food', splitMethod: 'equal',
+    split: { participantIds: [trip.ownerParticipantId, person.id] } } });
+  const bankQr = '00020101021238590010A0000007270129000697044101156607040600001290208QRIBFTTA5204999953037045405100005802VN62180814SHAREBILL TEST630403F2';
+  const image = await paymentImageTransport(context, root, session, bankQr);
+  await page.goto(screen('thanh-vien'));
+  await page.getByRole('button', { name: 'Thêm QR nhận tiền', exact: true }).click();
+  await page.getByLabel('Ảnh QR nhận tiền', { exact: true }).setInputFiles(image);
+  await page.getByRole('button', { name: 'Lưu QR nhận tiền', exact: true }).click();
+  await page.getByRole('button', { name: 'Đổi QR nhận tiền', exact: true }).waitFor();
+  await page.goto(screen('so-du'));
+  await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo QR cho Bình thanh toán', exact: true }).click();
+  const sharePage = page.getByRole('link', { name: 'Mở trang thanh toán', exact: true });
+  await sharePage.waitFor();
+  const url = await sharePage.getAttribute('href');
+
+  const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  t.after(() => anonymous.close());
+  const proof = await paymentImageTransport(anonymous, root, payer, bankQr);
+  await anonymous.route('https://api.vietqr.io/v2/banks', route => route.fulfill({ json: { data: [{ bin: '970441', code: 'VIB', shortName: 'VIB' }] } }));
+  await anonymous.route('https://api.vietqr.io/v2/android-app-deeplinks', route => route.fulfill({ json: { apps: [{ appId: 'mb', appName: 'MB Bank' }] } }));
+  const publicPage = await anonymous.newPage();
+  await publicPage.goto(url);
+  await heading(publicPage, 'Thanh toán ShareBill');
+  await publicPage.getByAltText('QR nhận tiền của An', { exact: true }).waitFor();
+  await publicPage.getByRole('region', { name: 'Thông tin khoản chuyển', exact: true }).getByText('120.000đ', { exact: true }).waitFor();
+  for (const width of [320, 390, 1280]) {
+    await publicPage.setViewportSize({ width, height: 844 });
+    assert.equal(await publicPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  }
+  await publicPage.setViewportSize({ width: 390, height: 844 });
+  if (process.env.SHAREBILL_PAYMENT_PAGE_SCREENSHOT) await publicPage.screenshot({ path: process.env.SHAREBILL_PAYMENT_PAGE_SCREENSHOT });
+  await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
+  const picker = publicPage.getByRole('dialog', { name: 'Chọn ngân hàng chuyển tiền', exact: true });
+  const bank = picker.getByRole('link', { name: 'MB Bank', exact: true });
+  await bank.waitFor();
+  const destination = new URL(await bank.getAttribute('href'));
+  assert.equal(destination.origin, 'https://dl.vietqr.io');
+  assert.equal(destination.searchParams.get('am'), '120000');
+  assert.equal(destination.searchParams.get('ba'), '660704060000129@vib');
+  assert.equal(destination.searchParams.get('url'), new URL(web).origin);
+  assert.equal(destination.searchParams.get('app'), 'mb');
+  await picker.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
+  await heading(publicPage, 'Đăng nhập');
+  await publicPage.reload();
+  await publicPage.getByLabel('Email', { exact: true }).fill(payer.user.email);
+  await publicPage.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await publicPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await heading(publicPage, 'Thanh toán ShareBill');
+  await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
+  const confirmation = publicPage.getByRole('dialog', { name: 'Xác nhận đã chuyển', exact: true });
+  const submit = confirmation.getByRole('button', { name: 'Gửi xác nhận đã chuyển', exact: true });
+  await submit.waitFor();
+  assert.equal(await submit.isDisabled(), true);
+  await confirmation.getByLabel('Ảnh chuyển khoản', { exact: true }).setInputFiles(proof);
+  await submit.click();
+  await publicPage.getByText('Đã báo chuyển tiền, đang chờ An xác nhận đã nhận.', { exact: true }).waitFor();
+  const pending = (await call(root + '/settlements?status=pending', session)).items;
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].receiptIds.length, 1);
+  assert.equal(pending[0].amountMinor, 120000);
+  const before = await call(root + '/overview', session);
+  assert.equal(before.balances.find(row => row.participantId === person.id).sentMinor, 0);
+  await call(root + '/settlements/' + pending[0].id + '/confirm', session, { method: 'POST', version: pending[0].version,
+    body: { basedOnLedgerVersion: before.trip.ledgerVersion } });
+  await publicPage.reload();
+  await publicPage.getByText('Khoản này hiện không còn số tiền cần chuyển.', { exact: true }).waitFor();
 });
 
 test('two accounts upload QR and transfer evidence, confirm repayment and archive a balanced trip', async t => {

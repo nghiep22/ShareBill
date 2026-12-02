@@ -5,9 +5,8 @@ import type { Receipt } from './model';
 import { PaymentImage } from './payments';
 import type { ReceiptActions } from './trip-command';
 import { withVietQrAmount } from './vietqr';
-import { prepareQrShare, QrShareActions, type PreparedQrShare, type QrShareInfo } from './qr-share';
 
-async function readQr(src: string, signal: AbortSignal): Promise<string> {
+export async function readQr(src: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(src, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error('IMAGE_UNAVAILABLE');
   const blob = await response.blob();
@@ -28,11 +27,10 @@ async function readQr(src: string, signal: AbortSignal): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function TransferQr({ receipt, actions, amount, label, shareInfo }: { receipt: Receipt; actions?: ReceiptActions; amount: number; label: string; shareInfo?: QrShareInfo }) {
-  const [result, setResult] = useState<{ source: string; amount: number; shareKey: string; src?: string; shared?: PreparedQrShare; failed?: boolean }>();
+export function TransferQr({ receipt, actions, amount, label }: { receipt: Receipt; actions?: ReceiptActions; amount: number; label: string }) {
+  const [result, setResult] = useState<{ source: string; amount: number; src?: string; failed?: boolean }>();
   const [attempt, retry] = useState(0);
   const source = receipt.id + ':' + (receipt.src ?? '');
-  const shareKey = JSON.stringify(shareInfo ?? null);
   useEffect(() => {
     let current = true;
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 20_000);
@@ -43,26 +41,22 @@ export function TransferQr({ receipt, actions, amount, label, shareInfo }: { rec
         const payload = withVietQrAmount(await readQr(original, controller.signal), amount);
         const { default: qr } = await import('qrcode');
         const src = await qr.toDataURL(payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' });
-        const shared = shareInfo ? await prepareQrShare(src, shareInfo, amount) : undefined;
-        if (current) setResult({ source, amount, shareKey, src, shared });
-      } catch { if (current) setResult({ source, amount, shareKey, failed: true }); }
+        if (current) setResult({ source, amount, src });
+      } catch { if (current) setResult({ source, amount, failed: true }); }
       finally { clearTimeout(timeout); }
     }
     setResult(undefined); void generate();
     return () => { current = false; controller.abort(); clearTimeout(timeout); };
-  }, [receipt.id, receipt.src, source, actions, amount, shareKey, attempt]);
+  }, [receipt.id, receipt.src, source, actions, amount, attempt]);
   // Never show a previous recipient's QR while the current image/amount is loading.
-  const active = result?.source === source && result.amount === amount && result.shareKey === shareKey ? result : undefined;
+  const active = result?.source === source && result.amount === amount ? result : undefined;
   if (active?.failed) return <div className="field-card">
     <p role="status">Chưa tạo được QR có sẵn số tiền từ ảnh này. QR gốc chưa kèm số tiền cần chuyển.</p>
     <PaymentImage receipt={receipt} actions={actions} label={label} />
     <button type="button" className="text-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</button>
   </div>;
-  return <div className={'payment-image transfer-qr' + (shareInfo ? ' transfer-qr-share' : '')}>
-    {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : active.shared ?
-      <QrShareActions key={source + amount + shareKey} prepared={active.shared}>
-        <img src={active.shared.src} alt={label} width={900} height={1400} />
-      </QrShareActions> : <>
+  return <div className="payment-image transfer-qr">
+    {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : <>
         <img src={active.src} alt={label} width={512} height={512} />
         <a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a>
       </>}

@@ -77,6 +77,44 @@ describe.skipIf(!enabled)('member QR and transfer evidence', () => {
     await clean(f);
   }, 30_000);
 
+  it('shares a signed public payment page and checks the current QR, debt, pending payment and membership', async () => {
+    const f = await fixture(), qr = await ready(f, f.recipient), outsider = await register('Ngoài nhóm');
+    const qrPath = `${f.path}/participants/${f.recipientId}/payment-qr`;
+    expect((await send(qrPath, f.recipient, { receiptId: qr }, 1, randomUUID(), 'PATCH')).statusCode).toBe(200);
+    const body = { fromParticipantId: f.senderId, toParticipantId: f.recipientId, amountMinor: 100_000 };
+    const create = await send(f.path + '/payment-links', f.owner, body);
+    expect(create.statusCode, create.body).toBe(200);
+    const token = create.json().data.token;
+    const preview = (value = token) => app.inject({ method: 'POST', url: '/api/v1/payment-links/preview', payload: { token: value } });
+    const shared = await preview();
+    expect(shared.statusCode, shared.body).toBe(200);
+    expect(shared.json().data).toMatchObject({ amountMinor: 100_000, status: 'payable',
+      from: { id: f.senderId }, to: { id: f.recipientId }, qr: { id: qr } });
+    expect(shared.json().data).not.toHaveProperty('creatorUid');
+    const image = await app.inject({ method: 'POST', url: '/api/v1/payment-links/qr', payload: { token } });
+    expect(image.statusCode, image.body).toBe(200);
+    expect(image.json().data.url).toContain('storage.example.test');
+    expect((await send(f.path + '/payment-links', outsider, body)).statusCode).toBe(404);
+    expect((await send(f.path + '/payment-links', f.owner, { ...body, amountMinor: 999_999 })).statusCode).toBe(409);
+    const [encoded, mac] = token.split('.');
+    const altered = JSON.parse(Buffer.from(encoded, 'base64url').toString());
+    altered.amountMinor = 1;
+    expect((await preview(Buffer.from(JSON.stringify(altered)).toString('base64url') + '.' + mac)).statusCode).toBe(404);
+
+    const pending = await payment(f, []), id = pending.json().data.id;
+    expect(pending.statusCode, pending.body).toBe(200);
+    expect((await preview()).json().data).toMatchObject({ status: 'pending', qr: null });
+    expect((await send(f.path + '/payment-links', f.owner, body)).json().error.code).toBe('PAYMENT_ALREADY_PENDING');
+    const ledgerVersion = (await f.trip.get()).get('ledgerVersion');
+    expect((await send(`${f.path}/settlements/${id}/confirm`, f.recipient, { basedOnLedgerVersion: ledgerVersion }, 1)).statusCode).toBe(200);
+    expect((await preview()).json().data).toMatchObject({ status: 'settled', amountMinor: 0, qr: null });
+
+    const replacement = await ready(f, f.recipient);
+    expect((await send(qrPath, f.recipient, { receiptId: replacement }, 2, randomUUID(), 'PATCH')).statusCode).toBe(200);
+    expect((await preview()).statusCode).toBe(404);
+    await clean(f);
+  }, 30_000);
+
   it('stores evidence, reserves a pending pair, and updates balances once only after recipient confirmation', async () => {
     const f = await fixture(), proof = await ready(f, f.sender), key = randomUUID();
     expect((await payment(f, [proof], f.owner)).statusCode).toBe(403);
