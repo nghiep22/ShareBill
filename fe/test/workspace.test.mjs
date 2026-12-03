@@ -164,6 +164,45 @@ test('legacy overview opens mobile expenses with trip information and preserves 
   }
 });
 
+test('mobile Stitch filters apply explicitly and category tiles save the chosen category', async t => {
+  const { page, screen, session, expenses, create } = await fixture(t);
+  await create('Ăn tối để lọc', 'food');
+  await create('Đi xe để lọc', 'transport');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(screen('chi-tieu'));
+  await page.getByText('Đi xe để lọc', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('combobox', { name: 'Danh mục' }).count(), 0);
+  await page.getByRole('button', { name: 'Lọc khoản chi', exact: true }).click();
+  let dialog = page.getByRole('dialog', { name: 'Lọc khoản chi', exact: true });
+  const filterBounds = await dialog.boundingBox();
+  assert.ok(Math.abs(filterBounds.y + filterBounds.height - 700) < 1, 'The filter sheet sits on the bottom edge');
+  await dialog.getByLabel('Danh mục', { exact: true }).selectOption('food');
+  assert.equal(new URLSearchParams(page.url().split('?')[1]).has('category'), false);
+  await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByText('Ăn tối để lọc', { exact: true }).waitFor();
+  assert.ok(page.url().includes('category=food'));
+  assert.equal(await page.getByText('Đi xe để lọc', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: /Lọc khoản chi/ }).click();
+  dialog = page.getByRole('dialog', { name: 'Lọc khoản chi', exact: true });
+  await dialog.getByLabel('Người trả', { exact: true }).selectOption({ label: 'An' });
+  assert.equal(await dialog.getByLabel('Danh mục', { exact: true }).inputValue(), '');
+  await dialog.getByRole('button', { name: 'Xóa lọc', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByText('Đi xe để lọc', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Thêm khoản chi', exact: true }).click();
+  await heading(page, 'Thêm khoản chi');
+  await page.getByLabel('Tên khoản chi', { exact: true }).fill('Vé tham quan từ ô danh mục');
+  await page.getByLabel('Số tiền đã trả', { exact: true }).fill('120000');
+  await page.getByText('Vé tham quan', { exact: true }).click();
+  assert.equal(await page.getByRole('radio', { name: 'Vé tham quan', exact: true }).isChecked(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.getByRole('button', { name: /Lưu khoản chi/ }).click();
+  await heading(page, 'Vé tham quan từ ô danh mục');
+  const saved = (await call(expenses, session)).items.find(row => row.title === 'Vé tham quan từ ô danh mục');
+  assert.equal(saved.category, 'tickets');
+  assert.equal(saved.amountMinor, 120000);
+});
+
 test('responsive screens keep primary actions and navigation reachable while scrolling', async t => {
   const { page, trip, session, screen, create } = await fixture(t);
   await call('trips/' + trip.id, session, { method: 'PATCH', version: 1, body: { startDate: '2026-11-18', endDate: '2026-12-02' } });
@@ -198,7 +237,7 @@ test('responsive screens keep primary actions and navigation reachable while scr
     await scrollBelowMoney(tripTotal);
     const title = await page.locator('.page-title').boundingBox();
     const header = width >= 960 ? await page.locator('.app-header').boundingBox() : { y: 0, height: 0 };
-    assert.ok(Math.abs(title.y - header.y - header.height) < 2, 'Sticky title at ' + width);
+    assert.ok(Math.abs(title.y - header.y - header.height - (width < 960 ? 20 : 0)) < 2, 'Title clears the safe top padding at ' + width);
     const add = page.getByRole('link', { name: 'Thêm khoản chi', exact: true });
     assert.ok((await add.boundingBox()).y >= header.height, 'Add action remains visible at ' + width);
     await add.click();
@@ -299,7 +338,7 @@ test('responsive screens keep primary actions and navigation reachable while scr
     await scrollBelowMoney(page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' }));
     const title = await page.locator('.page-title').boundingBox();
     const header = width >= 960 ? await page.locator('.app-header').boundingBox() : { y: 0, height: 0 };
-    assert.ok(Math.abs(title.y - header.y - header.height) < 2, 'Long trip names keep sticky actions clear at ' + width);
+    assert.ok(Math.abs(title.y - header.y - header.height - (width < 960 ? 20 : 0)) < 2, 'Long trip names keep actions clear of the safe top padding at ' + width);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.getByRole('link', { name: 'Thêm khoản chi', exact: true }).click();
     await heading(page, 'Thêm khoản chi');
@@ -1140,7 +1179,7 @@ test('offline group drafts retain equal sharing and use current membership after
   assert.equal(await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).count(), 1);
   await page.evaluate(url => { window.location.hash = new URL(url).hash; }, screen('so-du'));
   await heading(page, 'Số dư & quyết toán');
-  await page.locator('.balance-hero').getByText('75.000đ', { exact: true }).waitFor();
+  await page.locator('.balance-hero > strong').getByText('75.000đ', { exact: true }).waitFor();
   await page.evaluate(url => { window.location.hash = new URL(url).hash; }, screen('them-khoan-chi'));
   await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).waitFor();
   await page.getByLabel('Tên khoản chi').fill('Nháp nhóm ngoại tuyến');
@@ -1544,7 +1583,7 @@ test('single-person and unlinked balances guide users to add people, resplit old
   await page.getByText('Thành viên · Chia tiền với tên Bình', { exact: true }).waitFor();
   await memberPage.goto(screen('so-du'));
   await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero').getByText('775.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('775.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.getByRole('link', { name: 'Xem tài khoản trong chuyến', exact: true }).count(), 0);
   await memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByRole('button', { name: 'Chuyển khoản', exact: true }).waitFor();
 });
@@ -1573,7 +1612,7 @@ test('linked users with zero assigned costs are distinguished from settled users
   const memberPage = await memberContext.newPage();
   await memberPage.goto(screen('so-du'));
   await memberPage.locator('.balance-hero').getByText('Bạn chưa có chi phí phải chịu', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero').getByText('0đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('0đ', { exact: true }).waitFor();
   await memberPage.getByRole('region', { name: 'Số dư của aaa', exact: true }).getByText('Chưa có chi phí phải chịu', { exact: true }).waitFor();
   await memberPage.getByRole('heading', { name: 'Chưa có khoản cần chuyển theo phần chia đã lưu', exact: true }).waitFor();
   assert.equal(await memberPage.getByText('Mọi người đã cân bằng.', { exact: true }).count(), 0);
@@ -1595,7 +1634,7 @@ test('linked users with zero assigned costs are distinguished from settled users
   assert.ok(saved.shares.every(row => row.amountMinor === 1050000));
   await memberPage.goto(screen('so-du'));
   await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero').getByText('1.050.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('1.050.000đ', { exact: true }).waitFor();
   const transfer = memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true });
   await transfer.getByText('1.050.000đ', { exact: true }).waitFor();
   assert.match(await transfer.locator('.transfer-names').innerText(), new RegExp('^aaa\\s+An · ' + trip.ownerParticipantId.slice(-4) + '$'));
@@ -1732,7 +1771,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await heading(memberPage, 'Chi tiêu');
   await memberPage.goto(screen('so-du'));
   await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero').getByText('1.050.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('1.050.000đ', { exact: true }).waitFor();
   await memberPage.getByRole('heading', { name: 'Số dư & quyết toán', exact: true }).waitFor();
   await memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByText('1.050.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.getByText('Chưa liên kết', { exact: true }).count(), 0);
@@ -1745,7 +1784,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   } });
   await call('invites/accept', third, { method: 'POST', body: { token: invite.token } });
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero').getByText('700.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('700.000đ', { exact: true }).waitFor();
   await memberPage.goto(screen('them-khoan-chi'));
   await heading(memberPage, 'Thêm khoản chi');
   await memberPage.getByLabel('Tên khoản chi').fill('aaa ứng thêm');
@@ -1753,7 +1792,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await memberPage.getByRole('button', { name: /Lưu khoản chi/ }).click();
   await heading(memberPage, 'aaa ứng thêm');
   await memberPage.getByRole('link', { name: 'Xem số tiền còn cần trả / được nhận', exact: true }).click();
-  await memberPage.locator('.balance-hero').getByText('500.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('500.000đ', { exact: true }).waitFor();
   const aaa = page.getByRole('region', { name: 'Số dư của aaa', exact: true });
   await page.goto(screen('so-du'));
   await aaa.locator('dl > div').filter({ hasText: 'Phải chịu' }).getByText('800.000đ', { exact: true }).waitFor();
@@ -2193,7 +2232,7 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.equal(paymentPreview.originalAmountMinor, 150000);
   assert.equal(paymentPreview.amountMinor, 100000, 'The payment page caps an old bill share at the current debt');
   const share = dialog.getByRole('button', { name: 'Chia sẻ ảnh', exact: true });
-  assert.ok((await share.boundingBox()).y < (await dialog.getByRole('img').boundingBox()).y, 'Image actions appear before the preview on mobile');
+  assert.ok((await share.boundingBox()).y > (await dialog.getByRole('img').boundingBox()).y, 'Image actions appear below the centered preview on mobile');
   await share.tap();
   await dialog.getByText('Đã mở chia sẻ ảnh.', { exact: false }).waitFor();
   const shared = await page.evaluate(() => window.__sharedQr);
@@ -2329,6 +2368,8 @@ test('a shared payment page returns from the bank to the right payment and asks 
   const picker = publicPage.getByRole('dialog', { name: 'Chọn ngân hàng chuyển tiền', exact: true });
   const bank = picker.getByRole('link', { name: 'MB Bank', exact: true });
   await bank.waitFor();
+  const bankBounds = await picker.boundingBox();
+  assert.ok(bankBounds.y >= 0 && Math.abs(bankBounds.y + bankBounds.height - publicPage.viewportSize().height) < 1, 'The bank picker stays inside the viewport and against the bottom edge');
   await picker.getByLabel('Tìm ngân hàng', { exact: true }).fill('vib');
   assert.equal(await bank.count(), 0);
   await picker.getByRole('link', { name: 'VIB Bank', exact: true }).waitFor();
@@ -2621,6 +2662,83 @@ test('manual transfer recording stays locked after refresh and in another tab un
   await page.goto(screen('so-du'));
   await page.getByRole('button', { name: 'Ghi nhận thay', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Ghi nhận thay', exact: true }).isEnabled(), true);
+});
+
+test('mobile admin cards preserve filtering, account controls, trip moderation and every section', { timeout: 90000 }, async t => {
+  const { page, context, session, trip } = await fixture(t);
+  await page.close();
+  const email = randomUUID() + '@example.test';
+  const response = await http.post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo', { data: {
+    requestUri: web, returnSecureToken: true, postBody: new URLSearchParams({ providerId: 'google.com', id_token: JSON.stringify({ sub: randomUUID(), email, email_verified: true, name: 'Mobile Operator' }) }).toString(),
+  } });
+  const operator = await response.json();
+  assert.equal(response.status(), 200);
+  await call('me/bootstrap', { accessToken: operator.idToken }, { method: 'POST', body: {} });
+  process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+  const require = createRequire(new URL('../../be/package.json', import.meta.url));
+  const { initializeApp } = require('firebase-admin/app');
+  const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+  fixtureApp ??= initializeApp({ projectId: 'demo-sharebill' }, 'browser-fixtures');
+  await getFirestore(fixtureApp).doc('platformAdmins/' + operator.localId).set({ uid: operator.localId, role: 'platform_admin', status: 'active', version: 1, grantedBy: 'local-ui-test', grantedAt: Timestamp.now() });
+  const admin = await context.newPage();
+  const errors = [];
+  admin.on('pageerror', error => errors.push(error.message));
+  await admin.setViewportSize({ width: 320, height: 740 });
+  await admin.goto(web + '/admin/');
+  const popupPromise = admin.waitForEvent('popup');
+  await admin.getByRole('button', { name: 'Đăng nhập với Google', exact: true }).click();
+  const popup = await popupPromise;
+  await popup.waitForLoadState('load');
+  await popup.getByText('Sign-in with Google.com', { exact: true }).waitFor();
+  await popup.getByText(email, { exact: true }).click();
+  try { await heading(admin, 'Tổng quan'); }
+  catch (cause) { throw new Error(await admin.locator('body').innerText() + '\n' + errors.join('\n'), { cause }); }
+  const nav = admin.getByRole('navigation', { name: 'Quản trị', exact: true });
+  for (const [route, title, width] of [['dashboard', 'Tổng quan', 320], ['users', 'Người dùng', 320], ['trips', 'Chuyến đi', 390], ['support', 'Báo lỗi', 430], ['activity', 'Nhật ký quản trị', 320], ['system', 'Hệ thống', 390]]) {
+    await admin.setViewportSize({ width, height: 844 });
+    await nav.locator('a[href="#' + route + '"]').click();
+    await heading(admin, title);
+    assert.equal(await admin.locator('.app-header').count(), 0);
+    assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, route + ' fits the phone');
+    assert.equal(await nav.getByRole('link').count(), 6);
+    if (process.env.SHAREBILL_FULL_MOBILE_REPORT_DIR) {
+      await admin.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
+      await admin.screenshot({ path: process.env.SHAREBILL_FULL_MOBILE_REPORT_DIR + '/admin-' + route + '.png', animations: 'disabled', fullPage: true });
+    }
+  }
+  await nav.getByRole('link', { name: 'Người dùng', exact: true }).click();
+  await admin.getByLabel('Email chính xác', { exact: true }).fill(session.user.email);
+  await admin.getByRole('button', { name: 'Lọc', exact: true }).click();
+  const account = admin.getByRole('row').filter({ hasText: session.user.email });
+  await account.getByRole('link', { name: 'Mở chi tiết', exact: false }).click();
+  await admin.getByRole('button', { name: 'Khóa tài khoản', exact: true }).click();
+  let dialog = admin.getByRole('dialog', { name: 'Khóa tài khoản', exact: true });
+  await dialog.getByLabel('Lý do', { exact: true }).fill('Kiểm tra khóa tài khoản trên giao diện điện thoại');
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await admin.getByRole('button', { name: 'Tải lại tài khoản', exact: true }).click();
+  await admin.getByRole('button', { name: 'Mở tài khoản', exact: true }).click();
+  dialog = admin.getByRole('dialog', { name: 'Mở tài khoản', exact: true });
+  await dialog.getByLabel('Lý do', { exact: true }).fill('Khôi phục tài khoản sau kiểm tra giao diện điện thoại');
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await admin.getByRole('button', { name: 'Tải lại tài khoản', exact: true }).click();
+  await admin.getByText('Đã khóa · Đang đồng bộ', { exact: true }).waitFor();
+  const queuedAccount = await getFirestore(fixtureApp).doc('users/' + session.user.uid).get();
+  assert.equal(queuedAccount.get('desiredAuthDisabled'), false, 'Enabling queues the existing auth sync; the UI must not claim it has already finished');
+  assert.equal(queuedAccount.get('authSyncStatus'), 'pending');
+  await nav.getByRole('link', { name: 'Chuyến đi', exact: true }).click();
+  await admin.getByLabel('Mã chuyến', { exact: true }).fill(trip.id);
+  await admin.getByRole('button', { name: 'Lọc', exact: true }).click();
+  await admin.getByRole('link', { name: 'Mở chi tiết', exact: false }).click();
+  await admin.getByRole('button', { name: 'Tạm khóa chuyến', exact: true }).click();
+  dialog = admin.getByRole('dialog', { name: 'Tạm khóa chuyến', exact: true });
+  await dialog.getByLabel('Lý do', { exact: true }).fill('Kiểm tra tạm khóa chuyến trên giao diện điện thoại');
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await admin.getByRole('button', { name: 'Mở quyền ghi', exact: true }).click();
+  dialog = admin.getByRole('dialog', { name: 'Mở quyền ghi của chuyến', exact: true });
+  await dialog.getByLabel('Lý do', { exact: true }).fill('Mở lại chuyến sau kiểm tra giao diện điện thoại');
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await admin.getByRole('button', { name: 'Tạm khóa chuyến', exact: true }).waitFor();
+  assert.deepEqual(errors, []);
 });
 
 test('a Google operator processes a user ticket through the admin screens', async t => {

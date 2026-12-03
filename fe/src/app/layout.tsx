@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/commissioner';
+import '@fontsource-variable/red-hat-display';
 import './globals.css';
+import './mobile-stitch.css';
 
 export const metadata: Metadata = {
   title: 'ShareBill · Chi tiêu chuyến đi',

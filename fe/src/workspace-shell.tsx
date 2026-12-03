@@ -160,7 +160,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
     </div>
     {!publicPage && !form && data && <Navigation active={active} data={data} onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />}
     {showExpenseButton && !moreOpen && !infoOpen && <FloatingExpense href={tripHref(data, 'them-khoan-chi')} position={expensePosition} onMove={moveExpenseButton} />}
-    {moreOpen && data && <Dialog title="Mục khác trong chuyến đi" onClose={() => setMoreOpen(false)}>
+    {moreOpen && data && <Dialog title="Mục khác trong chuyến đi" className="mobile-sheet more-menu-sheet" onClose={() => setMoreOpen(false)}>
       <nav className="more-nav" aria-label="Các mục khác">
         <a href="#chuyen-di?list=1"><Luggage size={20} aria-hidden /><span>Đổi chuyến</span><ChevronRight size={17} aria-hidden /></a>
         <Button variant="ghost" type="button" onClick={() => { setMoreOpen(false); setInfoOpen(true); }}><Luggage size={20} aria-hidden /><span>Thông tin chuyến đi</span><ChevronRight size={17} aria-hidden /></Button>
@@ -178,7 +178,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
         </fieldset>}
       </nav>
     </Dialog>}
-    {infoOpen && data && <Dialog title="Thông tin chuyến đi" onClose={() => setInfoOpen(false)}>
+    {infoOpen && data && <Dialog title="Thông tin chuyến đi" className="mobile-sheet trip-information-sheet" onClose={() => setInfoOpen(false)}>
       <h3>{data.trip.name}</h3>
       <dl className="trip-info">
         <div><dt>Trạng thái</dt><dd>{data.remote?.suspended ? 'Tạm khóa' : data.trip.closed ? 'Đã chốt' : 'Đang mở'}</dd></div>

@@ -6,6 +6,14 @@ import { ApiError } from './api-client';
 import { useHash } from './workspace-shell';
 import { Dialog, PageTitle } from './ui';
 import { usePhoneLayout } from './responsive';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Input } from './components/ui/input';
+import { Textarea } from './components/ui/textarea';
+import { Label } from './components/ui/label';
+import { Badge } from './components/ui/badge';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
+import { ArrowUpRight, CircleHelp, FileClock, LayoutDashboard, LogOut, Map, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 
 type Page<T> = { items: T[]; nextCursor: string | null };
 type User = { id: string; name: string | null; email: string | null; status: string; moderationVersion: number; authSyncStatus: string; disabledReason?: string };
@@ -37,6 +45,19 @@ const names: Record<string, string> = {
 };
 const label = (value: string) => names[value] ?? value;
 const time = (value: string) => new Date(value).toLocaleString('vi-VN');
+const adminSections = [
+  { id: 'dashboard', title: 'Tổng quan', Icon: LayoutDashboard },
+  { id: 'users', title: 'Người dùng', Icon: Users },
+  { id: 'trips', title: 'Chuyến đi', Icon: Map },
+  { id: 'support', title: 'Báo lỗi', Icon: CircleHelp },
+  { id: 'activity', title: 'Nhật ký', Icon: FileClock },
+  { id: 'system', title: 'Hệ thống', Icon: ShieldCheck },
+];
+
+function AdminStatus({ value }: { value: string }) {
+  const tone = ['failed', 'disabled', 'suspended'].includes(value) ? 'danger' : ['pending', 'queued', 'running', 'in_progress', 'open'].includes(value) ? 'pending' : ['active', 'normal', 'synced', 'succeeded', 'resolved'].includes(value) ? 'success' : 'neutral';
+  return <Badge variant="secondary" className={'admin-status admin-status-' + tone}>{label(value)}</Badge>;
+}
 
 function useRead<T>(api: AdminClient, path: string, epoch: number) {
   const [result, setResult] = useState<{ path: string; epoch: number; data?: T; error?: string; denied?: boolean }>();
@@ -80,27 +101,28 @@ export function AdminWorkspace() {
   }
   return <div className="admin-workspace">
     {!phone && <header className="app-header"><a className="brand" href="/admin/">ShareBill · Quản trị</a>
-      {authenticated && <button className="secondary-button compact" disabled={busy} onClick={() => void logout()}>Đăng xuất</button>}
+      {authenticated && <Button variant="outline" className="secondary-button compact" disabled={busy} onClick={() => void logout()}>Đăng xuất</Button>}
     </header>}
     {authenticated && <nav className="admin-nav" aria-label="Quản trị">
-      {[['dashboard', 'Tổng quan'], ['users', 'Người dùng'], ['trips', 'Chuyến đi'], ['support', 'Báo lỗi'], ['activity', 'Nhật ký'], ['system', 'Hệ thống']].map(([route, title]) =>
-        <a key={route} href={'#' + route} aria-current={current === route ? 'page' : undefined}>{title}</a>)}
+      {adminSections.map(({ id, title, Icon }) =>
+        <a key={id} href={'#' + id} aria-current={current === id ? 'page' : undefined}><Icon size={18} aria-hidden /><span>{title}</span></a>)}
     </nav>}
     <main className="admin-main">
       {error && <p className="inline-note error" role="alert">{error}</p>}
-      {!authenticated ? <section className="card field-card admin-login">
+      {!authenticated ? <Card asChild><section className="card field-card admin-login">
+        <span className="admin-login-icon"><ShieldCheck size={26} aria-hidden /></span>
         <h1>Đăng nhập quản trị</h1>
         <p>Dùng tài khoản Google đã được cấp quyền quản trị ShareBill.</p>
-        <button className="primary-button" disabled={busy} onClick={() => void login()}>{busy ? 'Đang xác thực…' : 'Đăng nhập với Google'}</button>
+        <Button className="primary-button" disabled={busy} onClick={() => void login()}>{busy ? 'Đang xác thực…' : 'Đăng nhập với Google'}</Button>
         <a className="text-button" href="/">Về ứng dụng</a>
-      </section> : <AdminContent key={hash + ':' + epoch} api={api} hash={hash || 'dashboard'} epoch={epoch}
+      </section></Card> : <AdminContent key={hash + ':' + epoch} api={api} hash={hash || 'dashboard'} epoch={epoch}
         refresh={() => setEpoch(value => value + 1)} onDenied={() => setAuthenticated(false)} reauthenticate={() => api.login()} />}
     </main>
     {phone && authenticated && <div className="admin-session-actions"><a className="text-button" href="/">Về ứng dụng</a>
-      <button className="secondary-button" disabled={busy} onClick={() => setConfirmLogout(true)}>Đăng xuất</button>
+      <Button variant="outline" className="secondary-button" disabled={busy} onClick={() => setConfirmLogout(true)}><LogOut size={17} aria-hidden /> Đăng xuất</Button>
     </div>}
     {confirmLogout && <Dialog title="Đăng xuất quản trị?" onClose={() => { if (!busy) setConfirmLogout(false); }}>
-      <button className="primary-button" disabled={busy} onClick={() => void logout()}>{busy ? 'Đang đăng xuất…' : 'Xác nhận đăng xuất'}</button>
+      <Button className="primary-button" disabled={busy} onClick={() => void logout()}>{busy ? 'Đang đăng xuất…' : 'Xác nhận đăng xuất'}</Button>
     </Dialog>}
   </div>;
 }
@@ -114,13 +136,13 @@ function AdminContent({ api, hash, epoch, refresh, onDenied, reauthenticate }: {
     (child === 'trips' && section === 'users' ? '/trips' : '') + (query.size ? '?' + query.toString() : '');
   const result = useRead<Dashboard | User | Trip | Ticket | System | Page<User | Trip | Ticket | Audit>>(api, endpoint, epoch);
   useEffect(() => { if (result.denied) onDenied(); }, [result.denied, onDenied]);
-  if (result.error) return <section className="card field-card"><p className="error" role="alert">{result.error}</p>
-    <button className="secondary-button" onClick={refresh}>Tải lại</button></section>;
-  if (!result.data) return <p role="status">Đang tải dữ liệu quản trị…</p>;
+  if (result.error) return <Card asChild><section className="card field-card"><p className="error" role="alert">{result.error}</p>
+    <Button variant="outline" className="secondary-button" onClick={refresh}>Tải lại</Button></section></Card>;
+  if (!result.data) return <div className="admin-loading" role="status"><span className="loading-line" /><span className="loading-block" />Đang tải dữ liệu quản trị…</div>;
   const data = result.data;
   return <>
-    <div className="section-heading"><h1>{({ dashboard: 'Tổng quan', users: 'Người dùng', trips: 'Chuyến đi', support: 'Báo lỗi', activity: 'Nhật ký quản trị', system: 'Hệ thống' } as Record<string, string>)[section]}</h1>
-      <button className="secondary-button compact" onClick={refresh}>Làm mới</button></div>
+    <div className="section-heading admin-page-heading"><h1>{({ dashboard: 'Tổng quan', users: 'Người dùng', trips: 'Chuyến đi', support: 'Báo lỗi', activity: 'Nhật ký quản trị', system: 'Hệ thống' } as Record<string, string>)[section]}</h1>
+      <Button variant="outline" className="secondary-button compact" onClick={refresh}><RefreshCw size={16} aria-hidden /> Làm mới</Button></div>
     {section === 'dashboard' ? <DashboardView data={data as Dashboard} />
       : section === 'system' ? <SystemView data={data as System} />
         : child === 'trips' && section === 'users' ? <><a className="text-button" href={'#users/' + id}>Về người dùng</a>
@@ -136,7 +158,7 @@ function DashboardView({ data }: { data: Dashboard }) {
     <div className="admin-metrics">
       {[['users?status=active', 'Tài khoản hoạt động', data.users], ['trips?status=active', 'Chuyến đang mở', data.trips],
         ['support', 'Báo lỗi chưa xử lý', data.support], ['system', 'Tác vụ lỗi', data.failures]].map(([href, title, count]) =>
-        <a className="card field-card" key={String(href)} href={'#' + href}><span>{title}</span><strong>{count}</strong></a>)}
+        <Card asChild key={String(href)}><a className="card field-card" href={'#' + href}><span>{title}<ArrowUpRight size={16} aria-hidden /></span><strong>{count}</strong></a></Card>)}
     </div>
     <h2>Báo lỗi mới</h2><TicketRows rows={data.tickets} />
     <h2>Nhật ký gần đây</h2><AuditRows rows={data.activity} />
@@ -155,47 +177,47 @@ function AdminList({ section, page, query, base = section }: { section: string; 
   return <>
     {base === section && <form className="card field-card admin-filters" onSubmit={filter}>
       {section === 'users' && <>
-        <label>Email chính xác<input type="email" name="email" defaultValue={query.get('email') ?? ''} /></label>
-        <label>Mã người dùng<input name="uid" defaultValue={query.get('uid') ?? ''} /></label>
-        <label>Trạng thái<select name="status" defaultValue={query.get('status') ?? ''}><option value="">Tất cả</option><option value="active">Hoạt động</option><option value="disabled">Đã khóa</option></select></label>
+        <Label>Email chính xác<Input type="email" name="email" defaultValue={query.get('email') ?? ''} /></Label>
+        <Label>Mã người dùng<Input name="uid" defaultValue={query.get('uid') ?? ''} /></Label>
+        <Label>Trạng thái<NativeSelect name="status" defaultValue={query.get('status') ?? ''}><NativeSelectOption value="">Tất cả</NativeSelectOption><NativeSelectOption value="active">Hoạt động</NativeSelectOption><NativeSelectOption value="disabled">Đã khóa</NativeSelectOption></NativeSelect></Label>
       </>}
       {section === 'trips' && <>
-        <label>Mã chuyến<input name="tripId" defaultValue={query.get('tripId') ?? ''} /></label>
-        <label>Trạng thái<select name="status" defaultValue={query.get('status') ?? ''}><option value="">Tất cả</option><option value="active">Đang mở</option><option value="archived">Đã chốt</option></select></label>
-        <label>Kiểm soát<select name="moderationStatus" defaultValue={query.get('moderationStatus') ?? ''}><option value="">Tất cả</option><option value="normal">Bình thường</option><option value="suspended">Tạm khóa</option></select></label>
+        <Label>Mã chuyến<Input name="tripId" defaultValue={query.get('tripId') ?? ''} /></Label>
+        <Label>Trạng thái<NativeSelect name="status" defaultValue={query.get('status') ?? ''}><NativeSelectOption value="">Tất cả</NativeSelectOption><NativeSelectOption value="active">Đang mở</NativeSelectOption><NativeSelectOption value="archived">Đã chốt</NativeSelectOption></NativeSelect></Label>
+        <Label>Kiểm soát<NativeSelect name="moderationStatus" defaultValue={query.get('moderationStatus') ?? ''}><NativeSelectOption value="">Tất cả</NativeSelectOption><NativeSelectOption value="normal">Bình thường</NativeSelectOption><NativeSelectOption value="suspended">Tạm khóa</NativeSelectOption></NativeSelect></Label>
       </>}
-      {section === 'support' && <label>Trạng thái<select name="status" defaultValue={query.get('status') ?? 'open'}>{['open', 'in_progress', 'resolved'].map(status => <option key={status} value={status}>{label(status)}</option>)}</select></label>}
+      {section === 'support' && <Label>Trạng thái<NativeSelect name="status" defaultValue={query.get('status') ?? 'open'}>{['open', 'in_progress', 'resolved'].map(status => <NativeSelectOption key={status} value={status}>{label(status)}</NativeSelectOption>)}</NativeSelect></Label>}
       {section === 'activity' && <>
-        <label>Đối tượng<select name="targetType" defaultValue={query.get('targetType') ?? ''}><option value="">Tất cả</option><option value="user">Người dùng</option><option value="trip">Chuyến đi</option><option value="support">Báo lỗi</option></select></label>
-        <label>Từ ngày<input type="date" name="from" defaultValue={query.get('from') ?? ''} /></label>
-        <label>Đến ngày<input type="date" name="to" defaultValue={query.get('to') ?? ''} /></label>
+        <Label>Đối tượng<NativeSelect name="targetType" defaultValue={query.get('targetType') ?? ''}><NativeSelectOption value="">Tất cả</NativeSelectOption><NativeSelectOption value="user">Người dùng</NativeSelectOption><NativeSelectOption value="trip">Chuyến đi</NativeSelectOption><NativeSelectOption value="support">Báo lỗi</NativeSelectOption></NativeSelect></Label>
+        <Label>Từ ngày<Input type="date" name="from" defaultValue={query.get('from') ?? ''} /></Label>
+        <Label>Đến ngày<Input type="date" name="to" defaultValue={query.get('to') ?? ''} /></Label>
       </>}
-      <button className="primary-button">Lọc</button><a className="text-button" href={'#' + section}>Xóa lọc</a>
+      <Button className="primary-button">Lọc</Button><a className="text-button" href={'#' + section}>Xóa lọc</a>
     </form>}
     {section === 'support' ? <TicketRows rows={page.items as Ticket[]} />
       : section === 'activity' ? <AuditRows rows={page.items as Audit[]} />
-        : <div className="card admin-table"><table><thead><tr><th>{section === 'users' ? 'Người dùng' : 'Chuyến đi'}</th><th>Trạng thái</th><th>{section === 'users' ? 'Đồng bộ đăng nhập' : 'Kiểm soát'}</th><th>Chi tiết</th></tr></thead>
+        : <Card className="card admin-table"><table><thead><tr><th>{section === 'users' ? 'Người dùng' : 'Chuyến đi'}</th><th>Trạng thái</th><th>{section === 'users' ? 'Đồng bộ đăng nhập' : 'Kiểm soát'}</th><th>Chi tiết</th></tr></thead>
           <tbody>{page.items.map(row => {
             const user = row as User, trip = row as Trip;
-            return <tr key={row.id}><td>{section === 'users' ? <>{user.name}<small>{user.email}</small></> : trip.name}</td>
-              <td>{label((row as User | Trip).status)}</td><td>{label(section === 'users' ? user.authSyncStatus : trip.moderationStatus)}</td>
-              <td><a className="text-button" href={'#' + section + '/' + row.id}>Mở chi tiết</a></td></tr>;
-          })}</tbody></table>{!page.items.length && <p className="empty">Chưa có kết quả.</p>}</div>}
-    <div className="button-pair"><a className="text-button" href={'#' + base}>Về trang đầu</a>
+            return <tr key={row.id}><td data-label={section === 'users' ? 'Người dùng' : 'Chuyến đi'}>{section === 'users' ? <><strong>{user.name || 'Chưa có tên'}</strong><small>{user.email}</small></> : <strong>{trip.name}</strong>}</td>
+              <td data-label="Trạng thái"><AdminStatus value={(row as User | Trip).status} /></td><td data-label={section === 'users' ? 'Đăng nhập' : 'Kiểm soát'}><AdminStatus value={section === 'users' ? user.authSyncStatus : trip.moderationStatus} /></td>
+              <td data-label="Chi tiết"><Button asChild variant="ghost"><a className="text-button" href={'#' + section + '/' + row.id}>Mở chi tiết <ArrowUpRight size={15} aria-hidden /></a></Button></td></tr>;
+          })}</tbody></table>{!page.items.length && <p className="empty">Chưa có kết quả.</p>}</Card>}
+    <div className="button-pair admin-pagination"><a className="text-button" href={'#' + base}>Về trang đầu</a>
       {page.nextCursor && <a className="secondary-button" href={'#' + base + '?' + next}>Trang tiếp</a>}</div>
   </>;
 }
 
 function TicketRows({ rows }: { rows: Ticket[] }) {
-  return <div className="card field-card">{rows.length ? rows.map(ticket => <a key={ticket.id} className="admin-ticket" href={'#support/' + ticket.id}>
+  return <Card className="card field-card admin-ticket-list">{rows.length ? rows.map(ticket => <a key={ticket.id} className="admin-ticket" href={'#support/' + ticket.id}>
     <div><strong>{label(ticket.category)}</strong><p>{label(ticket.status)} · {time(ticket.updatedAt)}</p><small>{ticket.id}</small></div><span>Mở chi tiết</span>
-  </a>) : <p>Chưa có báo lỗi.</p>}</div>;
+  </a>) : <p>Chưa có báo lỗi.</p>}</Card>;
 }
 function AuditRows({ rows }: { rows: Audit[] }) {
-  return <div className="card admin-table"><table><thead><tr><th>Thao tác</th><th>Đối tượng</th><th>Người xử lý</th><th>Lý do</th><th>Thời gian</th></tr></thead>
-    <tbody>{rows.map(row => <tr key={row.id}><td>{label(row.action)}</td><td>{label(row.targetType)}<small>{row.targetId}</small></td>
-      <td>{row.actorUid}</td><td>{row.reason}</td><td>{time(row.createdAt)}</td></tr>)}</tbody>
-  </table>{!rows.length && <p className="empty">Chưa có hoạt động.</p>}</div>;
+  return <Card className="card admin-table"><table><thead><tr><th>Thao tác</th><th>Đối tượng</th><th>Người xử lý</th><th>Lý do</th><th>Thời gian</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.id}><td data-label="Thao tác"><strong>{label(row.action)}</strong></td><td data-label="Đối tượng">{label(row.targetType)}<small>{row.targetId}</small></td>
+      <td data-label="Người xử lý">{row.actorUid}</td><td data-label="Lý do">{row.reason}</td><td data-label="Thời gian">{time(row.createdAt)}</td></tr>)}</tbody>
+  </table>{!rows.length && <p className="empty">Chưa có hoạt động.</p>}</Card>;
 }
 
 function AdminDetail({ api, section, value, refresh, reauthenticate }: {
@@ -231,24 +253,24 @@ function AdminDetail({ api, section, value, refresh, reauthenticate }: {
   };
   return <>
     <PageTitle title={section === 'users' ? user.name ?? 'Người dùng' : section === 'trips' ? trip.name : 'Chi tiết báo lỗi'} back={'#' + section} />
-    <section className="card field-card">
+    <Card asChild><section className="card field-card admin-detail-card">
       <p>Mã {value.id}</p>
       {section === 'users' && <>
         <p>{user.email}</p><p>{label(user.status)} · {label(user.authSyncStatus)}</p>{user.disabledReason && <p>{user.disabledReason}</p>}
         <a className="text-button" href={'#users/' + user.id + '/trips'}>Xem các chuyến tham gia</a>
         <div className="button-pair">
-          <button className="danger-button" onClick={() => open('/users/' + user.id + '/disable', 'Khóa tài khoản', user.moderationVersion)}>Khóa tài khoản</button>
-          {user.status === 'disabled' && <button className="secondary-button" onClick={() => open('/users/' + user.id + '/enable', 'Mở tài khoản', user.moderationVersion)}>Mở tài khoản</button>}
+          <Button variant="destructive" className="danger-button" onClick={() => open('/users/' + user.id + '/disable', 'Khóa tài khoản', user.moderationVersion)}>Khóa tài khoản</Button>
+          {user.status === 'disabled' && <Button variant="outline" className="secondary-button" onClick={() => open('/users/' + user.id + '/enable', 'Mở tài khoản', user.moderationVersion)}>Mở tài khoản</Button>}
         </div>
       </>}
       {section === 'trips' && <>
         <p>{trip.status === 'active' ? 'Đang mở' : label(trip.status)} · {label(trip.moderationStatus)}</p>
         <p>{trip.participantCount} người chia tiền · {trip.expenseCount} khoản chi · {trip.settlementCount} lượt trả nợ</p>
         {trip.moderationReason && <p>{trip.moderationReason}</p>}
-        <button className={trip.moderationStatus === 'suspended' ? 'secondary-button' : 'danger-button'}
+        <Button className={trip.moderationStatus === 'suspended' ? 'secondary-button' : 'danger-button'}
           onClick={() => open('/trips/' + trip.id + (trip.moderationStatus === 'suspended' ? '/resume' : '/suspend'),
             trip.moderationStatus === 'suspended' ? 'Mở quyền ghi của chuyến' : 'Tạm khóa chuyến', trip.moderationVersion)}>
-          {trip.moderationStatus === 'suspended' ? 'Mở quyền ghi' : 'Tạm khóa chuyến'}</button>
+          {trip.moderationStatus === 'suspended' ? 'Mở quyền ghi' : 'Tạm khóa chuyến'}</Button>
       </>}
       {section === 'support' && <>
         <p>{label(ticket.category)} · {label(ticket.status)}</p>
@@ -257,16 +279,16 @@ function AdminDetail({ api, section, value, refresh, reauthenticate }: {
         <p className="admin-message">{ticket.message}</p>
         <div className="button-pair">
           {['open', 'in_progress', 'resolved'].filter(status => status !== ticket.status).map(status =>
-            <button key={status} className="secondary-button" onClick={() => open('/support/' + ticket.id, label(status), ticket.version, { status, method: 'PATCH' })}>{label(status)}</button>)}
-          <button className="primary-button" onClick={() => open('/support/' + ticket.id + '/notes', 'Thêm ghi chú nội bộ', ticket.version, { note: true })}>Thêm ghi chú nội bộ</button>
+            <Button key={status} className="secondary-button" onClick={() => open('/support/' + ticket.id, label(status), ticket.version, { status, method: 'PATCH' })}>{label(status)}</Button>)}
+          <Button className="primary-button" onClick={() => open('/support/' + ticket.id + '/notes', 'Thêm ghi chú nội bộ', ticket.version, { note: true })}>Thêm ghi chú nội bộ</Button>
         </div>
       </>}
-    </section>
-    {section === 'support' && <section className="card field-card"><h2>Ghi chú nội bộ</h2>
+    </section></Card>
+    {section === 'support' && <Card asChild><section className="card field-card"><h2>Ghi chú nội bộ</h2>
       {notes.map(note => <article key={note.id}><p className="admin-message">{note.note}</p><small>{note.actorUid} · {time(note.createdAt)}</small></article>)}
       {!notes.length && <p>Chưa có ghi chú.</p>}
       {notesError && <p className="error" role="alert">{notesError}</p>}
-      {notesCursor && <button className="secondary-button" disabled={busy} onClick={async () => {
+      {notesCursor && <Button variant="outline" className="secondary-button" disabled={busy} onClick={async () => {
         setBusy(true); setNotesError('');
         try {
           const page = await api.read<Page<Note>>('/support/' + ticket.id + '/notes?cursor=' + encodeURIComponent(notesCursor));
@@ -274,20 +296,20 @@ function AdminDetail({ api, section, value, refresh, reauthenticate }: {
           setNotesCursor(page.nextCursor ?? undefined);
         } catch (cause) { setNotesError(cause instanceof Error ? cause.message : 'Chưa tải được ghi chú.'); }
         finally { setBusy(false); }
-      }}>Ghi chú cũ hơn</button>}
-    </section>}
+      }}>Ghi chú cũ hơn</Button>}
+    </section></Card>}
     {job && <JobStatus api={api} id={job} onFinished={refresh} />}
     {action && <Dialog title={action.title} onClose={() => { if (!busy) setAction(undefined); }}>
       <form className="field-card" onSubmit={submit}>
         {section === 'users' && <p>{action.path.endsWith('/disable') ? 'Tài khoản sẽ mất quyền truy cập ứng dụng. Đăng nhập sẽ được đồng bộ theo trạng thái tác vụ.' : 'Tài khoản sử dụng lại được khi đồng bộ đăng nhập thành công.'}</p>}
         {section === 'trips' && <p>Thành viên xem được lịch sử khi chuyến tạm khóa.</p>}
-        <label>{action.note ? 'Ghi chú nội bộ' : 'Lý do'}<textarea name="text" rows={4} minLength={action.note ? 1 : 10} maxLength={action.note ? 2000 : 500} required /></label>
+        <Label>{action.note ? 'Ghi chú nội bộ' : 'Lý do'}<Textarea name="text" rows={4} minLength={action.note ? 1 : 10} maxLength={action.note ? 2000 : 500} required /></Label>
         {error && <p className="error" role="alert">{error}</p>}
-        {reauth && <button className="secondary-button" type="button" onClick={async () => {
+        {reauth && <Button variant="outline" className="secondary-button" type="button" onClick={async () => {
           try { await reauthenticate(); setReauth(false); setError('Đã xác thực. Kiểm tra nội dung rồi xác nhận lại.'); }
           catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa xác thực được.'); }
-        }}>Xác thực lại với Google</button>}
-        <button className="primary-button" disabled={busy}>{busy ? 'Đang lưu…' : 'Xác nhận'}</button>
+        }}>Xác thực lại với Google</Button>}
+        <Button className="primary-button" disabled={busy}>{busy ? 'Đang lưu…' : 'Xác nhận'}</Button>
       </form>
     </Dialog>}
   </>;
@@ -301,20 +323,20 @@ function JobStatus({ api, id, onFinished }: { api: AdminClient; id: string; onFi
     const timer = window.setTimeout(() => setEpoch(value => value + 1), 3000);
     return () => window.clearTimeout(timer);
   }, [job.data, epoch]);
-  return <section className="card field-card"><h2>Đồng bộ đăng nhập</h2>
+  return <Card asChild><section className="card field-card"><h2>Đồng bộ đăng nhập</h2>
     <p role="status">{job.data ? label(job.data.status) : job.error ?? 'Đang kiểm tra…'}</p>
     {job.data?.lastErrorCode && <p className="error">{job.data.lastErrorCode}</p>}
-    <button className="secondary-button" onClick={onFinished}>Tải lại tài khoản</button>
-  </section>;
+    <Button variant="outline" className="secondary-button" onClick={onFinished}>Tải lại tài khoản</Button>
+  </section></Card>;
 }
 function SystemView({ data }: { data: System }) {
-  return <section className="card field-card">
-    <p>{data.environment} · {data.release ?? 'Chưa khai báo phiên bản phát hành'}</p>
+  return <Card asChild><section className="card field-card admin-system">
+    <div className="admin-release"><Badge variant="secondary">{data.environment}</Badge><code>{data.release ?? 'Chưa khai báo phiên bản phát hành'}</code></div>
     <h2>Đồng bộ tài khoản gần đây</h2>
-    {data.jobs.map(job => <p key={job.id}>{job.id} · {label(job.status)} · {time(job.updatedAt)}</p>)}
+    {data.jobs.map(job => <article className="admin-job" key={job.id}><AdminStatus value={job.status} /><p>{job.id}</p><time>{time(job.updatedAt)}</time></article>)}
     {!data.jobs.length && <p>Chưa có tác vụ đồng bộ.</p>}
     <h2>Tác vụ bảo trì gần đây</h2>
-    {data.maintenance.map(job => <div key={job.id}>
+    {data.maintenance.map(job => <div className="admin-job" key={job.id}>
       <p>{job.kind === 'scheduled_maintenance' ? 'Bảo trì định kỳ' : job.kind === 'ledger_reconcile' ? 'Đối soát sổ tiền' : job.kind === 'projection_repair' ? 'Sửa số dư từ sổ tiền' : job.id} · {label(job.status)} · {time(job.updatedAt)}</p>
       {job.resultSummary && <p>Đã kiểm {job.resultSummary.tripsChecked}/{job.resultSummary.tripsScanned} chuyến · {job.resultSummary.tripsWithIssues} chuyến cần kiểm tra · {job.resultSummary.issueCount} sai lệch · {job.resultSummary.scanErrors} lỗi quét</p>}
       {job.repairSummary && <p>Đã sửa {job.repairSummary.changedDocuments} bản ghi số dư, bộ đếm và thông báo cập nhật. Chuyến tiếp tục tạm khóa để kiểm tra.</p>}
@@ -325,5 +347,5 @@ function SystemView({ data }: { data: System }) {
       {job.lastErrorCode && <p className="error">{job.lastErrorCode}</p>}
     </div>)}
     {!data.maintenance.length && <p>Chưa có kết quả bảo trì.</p>}
-  </section>;
+  </section></Card>;
 }

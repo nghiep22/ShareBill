@@ -117,15 +117,16 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
     </div>}
     {loading && <p className="inline-note" role="status">Đang cập nhật lịch trình…</p>}
     <Card asChild ><section className="card field-card itinerary-controls" aria-label="Chọn ngày xem lịch trình">
-      <Label className="itinerary-day-picker">Ngày xem lịch trình
+      {!phone && <Label className="itinerary-day-picker">Ngày xem lịch trình
         <Input type="date" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} />
-      </Label>
+      </Label>}
       {phone ? <>
-        <div className="itinerary-stepper" role="group" aria-label="Chuyển ngày lịch trình">
-          <Button variant="outline" type="button" className="secondary-button" disabled={saving} onClick={() => stepDay(-1)}><ChevronLeft size={18} aria-hidden /> Ngày trước</Button>
-          <Button variant="outline" type="button" className="secondary-button" disabled={saving} onClick={() => stepDay(1)}>Ngày sau <ChevronRight size={18} aria-hidden /></Button>
+        <div className="itinerary-date-row" role="group" aria-label="Chuyển ngày lịch trình">
+          <Button variant="secondary" type="button" className="icon-button" aria-label="Ngày trước" disabled={saving} onClick={() => stepDay(-1)}><ChevronLeft size={18} aria-hidden /></Button>
+          <Label className="itinerary-current-date"><CalendarDays size={17} aria-hidden /><span aria-hidden>{dateLabel(day)}</span><Input type="date" aria-label="Ngày xem lịch trình" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} /></Label>
+          <Button variant="secondary" type="button" className="icon-button" aria-label="Ngày sau" disabled={saving} onClick={() => stepDay(1)}><ChevronRight size={18} aria-hidden /></Button>
         </div>
-        {scheduledDays.length > 0 && <Label>Ngày có hoạt động<NativeSelect data-pwa-view-control aria-label="Ngày có hoạt động" value={scheduledDays.includes(day) ? day : ''} disabled={saving}
+        {scheduledDays.length > 0 && <Label className="itinerary-scheduled-picker">Ngày có hoạt động<NativeSelect data-pwa-view-control aria-label="Ngày có hoạt động" value={scheduledDays.includes(day) ? day : ''} disabled={saving}
           onChange={event => { if (event.target.value) selectDay(event.target.value); }}>
           <NativeSelectOption value="" disabled>Chọn ngày có lịch</NativeSelectOption>{scheduledDays.map(date => <NativeSelectOption key={date} value={date}>{dateLabel(date)}</NativeSelectOption>)}
         </NativeSelect></Label>}
@@ -253,7 +254,7 @@ export function Settings({ data, update, disabled }: { data: Demo; update: Updat
         setMessage('Đã lưu thông tin chuyến đi.');
       });
   }
-  return <div className="form-page detail-page">
+  return <div className="form-page detail-page trip-settings-page">
     <PageTitle title="Cài đặt chuyến đi" back={tripHref(data, 'tong-quan')} />
     {editing && conflict && <Card asChild ><section className="card field-card">
       <h2>Thông tin chuyến đi đã thay đổi</h2>

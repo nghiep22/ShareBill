@@ -14,6 +14,12 @@ import { Amount, Empty, MutationFeedback, PageTitle } from './ui';
 import { usePhoneLayout } from './responsive';
 import { authRoute, tripHref } from './workspace-route';
 
+function compactDates(trip: Trip) {
+  const label = dateRange(trip);
+  return trip.start && trip.end && trip.start !== trip.end && trip.start.slice(0, 4) === trip.end.slice(0, 4)
+    ? label.replace('/' + trip.start.slice(0, 4), '') : label;
+}
+
 export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading, onRefresh }: {
   state: LocalWorkspace; onOpen: (id: string) => void; onStatus?: (archived: boolean) => void;
   remoteArchived?: boolean; onMore?: () => void; loading?: boolean; onRefresh?: () => void;
@@ -37,7 +43,11 @@ export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading
     </div>
     <div className="trip-grid">
       {trips.map(([id, data]) => <Card asChild key={id}><Button variant="ghost" key={id} className="trip-card trip-tile" onClick={() => onOpen(id)}>
-        <span className={`trip-cover ${data.trip.cover ? '' : 'cover-plain'}`}>
+        {phone ? <>
+          <span className="trip-tile-heading"><strong>{data.trip.name}</strong><span className="trip-state-badge" data-status={data.remote?.suspended ? 'suspended' : data.trip.closed ? 'archived' : 'active'}>{data.remote?.suspended ? 'Tạm khóa' : data.trip.closed ? 'Đã chốt' : 'Đang mở'}</span></span>
+          <span className="trip-tile-location"><MapPin size={15} aria-hidden />{data.trip.place || 'Chưa chọn địa điểm'}</span>
+          <span className="trip-tile-metrics"><span><small>Thời gian</small><span>{compactDates(data.trip)}</span></span><span><small>Tổng chi ({data.remote?.equalParticipantIds?.length ?? data.remote?.participantCount ?? data.members.filter(member => !member.inactive).length} người)</small><strong><Amount value={data.remote?.total ?? activeExpenses(data).reduce((sum, expense) => sum + expense.amount, 0)} /></strong></span></span>
+        </> : <><span className={`trip-cover ${data.trip.cover ? '' : 'cover-plain'}`}>
           <span className="trip-status" data-status={data.remote?.suspended ? 'suspended' : data.trip.closed ? 'archived' : 'active'}><span />{data.remote?.suspended ? 'Tạm khóa' : data.trip.closed ? 'Đã chốt' : 'Đang mở'}</span>
           <strong>{data.trip.name}</strong>
         </span>
@@ -45,7 +55,7 @@ export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading
           <span><MapPin size={15} aria-hidden /> {data.trip.place || 'Chưa chọn địa điểm'}</span>
           <span><CalendarDays size={15} aria-hidden /> {dateRange(data.trip)}</span>
           <span className="trip-tile-total"><span>{data.remote?.equalParticipantIds?.length ?? data.remote?.participantCount ?? data.members.filter(member => !member.inactive).length} thành viên <span aria-hidden>·</span> <Amount value={data.remote?.total ?? activeExpenses(data).reduce((sum, expense) => sum + expense.amount, 0)} /></span><ChevronRight size={18} aria-hidden /></span>
-        </span>
+        </span></>}
       </Button></Card>)}
     </div>
     {loading && <p role="status">Đang tải chuyến đi…</p>}
@@ -132,6 +142,7 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
     <Card className="card field-card">
       <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
       <h1>{registering ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
+      <p className="auth-intro">Quản lý chi tiêu và lịch trình cùng nhóm du lịch của bạn.</p>
       <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
         {registering && <Label>Tên hiển thị<Input name="name" autoComplete="name" maxLength={80} required disabled={busy} /></Label>}
         <Label>Email<Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></Label>
@@ -184,7 +195,7 @@ export function ActivityScreen({ data, onMore, loading }: { data: Demo; onMore?:
   const items = data.activity ?? [];
   return <>
     <PageTitle title="Hoạt động chuyến đi" description={data.trip.name} back={tripHref(data, 'tong-quan')} />
-    <Card className="card rows">
+    <Card className="card rows activity-list">
       {!items.length && <Empty>Chưa có hoạt động trong chuyến đi.</Empty>}
       {(data.remote ? items : items.slice(0, limit)).map(item => <article className="list-row" key={item.id}>
         <span className="tile-icon"><History size={19} aria-hidden /></span>

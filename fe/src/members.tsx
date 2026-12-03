@@ -68,7 +68,7 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
       <Button variant="ghost" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Người chia tiền</Button>
       <Button variant="ghost" aria-pressed={filter === 'linked'} onClick={() => setFilter('linked')}>Tài khoản truy cập</Button>
     </div>}
-    {data.remote && (groupEqual || filter === 'linked') ? accounts : <Card className="card rows">
+    {data.remote && (groupEqual || filter === 'linked') ? accounts : <Card className="card rows member-account-list">
       {!members.length && <Empty>Chưa có tài khoản truy cập.</Empty>}
       {members.map(member => {
         const id = member.id;

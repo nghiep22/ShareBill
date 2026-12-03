@@ -66,7 +66,7 @@ export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run
     });
   }
 
-  return <div className="form-page">
+  return <div className="form-page support-page">
     <PageTitle title={detailId ? 'Chi tiết báo lỗi' : 'Trợ giúp'}
       back={detailId ? '#tro-giup' + returnQuery : origin}>
       <Button variant="ghost" className="icon-button mobile-only" aria-label="Làm mới báo lỗi" disabled={busy} onClick={onReload}><RefreshCw size={19} aria-hidden /></Button>
@@ -88,7 +88,7 @@ export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run
         <p className="support-message">{detail.data.message}</p>
       </section></Card>}
     </> : <>
-      <form className="card field-card" onSubmit={submit} onChange={() => { if (formError) setFormError(''); }}>
+      <form className="card field-card support-form" onSubmit={submit} onChange={() => { if (formError) setFormError(''); }}>
         <h2><CircleHelp size={20} aria-hidden /> Gửi báo lỗi</h2>
         <Label>Loại lỗi<NativeSelect name="category" aria-label="Loại lỗi" defaultValue="" required>
           <NativeSelectOption value="" disabled>Chọn loại lỗi</NativeSelectOption>

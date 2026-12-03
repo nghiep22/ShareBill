@@ -52,7 +52,7 @@ function PaymentReturnPage({ id }: { id: string | undefined }) {
     if (token) replaceRoute(paymentRoute(token));
     else setMissing(true);
   }, [id]);
-  return <div className="form-page payment-page">
+  return <div className="form-page payment-page payment-return-page">
     <PageTitle title="Quay lại thanh toán" />
     <Card asChild ><section className="card field-card">
       {missing ? <p role="alert">Chưa tìm thấy trang thanh toán trong trình duyệt này hoặc liên kết quay lại đã hết hạn. Hãy quay về trình duyệt đã mở QR, mở liên kết thanh toán đã sao chép hoặc quét lại QR ban đầu để xác nhận đã chuyển.</p>

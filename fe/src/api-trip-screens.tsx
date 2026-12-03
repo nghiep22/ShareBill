@@ -11,7 +11,7 @@ import { useState, type FormEvent } from 'react';
 import type { Session, ShareBillApi } from './api-client';
 import type { InviteDto, InvitePreview, Membership } from './api-data';
 import { useApiPage } from './api-queries';
-import { canWrite, isOwner, memberFor, nameOf, type Demo } from './model';
+import { canWrite, dateRange, isOwner, memberFor, nameOf, type Demo } from './model';
 import { InviteShare } from './invite-share';
 import { Avatar, Dialog, Empty, PageTitle } from './ui';
 import { tripHref } from './workspace-route';
@@ -44,9 +44,17 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
   }
 
   const labels = { active: 'Còn hiệu lực', revoked: 'Đã thu hồi', invalidated: 'Mất hiệu lực', exhausted: 'Hết lượt', expired: 'Hết hạn' };
-  return <div className="form-page">
+  return <div className="form-page invite-manager">
     <PageTitle title="Mời bạn vào chuyến đi" description={data.trip.name} back={tripHref(data, 'thanh-vien')} />
-    {canWrite(data) && <form className="card field-card" onSubmit={create}>
+    {created && <Card asChild ><section className="card field-card invite-presentation">
+      <div className="invite-presentation-heading"><div><h2>QR mời tham gia chuyến đi</h2><strong>{data.trip.name}</strong></div><span>{dateRange(data.trip)}</span></div>
+      <p className="invite-presentation-note">{nameOf(data, data.ownerId ?? '')} mời bạn tham gia nhóm chi tiêu</p>
+      <p className="invite-presentation-meta">Hạn {dateTime.format(new Date(created.expiresAt))} · Còn {Math.max(0, (current?.maxUses ?? 0) - (current?.usedCount ?? 0))} lượt</p>
+      <Button variant="ghost" type="button" className="text-button" disabled={page.loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={17} aria-hidden /> Làm mới lời mời</Button>
+      {url && createdStatus === 'active' && canWrite(data) ? <InviteShare key={url} url={url} group={data.trip.name} expiresAt={created.expiresAt} />
+        : <p role="status">{url ? 'Lời mời không còn hiệu lực. Hãy tạo liên kết mới để chia sẻ.' : created.message ?? 'Đường dẫn chỉ xuất hiện khi tạo. Hãy thu hồi lời mời này và tạo lời mời mới.'}</p>}
+    </section></Card>}
+    {canWrite(data) && <form className="card field-card invite-create" onSubmit={create}>
       <h2><Link2 size={20} aria-hidden /> Tạo liên kết mời</h2>
       <div className="field-pair">
         <Label>Thời hạn<NativeSelect name="days" defaultValue="7"><NativeSelectOption value="1">1 ngày</NativeSelectOption><NativeSelectOption value="3">3 ngày</NativeSelectOption><NativeSelectOption value="7">7 ngày</NativeSelectOption></NativeSelect></Label>
@@ -54,15 +62,8 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
       </div>
       <Button variant="default" className="primary-button">Tạo liên kết</Button>
     </form>}
-    {created && <Card asChild ><section className="card field-card">
-      <h2>QR mời tham gia chuyến đi</h2>
-      <p>{data.trip.name}</p>
-      <p>Hạn {dateTime.format(new Date(created.expiresAt))} · Còn {Math.max(0, (current?.maxUses ?? 0) - (current?.usedCount ?? 0))} lượt</p>
-      <Button variant="ghost" type="button" className="text-button" disabled={page.loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={17} aria-hidden /> Làm mới lời mời</Button>
-      {url && createdStatus === 'active' && canWrite(data) ? <InviteShare key={url} url={url} group={data.trip.name} expiresAt={created.expiresAt} />
-        : <p role="status">{url ? 'Lời mời không còn hiệu lực. Hãy tạo liên kết mới để chia sẻ.' : created.message ?? 'Đường dẫn chỉ xuất hiện khi tạo. Hãy thu hồi lời mời này và tạo lời mời mới.'}</p>}
-    </section></Card>}
-    <Card asChild ><section className="card field-card">
+
+    <Card asChild ><section className="card field-card invite-history">
       <h2>Quản lý liên kết</h2>
       {page.loading && <p role="status">Đang tải lời mời…</p>}
       {page.error && <p role="alert" className="error">{page.error}</p>}
@@ -85,7 +86,7 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
 }
 
 export function JoinPreview({ preview, onJoin }: { preview: InvitePreview; onJoin: () => void }) {
-  return <div className="form-page">
+  return <div className="form-page join-preview-page">
     <PageTitle title="Lời mời tham gia" back="#chuyen-di" />
     <Card asChild ><section className="card field-card">
       <span className="tile-icon"><UserPlus size={21} aria-hidden /></span><h2>{preview.trip.name}</h2>
@@ -131,7 +132,7 @@ export function MemberAccounts({ data, accounts, tripId, api, run }: {
   }
 
   return <>
-    <Card className="card rows">
+    <Card className="card rows member-account-list">
       {!accounts.length && <Empty>Chưa có tài khoản trong chuyến.</Empty>}
       {accounts.map(account => <div className="list-row member-row" key={account.uid}>
         <Avatar member={account.participantId ? memberFor(data, account.participantId) : { id: account.uid, tone: 1, name: label(account) }} />
@@ -175,10 +176,10 @@ export function MemberAccounts({ data, accounts, tripId, api, run }: {
 export function LiveAccount({ session, signOut, trusted, onTrust }: {
   session: Session; signOut: () => void; trusted: boolean; onTrust: (trusted: boolean) => void;
 }) {
-  return <div className="form-page">
+  return <div className="form-page account-page">
     <PageTitle title="Tài khoản" back="#chuyen-di" />
     <Card asChild ><section className="card field-card">
-      <h2>{session.user.displayName}</h2><p>{session.user.email}</p>
+      <div className="account-identity"><Avatar member={{ id: session.user.uid, name: session.user.displayName, tone: 0 }} /><div><h2>{session.user.displayName}</h2><p>{session.user.email}</p></div></div>
       <Button asChild variant="outline" ><a className="secondary-button" href="#tro-giup"><CircleHelp size={18} aria-hidden /> Trợ giúp và báo lỗi</a></Button>
       <Button variant="outline" className="secondary-button" onClick={signOut}><LogOut size={18} aria-hidden /> Đăng xuất</Button>
     </section></Card>

@@ -8,7 +8,7 @@ import { Badge } from './components/ui/badge';
 
 import {
   ArrowDownLeft, ArrowDownUp, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight,
-  CircleCheck, History, MapPin, Plus, ReceiptText, Search, Settings2, UserPlus, Wallet,
+  CircleCheck, History, MapPin, Plus, ReceiptText, Search, Settings2, SlidersHorizontal, UserPlus, Wallet, X,
 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
@@ -139,6 +139,8 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   const [localFilters, setLocalFilters] = useState<ExpenseFilters>({ status: 'all', category: '', payer: '' });
   const { status, category, payer } = filters ?? localFilters;
   const [limit, setLimit] = useState(30);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draft, setDraft] = useState<ExpenseFilters>({ status, category, payer });
   function changeFilters(next: ExpenseFilters) {
     setLimit(30);
     (onFilter ?? setLocalFilters)(next);
@@ -153,40 +155,61 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   const finance = financialSnapshot(data);
   const me = viewerOf(data);
   const personal = finance.complete ? finance.lines[me] : undefined;
-  return <MoneyScreen label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
-    <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
-      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
-    </PageTitle>
-    <Card asChild ><section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
-      <span>Tổng chi tiêu của chuyến</span>
-      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-    </section></Card>
-    {phone && <Card asChild ><section className="card money-summary personal-cost" aria-label="Phần chi của bạn">
-      <span>Phần chi của bạn</span><strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
-    </section></Card>}
-  </>}>
-    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
-    <Card asChild ><section className="card field-card expense-filters" aria-label="Tìm và lọc khoản chi">
-      {!onFilter && <Label className="search expense-search"><Search size={19} aria-hidden /><Input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
+  const count = Number(Boolean(category)) + Number(Boolean(payer)) + Number(status !== 'all');
+  const openFilters = () => { setDraft({ status, category, payer }); setFilterOpen(true); };
+  function filterFields(value: ExpenseFilters, change: (next: ExpenseFilters) => void) {
+    return <>
       <div className="field-pair">
-        <Label>Danh mục<NativeSelect aria-label="Danh mục" value={category} onChange={event => {
+        <Label>Danh mục<NativeSelect aria-label="Danh mục" value={value.category} onChange={event => {
           const next = event.target.value;
-          changeFilters({ category: next, payer: onFilter ? '' : payer, status: onFilter && next && status === 'all' ? 'active' : status });
+          change({ category: next, payer: onFilter ? '' : value.payer, status: onFilter && next && value.status === 'all' ? 'active' : value.status });
         }}><NativeSelectOption value="">Tất cả</NativeSelectOption>
           {Object.entries(categories).filter(([id]) => !onFilter || id !== 'fun').map(([id, label]) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}</NativeSelect></Label>
-        <Label>Người trả<NativeSelect aria-label="Người trả" value={payer} onChange={event => {
+        <Label>Người trả<NativeSelect aria-label="Người trả" value={value.payer} onChange={event => {
           const next = event.target.value;
-          changeFilters({ category: onFilter ? '' : category, payer: next, status: onFilter && next && status === 'all' ? 'active' : status });
+          change({ category: onFilter ? '' : value.category, payer: next, status: onFilter && next && value.status === 'all' ? 'active' : value.status });
         }}><NativeSelectOption value="">Tất cả</NativeSelectOption>
           {data.members.map(member => <NativeSelectOption value={member.id} key={member.id}>{nameOf(data, member.id)}</NativeSelectOption>)}</NativeSelect></Label>
       </div>
       <div className="filters" aria-label="Trạng thái khoản chi">
         {[['all', 'Tất cả'], ['active', 'Có hiệu lực'], ['voided', 'Đã hủy']].map(([id, label]) =>
-          <Button variant="ghost" key={id} className="pill" aria-pressed={status === id} onClick={() => {
-            changeFilters({ status: id, category: onFilter && id === 'all' ? '' : category, payer: onFilter && id === 'all' ? '' : payer });
+          <Button type="button" variant="ghost" key={id} className="pill" aria-pressed={value.status === id} onClick={() => {
+            change({ status: id, category: onFilter && id === 'all' ? '' : value.category, payer: onFilter && id === 'all' ? '' : value.payer });
           }}>{label}</Button>)}
       </div>
-    </section></Card>
+    </>;
+  }
+  return <MoneyScreen label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
+    <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
+      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
+    </PageTitle>
+    {phone ? <Card className="card expense-overview">
+      <section aria-label="Tổng chi tiêu của chuyến"><span>Tổng chi tiêu</span><strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong><small>{data.remote?.expenseCount ?? activeExpenses(data).length} khoản chi</small></section>
+      <section aria-label="Phần chi của bạn"><span>Phần chi của bạn</span><strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>{personal && <small className={personal.netMinor < 0 ? 'negative' : 'positive'}>{personal.netMinor === 0 ? 'Đã cân bằng' : <>{personal.netMinor < 0 ? 'Cần trả ' : 'Nhận '}<Amount value={Math.abs(personal.netMinor)} /></>}</small>}</section>
+    </Card> : <Card asChild ><section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
+      <span>Tổng chi tiêu của chuyến</span>
+      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+    </section></Card>}
+  </>}>
+    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
+    {phone ? <section className="expense-filter-bar" aria-label="Tìm và lọc khoản chi">
+      <div className="expense-filter-tools">
+        {onFilter ? <Button variant="outline" className="expense-filter-preview" onClick={openFilters}><Search size={18} aria-hidden /><span>Danh mục, người trả...</span></Button>
+          : <Label className="search expense-search"><Search size={18} aria-hidden /><Input type="search" placeholder="Tìm khoản chi, người trả..." value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
+        <Button variant="outline" className="expense-filter-toggle" aria-label={count ? `Lọc khoản chi, ${count} bộ lọc đang bật` : 'Lọc khoản chi'} onClick={openFilters}><SlidersHorizontal size={18} aria-hidden />Lọc{count > 0 && <span>{count}</span>}</Button>
+      </div>
+      {count > 0 && <div className="expense-filter-chips">
+        {category && <Button variant="ghost" onClick={() => changeFilters({ status, payer, category: '' })}>{categories[category as keyof typeof categories]}<X size={14} aria-label="Bỏ lọc danh mục" /></Button>}
+        {payer && <Button variant="ghost" onClick={() => changeFilters({ status, category, payer: '' })}>{nameOf(data, payer)}<X size={14} aria-label="Bỏ lọc người trả" /></Button>}
+        {status !== 'all' && <Button variant="ghost" onClick={() => changeFilters({ status: 'all', category: onFilter ? '' : category, payer: onFilter ? '' : payer })}>{status === 'active' ? 'Có hiệu lực' : 'Đã hủy'}<X size={14} aria-label="Bỏ lọc trạng thái" /></Button>}
+      </div>}
+      {filterOpen && <Dialog title="Lọc khoản chi" className="mobile-sheet expense-filter-sheet" onClose={() => setFilterOpen(false)} footer={<div className="button-pair"><Button variant="outline" onClick={() => setDraft({ status: 'all', category: '', payer: '' })}>Xóa lọc</Button><Button onClick={() => { changeFilters(draft); setFilterOpen(false); }}>Áp dụng</Button></div>}>
+        <div className="field-card">{filterFields(draft, setDraft)}{onFilter && <p className="inline-note">Chọn Danh mục hoặc Người trả cho mỗi lần lọc. Chọn một trong hai sẽ chuyển trạng thái sang Có hiệu lực.</p>}</div>
+      </Dialog>}
+    </section> : <Card asChild ><section className="card field-card expense-filters" aria-label="Tìm và lọc khoản chi">
+      {!onFilter && <Label className="search expense-search"><Search size={19} aria-hidden /><Input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
+      {filterFields({ status, category, payer }, changeFilters)}
+    </section></Card>}
     {dates.map(date => {
       const group = page.filter(expense => expense.date === date);
       const total = visible.filter(expense => expense.date === date && !expense.voided).reduce((sum, expense) => sum + expense.amount, 0);
@@ -202,6 +225,7 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
 }
 
 export function Balances({ data, update, loading, disabled, receiptActions }: { data: Demo; update: UpdateTrip; loading?: boolean; disabled?: boolean; receiptActions?: ReceiptActions }) {
+  const phone = usePhoneLayout();
   const formId = useId();
   const [proof, setProof] = useState<Receipt>();
   const [uploading, setUploading] = useState(false);
@@ -282,6 +306,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     <Card className={'summary-card money-summary balance-hero ' + balanceTone(hasPersonal ? net : undefined, noPersonalCost)}>
       <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
       <strong>{hasPersonal ? <Amount value={Math.abs(net)} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
+      {phone && hasPersonal && <dl className="personal-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor], ['Đã chuyển', finance.lines[me].sentMinor], ['Đã nhận', finance.lines[me].receivedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>}
     </Card>
     <div className="balance-actions">
       <SectionLinks sections={[{ id: 'balance-transfers', label: 'Cần chuyển' }, { id: 'balance-members', label: 'Theo thành viên' }]} />
@@ -422,7 +447,7 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
       () => { setSelected(null); setFilter(!onFilter && status === 'void' ? 'cancelled' : status); });
   }
 
-  return <MoneyScreen label="Danh sách giao dịch" scrollKey={filter} header={<>
+  return <MoneyScreen className="settlement-history-page" label="Danh sách giao dịch" scrollKey={filter} header={<>
     <PageTitle title="Lịch sử chuyển tiền" back={tripHref(data, 'so-du')} />
     {finance.complete && Object.hasOwn(finance.net, me) && <Card asChild ><section className={'card money-summary settlement-summary ' + balanceTone(finance.net[me])} aria-label="Công nợ còn lại của bạn">
       <h2>{finance.net[me] > 0 ? 'Còn được nhận' : finance.net[me] < 0 ? 'Còn cần trả' : 'Đã cân bằng'}</h2>

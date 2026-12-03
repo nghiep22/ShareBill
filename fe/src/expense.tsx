@@ -21,6 +21,7 @@ import { maximumMoney as maximum, parseMoney } from './money-input';
 import { clearExpenseDraft, getExpenseDraft, saveExpenseDraft, type DeviceScope, type ExpenseDraft } from './private-device';
 import { PaymentImage } from './payments';
 import { ShareRepaymentQrs } from './share-repayments';
+import { usePhoneLayout } from './responsive';
 import { expenseShares } from './expense-sharing';
 
 const receiptTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -54,6 +55,7 @@ function expenseFields(expense?: Expense, timezone?: string) {
 export function ExpenseForm({ data, expense: latest, update, receiptActions, disabled, device, focusReceipts }: {
   data: Demo; expense?: Expense; update: UpdateTrip; receiptActions?: ReceiptActions; disabled?: boolean; device?: DeviceScope; focusReceipts?: boolean;
 }) {
+  const phone = usePhoneLayout();
   const [expense, setExpense] = useState(latest);
   const [fields, setFields] = useState(() => expenseFields(expense, data.trip.timezone));
   const conflict = Boolean(expense && latest && latest.version !== expense.version);
@@ -301,6 +303,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
             <span>VND</span>
           </div>
           {error?.section === 'total' ? errorIn('total') : invalid.includes('amount') && <p className="inline-note error" role="alert">Nhập số nguyên, ví dụ 150.000.</p>}
+          {phone && <div className="expense-title-field" id="expense-details" tabIndex={-1}>{errorIn('details')}<Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label></div>}
         </Card>
       </>}
       footer={<div className="form-action"><Button variant="default" type="submit" className="primary-button" disabled={reading || disabled || conflict}>
@@ -346,10 +349,10 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
     </section></Card>}
       <div className="expense-entry">
         <div className="expense-basics form-stack">
-          <Card className="card field-card" id="expense-details" tabIndex={-1}>
+          {!phone && <Card className="card field-card" id="expense-details" tabIndex={-1}>
             {errorIn('details')}
             <Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label>
-          </Card>
+          </Card>}
           <Card asChild ><fieldset className="card field-card" id="expense-payer" tabIndex={-1}>
             <legend>Ai đã trả tiền?</legend>
             {errorIn('payer')}
@@ -402,6 +405,18 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
           </p>}
         </fieldset></Card>}
       </div>
+      <details className="card optional-fields expense-extra" open={phone || !data.remote}>
+        <summary>Thêm thông tin</summary>
+        <Card className="field-card">
+        <div className="field-pair">
+          <Label>Ngày chi<Input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></Label>
+          {phone ? <div className="expense-category-field"><span className="field-label">Danh mục</span><RadioGroup className="expense-category-options" name="category" aria-label="Danh mục" value={fields.category} onValueChange={category => setFields({ ...fields, category: category as Category })}>
+            {Object.entries(categories).filter(([id]) => id !== 'fun').map(([id, label]) => <Label className={'category-choice category-' + id} key={id} htmlFor={'expense-category-' + id}><RadioGroupItem id={'expense-category-' + id} value={id} /><CategoryIcon category={id as Category} /><span>{label}</span></Label>)}
+          </RadioGroup></div> : <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>}
+        </div>
+        <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
+        </Card>
+      </details>
       <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
         <h2>Ảnh hóa đơn <span className="optional">(tùy chọn)</span></h2>
         {errorIn('receipts')}
@@ -422,16 +437,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
         {receiptError && receiptActions && retryFile.current.length > 0 &&
           <Button variant="outline" type="button" className="secondary-button" disabled={reading || disabled} onClick={() => void addImages(retryFile.current)}>Thử tải ảnh lại</Button>}
       </section></Card>
-      <details className="card optional-fields" open={!data.remote}>
-        <summary>Thêm thông tin</summary>
-        <Card className="field-card">
-        <div className="field-pair">
-          <Label>Ngày chi<Input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></Label>
-          <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>
-        </div>
-        <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
-        </Card>
-      </details>
+
     </MoneyScreen>
     {image && <Dialog title="Ảnh hóa đơn" onClose={() => setImage(null)}><PaymentImage receipt={image} actions={receiptActions} label={image.name} /></Dialog>}
     {outsideDate && <Dialog title="Ngày chi nằm ngoài ngày của chuyến" onClose={() => setOutsideDate(undefined)}>
@@ -463,7 +469,7 @@ export function ExpenseDetail({ data, expense, update, receiptActions }: { data:
     { type: 'void-expense', expense, reason }, () => setVoiding(false));
   }
 
-  return <MoneyScreen className="form-page detail-page" label="Phần chia và hóa đơn của khoản chi" header={<>
+  return <MoneyScreen className="form-page detail-page expense-detail-page" label="Phần chia và hóa đơn của khoản chi" header={<>
     <PageTitle title="Chi tiết khoản chi" back={tripHref(data, 'chi-tieu')}>
       {editable && <Button asChild variant="outline" ><a className="secondary-button compact" href={editHref} aria-label="Sửa khoản chi">
         <Pencil size={17} aria-hidden /> Sửa

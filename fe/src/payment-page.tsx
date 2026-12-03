@@ -125,7 +125,8 @@ export function PaymentPage({ token, session, api, onSignIn }: {
 
   return <div className="form-page payment-page">
     <PageTitle title="Thanh toán ShareBill" description={preview?.group} />
-    {preview ? <Card asChild ><section className="card field-card">
+    {preview ? <Card asChild ><section className="card field-card payment-preview-card">
+      <div className="payment-preview-heading"><span>Thanh toán chuyến đi</span><strong>{preview.group}</strong></div>
       <section className="payment-amount" aria-label="Thông tin khoản chuyển">
         <span>{preview.from.name} chuyển cho {preview.to.name}</span>
         <strong><Amount value={preview.amountMinor} /></strong>

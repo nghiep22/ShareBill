@@ -8,7 +8,22 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
+Đã phát hành phần người dùng của đợt 1 và đợt 2 lên [ShareBill](https://sharebill-nghiep22.vercel.app) ngày 03/12/2026. Mã giao diện phát hành: `2a52fc9930f713e1ab951e14ca08b52f6af5e427`, nhánh `codex/mobile-shadcn-release-20261203`. Đã kiểm tra bản chờ phát hành và đường dẫn chính: nhận diện bản phát hành, giao diện xác thực 320–390 px, tự mở chuyến duy nhất, thông tin chuyến dạng hộp thoại, form thêm khoản chi, chi tiết lịch trình và cơ chế cập nhật PWA. Các luồng có đăng nhập dùng dữ liệu giả lập cục bộ qua trình duyệt; chưa nghiệm thu điện thoại vật lý. API và dữ liệu cloud giữ nguyên. [Biên bản phát hành](reports/2026-12-03-mobile-shadcn-release.json)
+
 Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và kết hợp với các hạng mục bên dưới. Ưu tiên hoàn thiện các màn người dùng trước, sau đó tới quản trị. Bộ component dùng Radix, Tailwind CSS và màu xanh ngọc hiện có của ShareBill. Đã chuyển các màn người dùng sang Button, Input, Textarea, NativeSelect, Label, Checkbox, RadioGroup, Card, Badge, Avatar và Dialog. Các hộp thoại tiếp tục khóa thao tác khi đang lưu và ngăn cập nhật PWA khi đang mở. [Mã nguồn shadcn/ui](https://github.com/shadcn-ui/ui)
+
+### Giao diện theo mẫu Stitch
+
+- Đã đọc 11 mẫu HTML trong `stitch_sharebill_mobile_app_redesign.zip` và dựng thành ảnh để đối chiếu. File đính kèm được dùng làm mẫu thiết kế; chức năng, dữ liệu và phân quyền tiếp tục theo ứng dụng hiện tại.
+- Đã áp dụng nền `#F7FAF8`, thẻ trắng viền nhẹ, màu xanh ngọc, font Commissioner cho nội dung và Red Hat Display cho tiêu đề/số tiền; font được đóng gói cùng ứng dụng. Phần CSS mới chỉ áp dụng dưới 960 px.
+- Đã chỉnh thẻ chuyến, tiêu đề có tên chuyến bấm được, tóm tắt chi tiêu hai cột, từng thẻ khoản chi, form người trả dạng ô và 6 danh mục có icon, thẻ lịch trình, số dư cá nhân kèm phân tích, thẻ thành viên, QR mời, trang thanh toán và bảng chọn ngân hàng từ đáy.
+- Bộ lọc trên điện thoại đã thu gọn vào bảng từ đáy, có Áp dụng, Xóa lọc và bỏ từng điều kiện. Giữ ràng buộc Danh mục/Người trả và trạng thái theo API hiện có. Tìm kiếm toàn bộ dữ liệu API ở đợt 3 vẫn chưa triển khai; bản dùng API hiển thị nút mở bộ lọc, không hiển thị ô tìm kiếm không có tác dụng. Tìm kiếm ở chế độ dữ liệu local tiếp tục được giữ.
+- Giữ các chức năng chia đều/nhập từng phần, hóa đơn, QR, chuyển tiền, xác nhận người nhận, quyền chủ chuyến/thành viên, bản nháp, ngoại tuyến và cập nhật PWA. Thứ tự bàn phím của các khối form và QR khớp với thứ tự hiển thị.
+- Đã hoàn thiện riêng các màn phụ: đăng ký/quên mật khẩu, tạo chuyến, chi tiết/sửa khoản chi, lịch sử chuyển tiền, hoạt động, cài đặt, tài khoản, trợ giúp/báo lỗi, lời mời, quay lại thanh toán và các hộp thoại. Các thao tác trong menu Khác và Thông tin chuyến đi mở bằng bảng từ đáy.
+- Đã chuyển đầy đủ giao diện quản trị sang shadcn/ui: đăng nhập, Tổng quan quản trị, Người dùng, Chuyến đi, Báo lỗi, Nhật ký và Hệ thống; gồm danh sách, chi tiết, bộ lọc, phân trang và hộp xác nhận. Bảng nhiều cột thành thẻ dọc trên điện thoại, giữ chức năng và quyền hiện có.
+- Kiểm tra TypeScript và build production đạt. Lượt tổng có 45 ca trình duyệt đạt, 0 lỗi và 1 ca smoke bỏ qua trên máy chủ dev; 5 ca cập nhật PWA đạt. Đã kiểm tra luồng khóa/mở tài khoản (gửi tác vụ đồng bộ như cũ), tạm khóa/mở chuyến và xử lý báo lỗi quản trị. Vị trí bảng lọc/ngân hàng sát đáy đã có kiểm tra riêng để tránh lỗi chồng lớp.
+- Đã xem 40 trạng thái người dùng và 6 mục quản trị, kiểm tra bổ sung ở 320/390/430/768/1280 px, không có tràn ngang. Chưa kiểm trên điện thoại vật lý. Tìm kiếm toàn bộ API tiếp tục là hạng mục đợt 3; phạm vi lần này là hoàn thiện giao diện và giữ chức năng hiện có.
+- Ảnh đối chiếu: [giao diện người dùng](reports/2026-12-03-stitch-mobile/preview.png) · [quản trị](reports/2026-12-03-stitch-mobile/admin-preview.png). Bản Stitch đã hoàn thành kiểm tra local và đang được phát hành lên Vercel.
 
 ### Đợt 2 cho người dùng
 
@@ -19,7 +34,7 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 - Đã phân biệt màu được nhận, cần trả, chờ xác nhận, cân bằng, chưa có chi phí, thiếu dữ liệu và đã hủy. Màu tóm tắt lịch sử đổi theo số dư, bổ sung màu Vé tham quan và Mua sắm, cùng nhãn trạng thái chuyến.
 - Đã hoàn thành phần người dùng của đợt 2 trên bản local. Build frontend và TypeScript đạt. 5 ca cập nhật PWA đạt, gồm chờ hộp thoại shadcn đóng. Bộ trình duyệt có 44 ca, gồm 42 ca đạt trong lượt tổng và 1 ca smoke S18 bỏ qua ở máy chủ dev. Ca quản trị còn lại đã chạy riêng đạt sau khi sửa phần kiểm thử để chờ giao diện cập nhật xong khi đổi kích thước màn hình. Tổng cộng 43 ca trình duyệt đã được kiểm chứng đạt trên mã hiện tại.
 - Đã sửa tình huống lệnh chuyển hướng từ link Tổng quan cũ chạy muộn khi người dùng đã chọn màn khác. Các lệnh chuyển tự động kiểm tra lại đường dẫn hiện tại trước khi áp dụng.
-- Còn chuyển các màn quản trị sang shadcn/ui và thẻ dọc trên màn nhỏ. Đợt 3 về tìm kiếm và bộ lọc API tiếp tục theo phần bên dưới. Kiểm tra điện thoại vật lý còn mở.
+- Các màn quản trị đã chuyển sang shadcn/ui và thẻ dọc trên màn nhỏ trong đợt Stitch phía trên. Đợt 3 về tìm kiếm API tiếp tục theo phần bên dưới. Kiểm tra điện thoại vật lý còn mở.
 
 ### Đợt 1
 
