@@ -8,7 +8,9 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
-**Bản mới nhất:** đã thiết kế lại màn Số dư trên điện thoại và phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `e22de6d616a8dc2d56c5c95612f68d46850ba66d`, nhánh `codex/mobile-balance-layout-20261203`. Đã kiểm tra cuộn toàn trang và chi tiết thu gọn trên bản Vercel trước/sau khi chuyển địa chỉ chính. [Biên bản phát hành màn Số dư](reports/2026-12-03-mobile-balance-release.json).
+**Bản mới nhất:** đã thu gọn khối QR cá nhân cuối trang Số dư, thêm Chia sẻ QR trên từng gợi ý và xuất thẻ QR có tiêu đề theo mẫu. Đã phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `5ab7017fbbff6ded1c7834b7152017ec457f7352`, nhánh `codex/mobile-qr-cards-20261203`. [Biên bản QR theo mẫu](reports/2026-12-03-mobile-qr-cards-release.json).
+
+Trước đó đã thiết kế lại màn Số dư trên điện thoại và phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `e22de6d616a8dc2d56c5c95612f68d46850ba66d`, nhánh `codex/mobile-balance-layout-20261203`. Đã kiểm tra cuộn toàn trang và chi tiết thu gọn trên bản Vercel trước/sau khi chuyển địa chỉ chính. [Biên bản phát hành màn Số dư](reports/2026-12-03-mobile-balance-release.json).
 
 Trước đó đã phát hành toàn bộ giao diện mobile người dùng và quản trị theo Stitch với mã `bb34ad3210d1ead2b52a1528245789dcf3e9a606`, nhánh `codex/stitch-all-mobile-release-20261203`. API và dữ liệu cloud giữ nguyên. [Biên bản bộ giao diện Stitch](reports/2026-12-03-stitch-all-mobile-release.json).
 
@@ -24,6 +26,9 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 - Gợi ý chuyển tiền hiển thị thành từng dòng với **Chia sẻ QR**, mở đúng cặp và số tiền hiện tại; bấm phần tên/số tiền vẫn mở Chuyển khoản/Ghi nhận thay.
 - QR chia sẻ là VietQR ngân hàng có sẵn số tiền như Chuyển trả. Ảnh xuất có tiêu đề, tên/ngày chuyến đi và thông tin khoản chuyển; kèm link ShareBill để xác nhận.
 - QR mời có tiêu đề, tên chuyến, ngày, hạn dùng/lượt còn lại và hàng ba nút Chia sẻ ảnh / Tải ảnh / Chép link theo mẫu. Luồng tham gia, chuyển tiền, chứng minh và xác nhận giữ nguyên.
+
+- TypeScript, build và 5 ca PWA đạt. Lượt hồi quy toàn bộ có 42 ca đạt, 4 ca cần chạy lại và 1 ca S18 bỏ qua; hai bộ chọn dòng số dư đã được cập nhật theo bố cục mới, hai lỗi timeout không lặp lại. Lượt cuối 8/8 ca liên quan đạt, gồm cả 4 ca đó. Vercel trước/sau phát hành đạt 16 kiểm tra mỗi lượt ở 320/390 px; API/lịch bảo trì giữ nguyên. Chưa thử điện thoại vật lý.
+- [Khối QR cuối trang thu gọn](reports/2026-12-03-stitch-mobile/balance-compact-qr.png) · [Ảnh QR chia sẻ có tiêu đề](reports/2026-12-03-stitch-mobile/repayment-titled-qr.png).
 
 #### Điều chỉnh màn Số dư sau phản hồi
 

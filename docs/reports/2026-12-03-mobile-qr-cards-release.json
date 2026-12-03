@@ -1,0 +1,129 @@
+{
+  "releasedAt": "2026-12-03T09:10:24.245Z",
+  "branch": "codex/mobile-qr-cards-20261203",
+  "sourceCommit": "5ab7017fbbff6ded1c7834b7152017ec457f7352",
+  "frontend": {
+    "id": "dpl_23mQbAmVRf1kf69GbkFWjPnBwimK",
+    "url": "https://rapid-beryl-0zof6jg-haoasa0ks-xuannghiepp205-2139s-projects.vercel.app",
+    "commit": "5ab7017fbbff6ded1c7834b7152017ec457f7352",
+    "state": "READY",
+    "createdAt": 1796288842207,
+    "canonical": "https://sharebill-nghiep22.vercel.app",
+    "rollbackDeploymentId": "dpl_2GqrqTMaounEqrDyEn5bpRmKBwgR",
+    "previousCommit": "e22de6d616a8dc2d56c5c95612f68d46850ba66d"
+  },
+  "api": {
+    "commit": "a296e4568878a09c45dfd7fb5b6fc6d09cf57c49",
+    "deploymentId": "dpl_22eSUPcJ3nTY1vop9eXEN5gJrTEh",
+    "changed": false
+  },
+  "changes": [
+    "Only the personal receiving QR block at the bottom of mobile Balances is collapsed by default; its shortcut opens and scrolls to it",
+    "Each compact suggestion has a direct Share QR button; its left side retains the original transfer/record action",
+    "Shared repayment images contain the bank VietQR with the API-capped amount, recipient account, title, trip, dates and payment details; native sharing includes the ShareBill confirmation URL",
+    "Invite cards/export include trip heading, expiry and remaining uses; share/download/copy actions are below the QR",
+    "Public payment card has bank metadata and share/download/copy actions; original bank picker and confirmation flow remain"
+  ],
+  "local": {
+    "sourceCommit": "5ab7017fbbff6ded1c7834b7152017ec457f7352",
+    "checkedAt": "2026-12-03T09:07:58.084Z",
+    "typecheck": true,
+    "productionBuild": true,
+    "pwa": {
+      "passed": 5,
+      "failed": 0
+    },
+    "browser": {
+      "initialFullRun": {
+        "tests": 47,
+        "passed": 42,
+        "failed": 4,
+        "skipped": 1
+      },
+      "finalFocusedRun": {
+        "tests": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "resolvedFailures": [
+        "Responsive screen navigation timeout; passed isolated and final targeted recheck",
+        "Offline group draft timeout; passed isolated and final targeted recheck",
+        "Two balance tests updated to inspect compact suggestion rows; passed final targeted recheck"
+      ],
+      "uniqueTestsVerified": 46,
+      "skippedReason": "S18 requires built web/API release smoke configuration; deployed web verified separately with emulator-backed fixtures"
+    },
+    "qrAssertions": [
+      "Exported invitation card decodes to complete invite URL",
+      "Bank card decodes to VietQR with capped payable amount and unchanged recipient account",
+      "Native share and download use identical PNG bytes and short confirmation URL",
+      "Unsupported share, image-only, cancel, denied and clipboard fallback paths verified",
+      "Sharing creates no settlements",
+      "Bottom personal receiving QR starts closed at 320/390/430; shortcut opens it and scrolls",
+      "Current record/payment, proof, recipient confirmation, pending locking, admin and offline flows exercised"
+    ],
+    "limitations": [
+      "Chrome mobile emulation; no physical phone/Zalo share target or real banking transfer tested"
+    ]
+  },
+  "candidate": {
+    "commit": "5ab7017fbbff6ded1c7834b7152017ec457f7352",
+    "checkedAt": "2026-12-03T09:08:29.249Z",
+    "origin": "https://rapid-beryl-0zof6jg-haoasa0ks-xuannghiepp205-2139s-projects.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "collapsedPersonalQrAndDirectSuggestionShare": true,
+      "balanceNaturalScrollAndDetails": true,
+      "titledInviteCardAndThreeActions": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "publicBankQrShareCard": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 45,
+    "temporaryBypassRevoked": true
+  },
+  "canonical": {
+    "commit": "5ab7017fbbff6ded1c7834b7152017ec457f7352",
+    "checkedAt": "2026-12-03T09:09:18.381Z",
+    "origin": "https://sharebill-nghiep22.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "collapsedPersonalQrAndDirectSuggestionShare": true,
+      "balanceNaturalScrollAndDetails": true,
+      "titledInviteCardAndThreeActions": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "publicBankQrShareCard": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 45,
+    "temporaryBypassRevoked": true
+  },
+  "limitations": [
+    "No physical phone, Zalo share target or real bank transfer tested",
+    "Cloud UI tested with local emulator fixtures routed in-browser; no real cloud user/ledger data written"
+  ],
+  "screenshots": [
+    "2026-12-03-stitch-mobile/balance-compact-qr.png",
+    "2026-12-03-stitch-mobile/repayment-titled-qr.png"
+  ]
+}
