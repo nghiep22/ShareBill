@@ -22,6 +22,7 @@ import { authRoute, isParticipantId, isTripScreen, readWorkspaceRoute, tripHref,
 import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
 import { PaymentPage } from './payment-page';
+import { paymentReturnToken } from './payment-return';
 import { clearDeviceData, clearExpenseDraft, getTripSnapshot, preferenceKey, saveTripSnapshot, setTrustedDevice, trustedDevice } from './private-device';
 
 const invitePattern = /^[A-Za-z0-9_-]{43}$/;
@@ -37,6 +38,22 @@ function itineraryDay(query: URLSearchParams) {
 function replaceRoute(route: string) {
   window.history.replaceState(window.history.state, '', '#' + route);
   window.dispatchEvent(new Event('hashchange'));
+}
+
+function PaymentReturnPage({ id }: { id: string | undefined }) {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const token = paymentReturnToken(id);
+    if (token) replaceRoute('thanh-toan/' + token);
+    else setMissing(true);
+  }, [id]);
+  return <div className="form-page payment-page">
+    <PageTitle title="Quay lại thanh toán" />
+    <section className="card field-card">
+      {missing ? <p role="alert">Chưa tìm thấy trang thanh toán trong trình duyệt này hoặc liên kết quay lại đã hết hạn. Hãy quay về trình duyệt đã mở QR, mở liên kết thanh toán đã sao chép hoặc quét lại QR ban đầu để xác nhận đã chuyển.</p>
+        : <p role="status">Đang mở lại trang thanh toán…</p>}
+    </section>
+  </div>;
 }
 
 function useMutation(hash: string, onCommit?: () => void) {
@@ -98,6 +115,12 @@ export function ConnectedWorkspace() {
     api.setSession(readSession());
     setReady(true);
   }, [api]);
+
+  if (ready && route === 'quay-lai-thanh-toan') {
+    return <WorkspaceShell publicPage={!session} hash={hash} route={route}>
+      <PaymentReturnPage key={token} id={token} />
+    </WorkspaceShell>;
+  }
 
   if (ready && route === 'thanh-toan') {
     return <WorkspaceShell publicPage={!session} hash={hash} route={route}>

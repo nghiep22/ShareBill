@@ -26,7 +26,11 @@ Người nhận quét ảnh bằng camera hoặc Zalo để xem ngay người ch
 
 Liên kết thanh toán có chữ ký riêng, hết hạn sau 7 ngày và được kiểm quyền, công nợ, trạng thái nhóm cùng QR hiện tại khi mở. Trang cập nhật số tiền tối đa theo công nợ còn lại. Thay QR nhận tiền làm liên kết cũ hết hiệu lực. Trang lấy ảnh qua URL xem có hạn, đọc QR, kiểm CRC và tạo QR ngân hàng có số tiền ngay trong trình duyệt. Khoản đang chờ hoặc đã cân bằng hiện trạng thái tương ứng.
 
-Danh sách ứng dụng và mã ngân hàng lấy từ VietQR. Chỉ khi người dùng chọn ngân hàng, trình duyệt mở `dl.vietqr.io` với tài khoản nhận, ngân hàng nhận, số tiền và nội dung. Token trang ShareBill được giữ trong fragment của trang gốc. [Hợp đồng VietQR Deeplink](https://www.vietqr.io/deeplink).
+Danh sách ứng dụng và mã ngân hàng lấy từ VietQR. Chỉ khi người dùng chọn ngân hàng, trình duyệt mở `dl.vietqr.io` trong cùng tab với tài khoản nhận, ngân hàng nhận, số tiền và nội dung để giữ phiên đăng nhập. Tham số `url` trỏ tới `/#quay-lai-thanh-toan/<id>` trên cùng đường dẫn ShareBill đã mở. `payment-return.ts` lưu ánh xạ ID ngẫu nhiên → token thanh toán trong `localStorage`, tối đa 20 khoản, hết hạn sau 24 giờ hoặc khi liên kết thanh toán hết hạn (mốc nào đến trước). Token trang ShareBill không được gửi tới VietQR. [Hợp đồng VietQR Deeplink](https://www.vietqr.io/deeplink).
+
+Bấm **Quay lại App trước** trên VietQR khôi phục đúng `/#thanh-toan/<token>`, tải lại công nợ và hiện nút **Xác nhận đã chuyển** nếu khoản còn cần trả. Cùng trình duyệt có thể khôi phục cả khi callback mở ở tab mới; tab mới vẫn phải đăng nhập nếu chưa có phiên. Khi trở về tab cũ qua `visibilitychange`/`pageshow`, trang cũng đóng danh sách ngân hàng và đọc lại trạng thái, trừ lúc đang đính kèm/gửi xác nhận. Quay lại không tự tạo hay xác nhận khoản chuyển.
+
+Trước khi mở ngân hàng có nút **Sao chép liên kết thanh toán**, kèm ô sao chép thủ công nếu clipboard bị chặn. Nếu điện thoại chuyển từ Zalo sang trình duyệt khác, mất dữ liệu hoặc callback hết hạn, màn hình quay lại hướng dẫn mở trình duyệt ban đầu, dùng liên kết đã sao chép hoặc quét lại QR. Nếu không lưu được dữ liệu trang web, danh sách ngân hàng hướng dẫn cho phép lưu dữ liệu hoặc tải QR để chuyển bằng ứng dụng ngân hàng.
 
 ## Hợp đồng API và dữ liệu
 
@@ -46,3 +50,5 @@ Frontend yêu cầu một ảnh trước khi gửi báo chuyển khoản của c
 `be/test/payments.emulator.test.ts` kiểm quyền QR, thay QR, URL riêng tư, claim ảnh nguyên tử, từ chối ảnh người khác/ảnh trùng/ảnh đã dùng, chống gửi pending lặp, quyền xác nhận đúng người nhận, idempotency, cập nhật công nợ sau xác nhận và giữ ảnh sau hủy. Dùng Auth/Firestore emulators và kho ảnh trong bộ nhớ; việc ký URL/upload trên bucket thật cần môi trường Storage được cấu hình theo `RECEIPTS.md`.
 
 Ca hai tài khoản trong `fe/test/workspace.test.mjs` kiểm thêm QR, xem QR người nhận, chặn báo chuyển khi thiếu ảnh, gửi bằng chứng và xác nhận trên viewport điện thoại. Chỉ transport upload/xem ảnh được giả lập; API attach ảnh, giao dịch và số dư chạy thật với Firestore Emulator.
+
+Ca trang thanh toán mô phỏng trang VietQR và nút quay lại để kiểm cùng tab, tab mới, reload, hai liên kết thanh toán, giữ phiên đăng nhập, sao chép thủ công, trạng thái pending/settled và không tự ghi khoản chuyển khi quay về. Ca callback riêng kiểm dữ liệu thiếu/hỏng/hết hạn/bị chặn. Chuyển ứng dụng ngân hàng và Zalo thực tế vẫn cần kiểm trên điện thoại.

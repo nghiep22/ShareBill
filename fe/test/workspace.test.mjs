@@ -2055,7 +2055,38 @@ test('shares the same downloadable payment QR with the payable amount and its li
   await page.getByRole('dialog').getByRole('region', { name: 'Khoản cần trả của Bình', exact: true }).getByText('100.000đ', { exact: true }).waitFor();
 });
 
-test('a shared payment page opens publicly, chooses a bank and asks the payer to sign in before reporting a transfer', { timeout: 90000 }, async t => {
+test('payment return links explain missing, expired, corrupt or blocked browser storage without opening another payment', async t => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const id = randomUUID(), callback = web + '/#quay-lai-thanh-toan/' + id;
+  let previews = 0;
+  await context.route('**/api/v1/payment-links/preview', route => {
+    previews++;
+    return route.fulfill({ status: 500, json: { error: { message: 'Unexpected payment preview' } } });
+  });
+  for (const value of [null, '{corrupt', JSON.stringify([{ id, token: 'signed.signature', expiresAt: Date.now() - 1 }]),
+    JSON.stringify([{ id, token: 'https://another-site.example/payment', expiresAt: Date.now() + 60000 }])]) {
+    await page.goto(web + '/#dang-nhap');
+    await heading(page, 'Đăng nhập');
+    await page.evaluate(value => {
+      if (value === null) localStorage.removeItem('sharebill-payment-returns-v1');
+      else localStorage.setItem('sharebill-payment-returns-v1', value);
+    }, value);
+    await page.goto(callback);
+    await page.getByRole('alert').filter({ hasText: 'Chưa tìm thấy trang thanh toán' }).waitFor();
+    assert.equal(page.url(), callback);
+    assert.equal(await page.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).count(), 0);
+  }
+  await page.goto(web + '/#dang-nhap');
+  await heading(page, 'Đăng nhập');
+  await page.evaluate(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('storage blocked'); } }));
+  await page.goto(callback);
+  await page.getByRole('alert').filter({ hasText: 'Chưa tìm thấy trang thanh toán' }).waitFor();
+  assert.equal(previews, 0);
+});
+
+test('a shared payment page returns from the bank to the right payment and asks the payer to sign in before reporting a transfer', { timeout: 90000 }, async t => {
   const { page, context, session, trip, screen } = await fixture(t);
   const root = 'trips/' + trip.id;
   const person = await call(root + '/participants', session, { method: 'POST', body: { displayName: 'Bình thanh toán' } });
@@ -2099,6 +2130,14 @@ test('a shared payment page opens publicly, chooses a bank and asks the payer to
   }
   await publicPage.setViewportSize({ width: 390, height: 844 });
   if (process.env.SHAREBILL_PAYMENT_PAGE_SCREENSHOT) await publicPage.screenshot({ path: process.env.SHAREBILL_PAYMENT_PAGE_SCREENSHOT });
+  await publicPage.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    writeText: async value => { window.__copiedPaymentLink = value; },
+  } }));
+  await publicPage.getByRole('button', { name: 'Sao chép liên kết thanh toán', exact: true }).click();
+  assert.equal(await publicPage.evaluate(() => window.__copiedPaymentLink), url);
+  await publicPage.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('clipboard blocked'); }; });
+  await publicPage.getByRole('button', { name: 'Sao chép liên kết thanh toán', exact: true }).click();
+  assert.equal(await publicPage.getByLabel('Liên kết thanh toán', { exact: true }).inputValue(), url);
   await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
   const picker = publicPage.getByRole('dialog', { name: 'Chọn ngân hàng chuyển tiền', exact: true });
   const bank = picker.getByRole('link', { name: 'MB Bank', exact: true });
@@ -2107,15 +2146,70 @@ test('a shared payment page opens publicly, chooses a bank and asks the payer to
   assert.equal(destination.origin, 'https://dl.vietqr.io');
   assert.equal(destination.searchParams.get('am'), '120000');
   assert.equal(destination.searchParams.get('ba'), '660704060000129@vib');
-  assert.equal(destination.searchParams.get('url'), new URL(web).origin);
+  const returnUrl = destination.searchParams.get('url');
+  assert.equal(new URL(returnUrl).origin, new URL(web).origin);
+  assert.ok(new URL(returnUrl).hash.startsWith('#quay-lai-thanh-toan/'));
+  assert.equal(destination.href.includes(link.token), false, 'The payment token is never sent to VietQR');
   assert.equal(destination.searchParams.get('app'), 'mb');
-  await picker.getByRole('button', { name: 'Đóng', exact: true }).click();
+  assert.equal(await bank.getAttribute('target'), null, 'Keep the same tab and its sign-in session');
+  // Simulate VietQR's return button; no real bank application or transfer is opened.
+  await anonymous.route('https://dl.vietqr.io/**', route => {
+    const callback = new URL(route.request().url()).searchParams.get('url');
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<a href="' + callback.replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '">Quay lại App trước</a>' });
+  });
+  await bank.click();
+  await publicPage.getByRole('link', { name: 'Quay lại App trước', exact: true }).click();
+  await heading(publicPage, 'Thanh toán ShareBill');
+  assert.equal(publicPage.url(), url);
+  assert.equal(await publicPage.getByRole('dialog').count(), 0);
+  await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).waitFor();
+  await publicPage.reload();
+  await heading(publicPage, 'Thanh toán ShareBill');
+  assert.equal(publicPage.url(), url);
+
+  // A different tab can recover from localStorage without relying on an opener or sessionStorage.
+  const returnedTab = await anonymous.newPage();
+  await returnedTab.goto(returnUrl);
+  await heading(returnedTab, 'Thanh toán ShareBill');
+  assert.equal(returnedTab.url(), url);
+  await returnedTab.close();
+
+  // Keep independent return IDs when two payment links have been opened in the same browser.
+  const secondLink = await call(root + '/payment-links', session, { method: 'POST', body: {
+    fromParticipantId: person.id, toParticipantId: trip.ownerParticipantId, amountMinor: 120000,
+  } });
+  const secondUrl = web + '/live#thanh-toan/' + secondLink.token;
+  await publicPage.goto(secondUrl);
+  await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
+  await bank.waitFor();
+  const secondReturn = new URL(await bank.getAttribute('href')).searchParams.get('url');
+  assert.notEqual(secondReturn, returnUrl);
+  assert.equal(new URL(secondReturn).pathname, '/live');
+  await publicPage.goto(returnUrl);
+  await heading(publicPage, 'Thanh toán ShareBill');
+  assert.equal(publicPage.url(), url);
+  await publicPage.goto(secondReturn);
+  await heading(publicPage, 'Thanh toán ShareBill');
+  assert.equal(publicPage.url(), secondUrl);
+  assert.equal((await call(root + '/settlements?status=pending', session)).items.length, 0, 'Returning does not record a transfer');
+  await publicPage.goto(returnUrl);
+  await heading(publicPage, 'Thanh toán ShareBill');
+  await publicPage.evaluate(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('storage blocked'); } }));
+  await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
+  await picker.getByRole('alert').filter({ hasText: 'Chưa lưu được trang để quay lại' }).waitFor();
+  assert.equal(await bank.count(), 0, 'Do not launch a bank with a return URL that cannot be restored');
+  await publicPage.reload();
+  await heading(publicPage, 'Thanh toán ShareBill');
   await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
   await heading(publicPage, 'Đăng nhập');
   await publicPage.reload();
   await publicPage.getByLabel('Email', { exact: true }).fill(payer.user.email);
   await publicPage.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await publicPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await heading(publicPage, 'Thanh toán ShareBill');
+  await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
+  await bank.click();
+  await publicPage.getByRole('link', { name: 'Quay lại App trước', exact: true }).click();
   await heading(publicPage, 'Thanh toán ShareBill');
   await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
   const confirmation = publicPage.getByRole('dialog', { name: 'Xác nhận đã chuyển', exact: true });
@@ -2125,6 +2219,8 @@ test('a shared payment page opens publicly, chooses a bank and asks the payer to
   await confirmation.getByLabel('Ảnh chuyển khoản', { exact: true }).setInputFiles(proof);
   await submit.click();
   await publicPage.getByText('Đã báo chuyển tiền, đang chờ An xác nhận đã nhận.', { exact: true }).waitFor();
+  await publicPage.goto(returnUrl);
+  await publicPage.getByText('Đã báo chuyển tiền, đang chờ An xác nhận đã nhận.', { exact: true }).waitFor();
   const pending = (await call(root + '/settlements?status=pending', session)).items;
   assert.equal(pending.length, 1);
   assert.equal(pending[0].receiptIds.length, 1);
@@ -2133,8 +2229,11 @@ test('a shared payment page opens publicly, chooses a bank and asks the payer to
   assert.equal(before.balances.find(row => row.participantId === person.id).sentMinor, 0);
   await call(root + '/settlements/' + pending[0].id + '/confirm', session, { method: 'POST', version: pending[0].version,
     body: { basedOnLedgerVersion: before.trip.ledgerVersion } });
-  await publicPage.reload();
+  await publicPage.evaluate(() => window.dispatchEvent(new Event('pageshow')));
   await publicPage.getByText('Khoản này hiện không còn số tiền cần chuyển.', { exact: true }).waitFor();
+  await publicPage.goto(returnUrl);
+  await publicPage.getByText('Khoản này hiện không còn số tiền cần chuyển.', { exact: true }).waitFor();
+  assert.equal(await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).count(), 0);
 });
 
 test('two accounts upload QR and transfer evidence, confirm repayment and archive a balanced trip', async t => {

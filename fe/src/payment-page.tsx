@@ -29,12 +29,39 @@ export function PaymentPage({ token, session, api, onSignIn }: {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [linkNotice, setLinkNotice] = useState('');
+  const [manualLink, setManualLink] = useState('');
   const locked = useRef(false);
   const [access, setAccess] = useState<{ overview?: TripOverview; error?: string }>();
 
   useEffect(() => {
     setProof(undefined); setConfirming(false); setSaved(false);
   }, [session?.user.uid]);
+
+  useEffect(() => {
+    function revalidate() {
+      if (document.visibilityState !== 'visible' || uploading || saving || confirming) return;
+      setBanks(false);
+      retry(value => value + 1);
+    }
+    document.addEventListener('visibilitychange', revalidate);
+    window.addEventListener('pageshow', revalidate);
+    return () => {
+      document.removeEventListener('visibilitychange', revalidate);
+      window.removeEventListener('pageshow', revalidate);
+    };
+  }, [uploading, saving, confirming]);
+
+  async function copyLink() {
+    const url = new URL(window.location.href);
+    url.hash = 'thanh-toan/' + token;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setManualLink(''); setLinkNotice('Đã sao chép liên kết thanh toán. Bạn có thể mở lại liên kết này sau khi chuyển tiền.');
+    } catch {
+      setManualLink(url.href); setLinkNotice('Chọn liên kết bên dưới để sao chép và mở lại sau khi chuyển tiền.');
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -108,13 +135,18 @@ export function PaymentPage({ token, session, api, onSignIn }: {
           <button className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</button>
           <button className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</button>
         </div>
+        <p>Sau khi chuyển tiền, quay lại trang này để xác nhận. Bạn có thể sao chép liên kết để mở lại nếu điện thoại đổi trình duyệt.</p>
+        <button className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</button>
+        {linkNotice && <p role="status">{linkNotice}</p>}
+        {manualLink && <label>Liên kết thanh toán<input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></label>}
       </>}
       {(preview.status === 'pending' || saved) && <p role="status">Đã báo chuyển tiền, đang chờ {preview.to.name} xác nhận đã nhận.</p>}
       {preview.status === 'settled' && !saved && <p role="status">Khoản này hiện không còn số tiền cần chuyển.</p>}
       {session && preview.status !== 'payable' && <a className="secondary-button" href={'#chuyen/' + preview.tripId + '/quyet-toan?status=pending'}>Xem lịch sử chuyển tiền</a>}
     </section> : !error && <p role="status">Đang tải thông tin thanh toán…</p>}
     {error && <div className="card field-card"><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Tải lại</button></div>}
-    {banks && qr && preview && <BankPicker payload={qr.payload} amount={preview.amountMinor} onClose={() => setBanks(false)} />}
+    {banks && qr && preview && <BankPicker payload={qr.payload} amount={preview.amountMinor} token={token} expiresAt={preview.expiresAt}
+      onClose={() => setBanks(false)} />}
     {confirming && preview && <Dialog title="Xác nhận đã chuyển" onClose={() => { if (!uploading && !saving) setConfirming(false); }} footer={canConfirm && <button className="primary-button" disabled={!proof || uploading || saving} onClick={() => void confirm()}>{saving ? 'Đang gửi…' : 'Gửi xác nhận đã chuyển'}</button>}>
       <p>{preview.from.name} → {preview.to.name} · <Amount value={preview.amountMinor} /></p>
       {!access ? <p role="status">Đang kiểm tra tài khoản…</p> : canConfirm ? <PaymentImagePicker receipt={proof} onChange={setProof}

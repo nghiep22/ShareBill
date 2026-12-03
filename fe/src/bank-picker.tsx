@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import { Dialog } from './ui';
 import { vietQrTransfer } from './vietqr';
+import { PaymentReturnError, rememberPaymentReturn } from './payment-return';
 
 type BankApp = { appId: string; appName: string };
 type Bank = { bin: string; code: string; shortName: string };
 
-export function BankPicker({ payload, amount, onClose }: { payload: string; amount: number; onClose: () => void }) {
-  const [result, setResult] = useState<{ apps: BankApp[]; bank: Bank }>();
+export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
+  payload: string; amount: number; token: string; expiresAt: string; onClose: () => void;
+}) {
+  const [result, setResult] = useState<{ apps: BankApp[]; bank: Bank; returnUrl: string }>();
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
   const transfer = vietQrTransfer(payload);
@@ -26,20 +29,25 @@ export function BankPicker({ payload, amount, onClose }: { payload: string; amou
       const bank = (banks.data as Bank[]).find(row => row.bin === transfer.bankBin && /^[A-Za-z0-9]+$/.test(row.code));
       const supported = (apps.apps as BankApp[]).filter(row => /^[a-z0-9-]{1,30}$/.test(row.appId) && typeof row.appName === 'string').slice(0, 50);
       if (!bank || !supported.length) throw new Error('BANK_UNSUPPORTED');
-      if (active) setResult({ bank, apps: supported });
+      if (active) {
+        const returnUrl = rememberPaymentReturn(token, expiresAt);
+        setResult({ bank, apps: supported, returnUrl });
+      }
     }
-    void load().catch(() => { if (active) setError('Chưa tải được danh sách ngân hàng. Bạn có thể lưu QR và mở từ ứng dụng ngân hàng.'); }).finally(() => clearTimeout(timer));
+    void load().catch(cause => { if (active) setError(cause instanceof PaymentReturnError
+      ? cause.message : 'Chưa mở được ngân hàng. Bạn có thể tải QR và mở từ ứng dụng ngân hàng.'); }).finally(() => clearTimeout(timer));
     return () => { active = false; controller.abort(); clearTimeout(timer); };
-  }, [transfer.bankBin, attempt]);
+  }, [transfer.bankBin, token, expiresAt, attempt]);
 
   return <Dialog title="Chọn ngân hàng chuyển tiền" onClose={onClose}>
     {result && <>
       <p>Chuyển tới {transfer.accountNumber} · {result.bank.shortName}.</p>
+      <p>Sau khi chuyển tiền, bấm “Quay lại App trước” để về trang này và xác nhận đã chuyển.</p>
       <div className="bank-app-list">{result.apps.map(app => {
         const query = new URLSearchParams({ app: app.appId, ba: transfer.accountNumber + '@' + result.bank.code.toLowerCase(),
-          am: String(amount), tn: transfer.content || 'ShareBill', url: window.location.origin });
+          am: String(amount), tn: transfer.content || 'ShareBill', url: result.returnUrl });
         if (transfer.accountName) query.set('bn', transfer.accountName);
-        return <a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} target="_blank" rel="noopener noreferrer">{app.appName}</a>;
+        return <a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} rel="noreferrer">{app.appName}</a>;
       })}</div>
     </>}
     {!result && !error && <p role="status">Đang tải danh sách ngân hàng…</p>}
