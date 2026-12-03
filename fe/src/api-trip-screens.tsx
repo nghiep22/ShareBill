@@ -49,10 +49,10 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
     {created && <Card asChild ><section className="card field-card invite-presentation">
       <div className="invite-presentation-heading"><div><h2>QR mời tham gia chuyến đi</h2><strong>{data.trip.name}</strong></div><span>{dateRange(data.trip)}</span></div>
       <p className="invite-presentation-note">{nameOf(data, data.ownerId ?? '')} mời bạn tham gia nhóm chi tiêu</p>
-      <p className="invite-presentation-meta">Hạn {dateTime.format(new Date(created.expiresAt))} · Còn {Math.max(0, (current?.maxUses ?? 0) - (current?.usedCount ?? 0))} lượt</p>
-      <Button variant="ghost" type="button" className="text-button" disabled={page.loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={17} aria-hidden /> Làm mới lời mời</Button>
-      {url && createdStatus === 'active' && canWrite(data) ? <InviteShare key={url} url={url} group={data.trip.name} expiresAt={created.expiresAt} />
+      {url && createdStatus === 'active' && canWrite(data) ? <InviteShare key={url} url={url} group={data.trip.name} dates={dateRange(data.trip)} inviter={nameOf(data, data.ownerId ?? '')} expiresAt={created.expiresAt}
+        remaining={Math.max(0, (current?.maxUses ?? 0) - (current?.usedCount ?? 0))} maxUses={current?.maxUses ?? 0} />
         : <p role="status">{url ? 'Lời mời không còn hiệu lực. Hãy tạo liên kết mới để chia sẻ.' : created.message ?? 'Đường dẫn chỉ xuất hiện khi tạo. Hãy thu hồi lời mời này và tạo lời mời mới.'}</p>}
+      <Button variant="ghost" type="button" className="text-button" disabled={page.loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={17} aria-hidden /> Làm mới lời mời</Button>
     </section></Card>}
     {canWrite(data) && <form className="card field-card invite-create" onSubmit={create}>
       <h2><Link2 size={20} aria-hidden /> Tạo liên kết mời</h2>

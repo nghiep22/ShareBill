@@ -18,9 +18,9 @@ Trong **Thành viên & phân quyền**, thẻ **QR nhận tiền của bạn** n
 
 ## Chia sẻ QR qua Zalo
 
-Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ ảnh QR**, rồi chọn **Tạo QR cho [tên người trả]**. Ảnh từ **Số dư** dùng công nợ toàn chuyến. Ảnh từ **Chi tiết khoản chi** dùng phần chia của khoản đó. Cặp đang chờ xác nhận cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
+Trên điện thoại, trong **Số dư**, bấm **Chia sẻ QR** ở đúng dòng gợi ý. Máy tính và **Chi tiết khoản chi** giữ nút **Chia sẻ ảnh QR**, rồi chọn **Tạo QR cho [tên người trả]**. Ảnh từ **Số dư** dùng công nợ toàn chuyến. Ảnh từ **Chi tiết khoản chi** dùng phần chia của khoản đó. Cặp đang chờ xác nhận cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
 
-Ảnh PNG vuông 768×768 chỉ chứa QR và khoảng trắng quanh mã. **Chia sẻ ảnh** gửi PNG kèm đúng một dòng link ngắn; **Tải ảnh QR** lưu PNG để gửi thủ công; biểu tượng **Sao chép liên kết** sao chép link đang hiện bên dưới QR. Tên người chuyển/người nhận và số tiền hiện trong cửa sổ chọn khoản và trang thanh toán.
+Ảnh PNG rộng 768 px có tiêu đề Thanh toán chuyến đi, tên/ngày chuyến, người chuyển/nhận, số tiền và tài khoản ngân hàng. QR trong ảnh là VietQR được gắn đúng số tiền theo cùng cách Chuyển trả. **Chia sẻ ảnh** gửi PNG kèm link thanh toán; **Tải ảnh QR** lưu ảnh để gửi thủ công; **Chép link** sao chép link ShareBill để quay lại xác nhận. Ảnh là bản chụp khi tạo; mở link để kiểm lại công nợ trước khi trả.
 
 Link mới dùng `/#p/<mã-22-ký-tự>`. Mã ngắn ngẫu nhiên được lưu theo SHA-256 trong `paymentLinkTokens` và trỏ tới token có chữ ký gốc. Cùng thời hạn và các kiểm tra quyền/QR/công nợ được áp dụng cho cả hai mã. Link cũ `/#thanh-toan/<token>` vẫn mở được.
 

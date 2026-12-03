@@ -12,6 +12,7 @@ import { paymentRoute } from './share-links';
 import { PaymentImagePicker } from './payments';
 import { readQr } from './transfer-qr';
 import { withVietQrAmount } from './vietqr';
+import { bankQrDetails, prepareQrShare, QrBankDetails, QrShareActions, type PreparedQrShare } from './qr-share';
 import { Amount, Dialog, PageTitle } from './ui';
 import { today, type Receipt } from './model';
 
@@ -25,7 +26,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
   token: string; session: Session | null; api: ShareBillApi; onSignIn: () => void;
 }) {
   const [preview, setPreview] = useState<PaymentPreview>();
-  const [qr, setQr] = useState<{ src: string; payload: string }>();
+  const [qr, setQr] = useState<{ prepared: PreparedQrShare; payload: string; metadata: string[] }>();
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
   const [banks, setBanks] = useState(false);
@@ -80,9 +81,10 @@ export function PaymentPage({ token, session, api, onSignIn }: {
       if (data.status === 'payable' && data.qr) {
         const image = await readPublic<{ url: string }>('/payment-links/qr', { token });
         const payload = withVietQrAmount(await readQr(image.url, controller.signal), data.amountMinor);
-        const { default: code } = await import('qrcode');
-        const src = await code.toDataURL(payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' });
-        if (active) setQr({ payload, src });
+        const metadata = bankQrDetails(payload, data.to.name);
+        const url = new URL(window.location.href); url.hash = paymentRoute(token);
+        const prepared = await prepareQrShare(url.href, { group: data.group, from: data.from.name, to: data.to.name, expenseTitle: data.expenseTitle }, data.amountMinor, payload, metadata);
+        if (active) setQr({ payload, prepared, metadata });
       }
     }
     void load().catch(cause => { if (active) setError(cause instanceof ApiError ? cause.message : 'Chưa đọc được QR ngân hàng. Hãy thử tải lại.'); });
@@ -134,8 +136,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
       </section>
       {preview.amountMinor !== preview.originalAmountMinor && preview.status === 'payable' && <p role="status">Công nợ đã thay đổi. Trang đang hiển thị số tiền còn cần chuyển.</p>}
       {preview.status === 'payable' && <>
-        {qr ? <div className="payment-image"><img src={qr.src} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} />
-          <Button asChild variant="ghost" ><a className="text-button" href={qr.src} download={'sharebill-' + preview.amountMinor + '.png'}>Tải QR ngân hàng</a></Button></div>
+        {qr ? <div className="payment-image"><QrShareActions prepared={qr.prepared} downloadLabel="Tải QR ngân hàng"><img src={qr.prepared.qrSrc} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} /><QrBankDetails lines={qr.metadata} /></QrShareActions></div>
           : !error && <p role="status">Đang tải QR ngân hàng…</p>}
         <div className="payment-page-actions">
           <Button variant="default" className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</Button>

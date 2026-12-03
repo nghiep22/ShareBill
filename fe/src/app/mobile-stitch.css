@@ -425,6 +425,19 @@
 }
 
 /* Balances use the page scroll: a compact summary must not pin most of the screen. */
+.qr-file-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qr-file-actions > * { min-width: 0; gap: 5px; padding-inline: 5px; font-size: 12px; }
+.qr-file-actions svg { flex-shrink: 0; }
+.qr-short-link { justify-content: center; border: 0; }
+.qr-short-link > a { flex: none; text-align: center; }
+.qr-bank-details { display: grid; gap: 5px; padding: 12px; border-radius: 8px; background: #f0f5f3; color: #25434a; text-align: center; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; width: 100%; }
+.repayment-qr-card { display: grid; gap: 16px; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; padding-bottom: 12px; }
+.repayment-qr-card .payment-preview-heading { display: grid; gap: 4px; padding: 16px; background: #e4f5f1; color: #005d56; text-align: left; }
+.repayment-qr-card .payment-preview-heading > span, .repayment-qr-card .payment-preview-heading > small { font-size: 12px; }
+.repayment-qr-card .payment-preview-heading > strong { font-size: 20px; overflow-wrap: anywhere; }
+.repayment-qr-card > img { width: min(256px, calc(100% - 32px)); height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+.repayment-qr-card .payment-amount { margin: 0 12px; padding: 0; background: transparent; }
+.repayment-qr-card > .qr-bank-details { margin: 0 12px; width: auto; }
 @media (max-width: 959px) {
   .workspace:not(.workspace-form):has(.balance-page),
   .workspace:not(.workspace-form):has(.balance-page) .app { height: auto; min-height: 100dvh; }
@@ -470,6 +483,27 @@
   .balance-payment-qr { scroll-margin-top: 20px; }
   .balance-payment-qr:empty { display: none; }
   .balance-payment-qr .field-card { padding: 20px 16px; gap: 14px; }
+  .balance-receiving-qr { border: 1px solid var(--line); border-radius: 12px; background: white; }
+  .balance-receiving-qr > summary { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 16px; list-style: none; cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600; }
+  .balance-receiving-qr > summary::-webkit-details-marker { display: none; }
+  .balance-receiving-qr > summary > span { flex: 1; }
+  .balance-receiving-qr[open] > summary > svg:last-child { rotate: 180deg; }
+  .balance-receiving-qr > .field-card { box-shadow: none; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+  .balance-receiving-qr > .field-card h2 { display: none; }
+  .balance-suggestion-list { display: grid; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
+  .balance-suggestion-row { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 0; box-shadow: none; }
+  .balance-suggestion-row + .balance-suggestion-row { border-top: 1px solid var(--line); }
+  .balance-suggestion-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-items: start; justify-content: stretch; align-items: center; flex: 1; min-width: 0; height: auto; min-height: 48px; padding: 0; gap: 4px 6px; border-radius: 5px; color: var(--ink); font-size: 14px; text-align: left; white-space: normal; }
+  .balance-suggestion-info > span { overflow-wrap: anywhere; line-height: 1.5; }
+  .balance-suggestion-info > strong { grid-column: 1; color: #be123c; font-size: 15px; }
+  .balance-suggestion-info > svg { grid-column: 2; grid-row: 1 / span 2; color: var(--muted); }
+  .balance-suggestion-row .balance-share-qr { flex: none; min-height: 44px; padding-inline: 12px; font-size: 12px; background: var(--mint); color: var(--teal-dark); }
+  .invite-presentation-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .invite-presentation-meta > span { display: grid; gap: 4px; font-size: 12px; }
+  .qr-share-actions > img { order: initial; width: min(256px, 100%); }
+  .qr-share-actions .qr-file-actions > * { min-height: 44px; font-size: 11px; }
+  .qr-share-actions .qr-short-link { border: 0; }
+  .balance-receiving-qr summary:focus-visible,
   .balance-personal-details summary:focus-visible,
   .balance-member-disclosure summary:focus-visible { outline: 3px solid #3a9b90; outline-offset: -3px; border-radius: 8px; }
 }

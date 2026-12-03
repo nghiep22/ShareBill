@@ -2,9 +2,9 @@
 import { Button } from './components/ui/button';
 
 import { useEffect, useState } from 'react';
-import { prepareInviteQrShare, QrShareActions, type PreparedQrShare } from './qr-share';
+import { prepareInviteQrShare, QrShareActions, type InviteQrInfo, type PreparedQrShare } from './qr-share';
 
-export function InviteShare({ url, group, expiresAt }: { url: string; group: string; expiresAt: string }) {
+export function InviteShare({ url, group, expiresAt, dates, inviter, remaining, maxUses }: { url: string; expiresAt: string } & Omit<InviteQrInfo, 'expires'>) {
   const [prepared, setPrepared] = useState<PreparedQrShare>();
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -21,16 +21,18 @@ export function InviteShare({ url, group, expiresAt }: { url: string; group: str
   useEffect(() => {
     let current = true;
     setPrepared(undefined); setFailed(false);
-    if (!expired) void prepareInviteQrShare(url).then(result => {
+    if (!expired) void prepareInviteQrShare(url, { group, dates, inviter, remaining, maxUses,
+      expires: new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(expiresAt)) }).then(result => {
       if (current) setPrepared(result);
     }).catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [url, expired, attempt]);
+  }, [url, group, dates, inviter, remaining, maxUses, expiresAt, expired, attempt]);
 
   if (expired) return <p role="status">Lời mời đã hết hạn. Hãy tạo liên kết mới.</p>;
   return prepared ? <div className="payment-image invite-qr">
     <QrShareActions prepared={prepared}>
-      <img src={prepared.src} alt={'QR mời tham gia chuyến đi ' + group} width={768} height={768} />
+      <img src={prepared.qrSrc} alt={'QR mời tham gia chuyến đi ' + group} width={512} height={512} />
+      <div className="invite-presentation-meta"><span>Hạn dùng<strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(expiresAt))}</strong></span><span>Lượt còn lại<strong>{remaining}/{maxUses} lượt</strong></span></div>
     </QrShareActions>
   </div> : failed ? <>
     <p role="alert">Chưa tạo được QR lời mời.</p>

@@ -234,6 +234,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   const [to, setTo] = useState('');
   const [error, setError] = useState('');
   const finance = financialSnapshot(data);
+  const [receivingQrOpen, setReceivingQrOpen] = useState(false);
   const totals = finance.net;
   const transfers = suggestions(data);
   const transfersReady = !data.remote || data.remote.suggestionsReady === true;
@@ -312,6 +313,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     {phone ? <div className="balance-quick-actions">
       <Button asChild variant="outline"><a className="secondary-button" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden />Lịch sử</a></Button>
       {data.remote && memberFor(data, me) && <Button variant="outline" className="secondary-button" onClick={() => {
+        setReceivingQrOpen(true);
         const target = document.getElementById('balance-payment-qr'); target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: 'start' });
       }}><QrCode size={18} aria-hidden />QR nhận tiền</Button>}
     </div> : <div className="balance-actions">
@@ -345,13 +347,17 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
         </div>}
       </Card>}
       {!phone && complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
-      <div className="transfer-grid">{!loading && complete && transfers.map(suggestion => <Card className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
+      <div className={phone ? 'balance-suggestion-list' : 'transfer-grid'}>{!loading && complete && transfers.map(suggestion => phone ? <Card className="balance-suggestion-row" key={suggestion.from + '-' + suggestion.to}>
+        {canWrite(data) && (isOwner(data) || suggestion.from === me) && !isPending(suggestion) ? <Button variant="ghost" className="balance-suggestion-info" disabled={disabled} aria-label={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} title={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} onClick={() => open(suggestion)}>
+          <span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong><ChevronRight size={16} aria-hidden />
+        </Button> : <div className="balance-suggestion-info"><span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong></div>}
+        {isPending(suggestion) ? <Button asChild variant="ghost"><a className="text-button" href={pendingHref}>Xem khoản đang chờ</a></Button> : <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} transfer={suggestion} />}
+      </Card> : <Card className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
         <div className="list-row"><TransferRow data={data} transfer={suggestion} /></div>
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && (isPending(suggestion)
           ? <Button asChild variant="secondary" ><a className="soft-button transfer-button" href={pendingHref}><History size={16} aria-hidden /> Xem khoản đang chờ</a></Button>
           : <Button variant="secondary" className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</Button>)}
       </Card>)}</div>
-      {phone && complete && transfers.length > 0 && <div className="balance-share-action"><ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} /></div>}
     </section>
     <section>
       <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
@@ -374,7 +380,10 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
         </section>;
       })}</Card>
     </section>
-    <div id="balance-payment-qr" className="balance-payment-qr" tabIndex={-1}><PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} /></div>
+    <div id="balance-payment-qr" className="balance-payment-qr" tabIndex={-1}>{phone && data.remote && memberFor(data, me) ? <details className="balance-receiving-qr" open={receivingQrOpen} onToggle={event => setReceivingQrOpen(event.currentTarget.open)}>
+      <summary><QrCode size={20} aria-hidden /><span>QR nhận tiền của bạn</span><ChevronDown size={18} aria-hidden /></summary>
+      <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
+    </details> : <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />}</div>
     {selected && <Dialog title={ownPayment ? 'Chuyển khoản trả thành viên' : 'Ghi nhận đã chuyển tiền'} onClose={() => { if (!uploading) setSelected(undefined); }} summary={transfer && <section className="payment-amount" aria-label="Số tiền cần chuyển cho người nhận">
       <span>Số tiền cần chuyển</span>
       <strong><Amount value={transfer.amount} /></strong>

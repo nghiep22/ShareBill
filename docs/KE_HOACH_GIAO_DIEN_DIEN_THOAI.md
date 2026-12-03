@@ -18,6 +18,13 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 
 ### Giao diện theo mẫu Stitch
 
+#### QR theo mẫu bổ sung
+
+- Thu gọn mặc định đúng khối **QR nhận tiền của bạn ở cuối trang Số dư**. Nút QR nhận tiền đầu trang mở khối và cuộn tới đó; giữ thao tác thêm/đổi ảnh.
+- Gợi ý chuyển tiền hiển thị thành từng dòng với **Chia sẻ QR**, mở đúng cặp và số tiền hiện tại; bấm phần tên/số tiền vẫn mở Chuyển khoản/Ghi nhận thay.
+- QR chia sẻ là VietQR ngân hàng có sẵn số tiền như Chuyển trả. Ảnh xuất có tiêu đề, tên/ngày chuyến đi và thông tin khoản chuyển; kèm link ShareBill để xác nhận.
+- QR mời có tiêu đề, tên chuyến, ngày, hạn dùng/lượt còn lại và hàng ba nút Chia sẻ ảnh / Tải ảnh / Chép link theo mẫu. Luồng tham gia, chuyển tiền, chứng minh và xác nhận giữ nguyên.
+
 #### Điều chỉnh màn Số dư sau phản hồi
 
 - Màn Số dư trên điện thoại cuộn dọc theo trang, bỏ khung nội dung cuộn nhỏ bên dưới phần tóm tắt cố định.

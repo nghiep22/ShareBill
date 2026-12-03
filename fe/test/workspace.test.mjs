@@ -1396,7 +1396,12 @@ test('mobile balances use page scrolling and reveal financial details only when 
     await page.keyboard.press('Enter');
     assert.equal(await member.locator('details').evaluate(e => e.open), false);
     assert.equal(await page.locator('.balance-page .money-scroll').evaluate(e => getComputedStyle(e).overflowY), 'visible');
+    assert.equal(await page.locator('.balance-receiving-qr').evaluate(e => e.open), false);
+    assert.equal(await page.getByRole('button', { name: 'Thêm QR nhận tiền', exact: true }).isVisible(), false);
+    assert.ok((await page.locator('.balance-receiving-qr').boundingBox()).height <= 64, 'The bottom QR section is a compact closed row');
     await page.getByRole('button', { name: 'QR nhận tiền', exact: true }).click();
+    await page.getByRole('button', { name: 'Thêm QR nhận tiền', exact: true }).waitFor();
+    assert.equal(await page.locator('.balance-receiving-qr').evaluate(e => e.open), true);
     assert.ok(await page.evaluate(() => scrollY > 0), 'The page scrolls to QR settings');
     assert.equal(await page.locator('#balance-payment-qr').evaluate(e => document.activeElement === e), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -1607,7 +1612,7 @@ test('single-person and unlinked balances guide users to add people, resplit old
   assert.ok(resplit.shares.every(row => row.amountMinor === 775000));
   await page.getByRole('link', { name: 'Xem số tiền còn cần trả / được nhận', exact: true }).click();
   await transferSection.getByText('775.000đ', { exact: true }).waitFor();
-  assert.match(await transferSection.locator('.transfer-names').innerText(), /^Bình\s+An$/);
+  assert.match(await transferSection.locator('.transfer-names, .balance-suggestion-info > span').innerText(), /^Bình\s+(?:→\s+)?An$/);
   await transferSection.getByRole('button', { name: 'Ghi nhận thay', exact: true }).waitFor();
   const transferY = (await transferSection.boundingBox()).y;
   assert.ok(transferY < (await page.getByRole('heading', { name: 'Số tiền của từng thành viên', exact: true }).boundingBox()).y);
@@ -1677,7 +1682,7 @@ test('linked users with zero assigned costs are distinguished from settled users
   await memberPage.locator('.balance-hero > strong').getByText('1.050.000đ', { exact: true }).waitFor();
   const transfer = memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true });
   await transfer.getByText('1.050.000đ', { exact: true }).waitFor();
-  assert.match(await transfer.locator('.transfer-names').innerText(), new RegExp('^aaa\\s+An · ' + trip.ownerParticipantId.slice(-4) + '$'));
+  assert.match(await transfer.locator('.transfer-names, .balance-suggestion-info > span').innerText(), new RegExp('^aaa\\s+(?:→\\s+)?An · ' + trip.ownerParticipantId.slice(-4) + '$'));
   assert.equal(await memberPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
 
@@ -2123,7 +2128,7 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   const jsQR = createRequire(new URL('../package.json', import.meta.url))('jsqr');
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), pixels.info.width, pixels.info.height);
   assert.equal(decoded?.data, inviteUrl, 'Downloaded invitation QR encodes the entire URL, including its fragment token');
-  assert.equal(pixels.info.width, 768); assert.equal(pixels.info.height, 768);
+  assert.equal(pixels.info.width, 768); assert.ok(pixels.info.height > 768, 'The exported card includes its heading and metadata');
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Invitation overflow at ' + width);
@@ -2266,9 +2271,14 @@ test('shares the same downloadable payment QR with the payable amount and its li
   const pixels = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const jsQR = createRequire(new URL('../package.json', import.meta.url))('jsqr');
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), pixels.info.width, pixels.info.height);
-  assert.equal(pixels.info.width, 768); assert.equal(pixels.info.height, 768);
-  assert.ok(decoded?.data.startsWith(web + '/#p/'));
-  const linkToken = decoded.data.split('/#p/')[1];
+  assert.equal(pixels.info.width, 768); assert.ok(pixels.info.height > 768, 'The exported card includes its heading and metadata');
+  assert.ok(decoded?.data.startsWith('000201'), 'The shared image is a bank QR, like the transfer dialog');
+  assert.ok(decoded.data.includes('5406100000'), 'The QR contains the current payable amount');
+  assert.ok(decoded.data.includes('0115660704060000129'), 'The recipient account is preserved');
+  await dialog.getByText('Thanh toán chuyến đi', { exact: true }).waitFor();
+  await dialog.getByText(trip.name, { exact: true }).waitFor();
+  const paymentUrl = await dialog.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href');
+  const linkToken = paymentUrl.split('/#p/')[1];
   assert.match(linkToken, /^[A-Za-z0-9_-]{22}$/);
   const paymentPreview = await call('payment-links/preview', null, { method: 'POST', body: { token: linkToken } });
   assert.equal(paymentPreview.originalAmountMinor, 150000);
@@ -2281,12 +2291,12 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.equal(shared.type, 'image/png');
   assert.equal(shared.hash, createHash('sha256').update(bytes).digest('hex'));
   assert.equal(shared.title, undefined);
-  assert.equal(shared.text, decoded.data, 'The shared message is exactly the short URL');
+  assert.equal(shared.text, paymentUrl, 'The shared message is exactly the short URL');
   assert.equal(shared.fileCount, 1);
   const actions = dialog.locator('.qr-share-actions');
   assert.equal(await actions.getByRole('button').count(), 2);
   assert.equal(await actions.getByRole('button', { name: 'Sao chép liên kết', exact: true }).count(), 1);
-  assert.equal(await actions.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href'), decoded.data);
+  assert.equal(await actions.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href'), paymentUrl);
   assert.equal(await actions.getByRole('link', { name: 'Tải ảnh QR', exact: true }).count(), 1);
   if (process.env.SHAREBILL_QR_SHARE_SCREENSHOT) await page.screenshot({ path: process.env.SHAREBILL_QR_SHARE_SCREENSHOT });
   await page.evaluate(() => { window.__shareMode = 'image'; });
@@ -2318,9 +2328,16 @@ test('shares the same downloadable payment QR with the payable amount and its li
 
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.goto(screen('so-du'));
-  await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Tạo QR cho Bình', exact: true }).waitFor();
-  await page.getByRole('dialog').getByRole('region', { name: 'Khoản cần trả của Bình', exact: true }).getByText('100.000đ', { exact: true }).waitFor();
+  const suggestion = page.locator('.balance-suggestion-row').filter({ hasText: 'Bình → An' });
+  await suggestion.getByRole('button', { name: 'Chia sẻ QR', exact: true }).click();
+  const direct = page.getByRole('dialog', { name: 'Chia sẻ QR chuyển khoản', exact: true });
+  await direct.getByRole('link', { name: 'Tải ảnh QR', exact: true }).waitFor();
+  await direct.getByText('100.000đ', { exact: true }).waitFor();
+  assert.equal(await direct.getByRole('button', { name: 'Chọn người khác', exact: true }).count(), 0);
+  const directSource = await direct.getByRole('img').getAttribute('src');
+  const directPixels = await sharp(Buffer.from(directSource.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.equal(jsQR(new Uint8ClampedArray(directPixels.data), directPixels.info.width, directPixels.info.height)?.data, decoded.data);
+  assert.equal(writes.length, 0, 'A direct suggestion share also leaves settlements unchanged');
 });
 
 test('payment return links explain missing, expired, corrupt or blocked browser storage without opening another payment', async t => {

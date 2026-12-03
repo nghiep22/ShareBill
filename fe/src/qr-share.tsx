@@ -3,32 +3,93 @@ import { Button } from './components/ui/button';
 import { Label } from './components/ui/label';
 import { Input } from './components/ui/input';
 
-import { Copy } from 'lucide-react';
+import { Copy, Download, Share2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
+import { vietQrTransfer } from './vietqr';
 
-export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string };
+export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string; dates?: string };
+export type InviteQrInfo = { group: string; dates?: string; inviter?: string; expires: string; remaining: number; maxUses: number };
 export type PreparedQrShare = {
-  src: string; file: File; message: { text: string; title: string };
+  src: string; qrSrc: string; file: File; message: { text: string; title: string };
 };
 
-/** Export only the square QR and its quiet zone; screen labels stay outside the shared PNG. */
-async function prepareSquareQr(url: string, filename: string): Promise<PreparedQrShare> {
+export function bankQrDetails(payload: string, recipient: string): string[] {
+  const bank = vietQrTransfer(payload);
+  return [bank.accountName || recipient, 'STK: ' + bank.accountNumber + ' · Ngân hàng: ' + bank.bankBin,
+    ...(bank.content ? ['Nội dung: ' + bank.content] : [])];
+}
+
+export function QrBankDetails({ lines }: { lines: string[] }) {
+  return <div className="qr-bank-details">{lines.map((line, index) => <span key={index}>{line}</span>)}</div>;
+}
+
+/** Keep a full quiet zone around the bank/invite QR, including in the titled export. */
+async function prepareCard(payload: string, url: string, filename: string, card: {
+  title: string; group: string; dates?: string; subtitle: string; amount?: number; metadata: string[]; invite?: boolean;
+}): Promise<PreparedQrShare> {
   const { default: qr } = await import('qrcode');
+  await document.fonts.ready;
+  const code = document.createElement('canvas');
+  await qr.toCanvas(code, payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' });
   const canvas = document.createElement('canvas');
-  await qr.toCanvas(canvas, url, { width: 768, margin: 4, errorCorrectionLevel: 'M' });
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value)
+  canvas.width = 768; canvas.height = 4096;
+  const drawing = canvas.getContext('2d');
+  if (!drawing) throw new Error('Chưa tạo được ảnh QR.');
+  const context = drawing;
+  context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+  // Measure wrapped lines before drawing so long trip/member names never cover the QR.
+  function lines(text: string, size: number, weight = 500): string[] {
+    context.font = `${weight} ${size}px sans-serif`;
+    const result: string[] = []; let line = '';
+    for (const character of text) {
+      if (context.measureText(line + character).width > 672 && line) { result.push(line.trim()); line = ''; }
+      line += character;
+    }
+    if (line) result.push(line.trim());
+    return result;
+  }
+  function text(value: string, y: number, size: number, color: string, weight = 500, center = false) {
+    context.font = `${weight} ${size}px sans-serif`; context.fillStyle = color;
+    context.textAlign = center ? 'center' : 'left'; context.textBaseline = 'top';
+    for (const line of lines(value, size, weight)) { context.fillText(line, center ? 384 : 48, y); y += size * 1.45; }
+    return y;
+  }
+  const headingHeight = 36 + lines(card.title, 22, 600).length * 32 + lines(card.group, 34, 700).length * 50 + (card.dates ? 38 : 0);
+  context.fillStyle = card.invite ? '#00766b' : '#e4f5f1'; context.fillRect(0, 0, 768, headingHeight);
+  let y = text(card.title, 24, 22, card.invite ? '#ffffff' : '#005d56', 600);
+  y = text(card.group, y + 2, 34, card.invite ? '#ffffff' : '#005d56', 700);
+  if (card.dates) text(card.dates, y + 2, 20, card.invite ? '#ffffff' : '#49676a');
+  y = text(card.subtitle, headingHeight + 30, 24, '#25434a', 500, true);
+  if (card.amount !== undefined) y = text(new Intl.NumberFormat('vi-VN').format(card.amount) + 'đ', y + 8, 48, '#00766b', 700, true);
+  y += 20;
+  context.drawImage(code, 128, y); y += 532;
+  const metadataHeight = card.metadata.reduce((sum, value) => sum + lines(value, 21).length * 31, 0) + 28;
+  context.fillStyle = '#f0f5f3'; context.fillRect(32, y, 704, metadataHeight);
+  let metadataY = y + 14;
+  for (const value of card.metadata) metadataY = text(value, metadataY, 21, '#25434a', 500, true);
+  y += metadataHeight + 30;
+  const output = document.createElement('canvas'); output.width = 768; output.height = y;
+  output.getContext('2d')!.drawImage(canvas, 0, 0);
+  const blob = await new Promise<Blob>((resolve, reject) => output.toBlob(value => value ? resolve(value)
     : reject(new Error('Chưa tạo được ảnh QR.')), 'image/png'));
-  return { src: canvas.toDataURL('image/png'), file: new File([blob], filename, { type: 'image/png' }),
+  return { src: output.toDataURL('image/png'), qrSrc: code.toDataURL('image/png'), file: new File([blob], filename, { type: 'image/png' }),
     message: { title: 'ShareBill', text: url } };
 }
 
-export function prepareQrShare(url: string, info: QrShareInfo, amount: number): Promise<PreparedQrShare> {
+export function prepareQrShare(url: string, info: QrShareInfo, amount: number, payload: string, metadata: string[]): Promise<PreparedQrShare> {
   const safeName = info.from.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'thanh-vien';
-  return prepareSquareQr(url, 'sharebill-' + safeName + '-' + amount + '.png');
+  return prepareCard(payload, url, 'sharebill-' + safeName + '-' + amount + '.png', {
+    title: 'Thanh toán chuyến đi', group: info.group, dates: info.dates,
+    subtitle: info.from + ' chuyển cho ' + info.to, amount, metadata: [...(info.expenseTitle ? [info.expenseTitle] : []), ...metadata],
+  });
 }
 
-export function prepareInviteQrShare(url: string): Promise<PreparedQrShare> {
-  return prepareSquareQr(url, 'sharebill-loi-moi.png');
+export function prepareInviteQrShare(url: string, info: InviteQrInfo): Promise<PreparedQrShare> {
+  return prepareCard(url, url, 'sharebill-loi-moi.png', {
+    title: 'QR mời tham gia chuyến đi', group: info.group, dates: info.dates, invite: true,
+    subtitle: (info.inviter ? info.inviter + ' mời bạn' : 'Mời bạn') + ' tham gia nhóm chi tiêu',
+    metadata: ['Hạn dùng: ' + info.expires, 'Lượt còn lại: ' + info.remaining + '/' + info.maxUses + ' lượt'],
+  });
 }
 
 export function QrShareActions({ prepared, children, downloadLabel = 'Tải ảnh QR' }: {
@@ -55,17 +116,17 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
   }
 
   return <div className="qr-share-actions">
-    <div className="qr-file-actions">
-      <Button variant="default" type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</Button>
-      <Button asChild variant="outline" ><a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a></Button>
-    </div>
     {children}
-    <div className="qr-short-link">
-      <a href={prepared.message.text} aria-label="Mở liên kết QR">{prepared.message.text}</a>
-      <Button variant="ghost" type="button" className="icon-button" aria-label="Sao chép liên kết" onClick={async () => {
+    <div className="qr-file-actions">
+      <Button variant="default" type="button" className="primary-button" disabled={busy} onClick={() => void share()}><Share2 size={15} aria-hidden />Chia sẻ ảnh</Button>
+      <Button asChild variant="outline" ><a className="secondary-button" href={prepared.src} download={prepared.file.name} aria-label={downloadLabel}><Download size={15} aria-hidden />{downloadLabel === 'Tải QR ngân hàng' ? 'Tải ảnh' : downloadLabel}</a></Button>
+      <Button variant="outline" type="button" className="secondary-button" aria-label="Sao chép liên kết" onClick={async () => {
         try { await navigator.clipboard.writeText(prepared.message.text); setManualCopy(false); setNotice('Đã sao chép liên kết.'); }
         catch { setManualCopy(true); setNotice('Chọn liên kết bên dưới để sao chép.'); }
-      }}><Copy size={18} aria-hidden /></Button>
+      }}><Copy size={15} aria-hidden />Chép link</Button>
+    </div>
+    <div className="qr-short-link">
+      <a href={prepared.message.text} aria-label="Mở liên kết QR">Mở liên kết</a>
     </div>
     {manualCopy && <Label>Liên kết QR<Input readOnly value={prepared.message.text} onFocus={event => event.currentTarget.select()} /></Label>}
     {notice && <p role="status">{notice}</p>}
