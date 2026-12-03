@@ -43,4 +43,3 @@ export function paymentReturnToken(id: string | undefined): string | undefined {
   if (!id || !idPattern.test(id)) return undefined;
   return readReturns().find(entry => entry.id === id)?.token;
 }
-
