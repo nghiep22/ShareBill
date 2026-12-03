@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import sharp from 'sharp';
+import { Timestamp } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/create-app.js';
 import { db } from '../src/firebase.js';
 import { checkDatabase } from '../src/database/check-integrity.js';
 import { ReceiptService } from '../src/services/receipts.js';
 import { MemoryReceiptStorage } from './helpers/receipt-storage.js';
+import { paymentLinkTokenHash } from '../src/services/payment-links.js';
 
 const enabled = Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
 if (enabled) { process.env.FIREBASE_PROJECT_ID ??= 'demo-sharebill'; process.env.FIREBASE_WEB_API_KEY ??= 'demo'; }
@@ -85,15 +87,26 @@ describe.skipIf(!enabled)('member QR and transfer evidence', () => {
     const create = await send(f.path + '/payment-links', f.owner, body);
     expect(create.statusCode, create.body).toBe(200);
     const token = create.json().data.token;
+    const shortToken = create.json().data.shortToken;
+    expect(shortToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
     const preview = (value = token) => app.inject({ method: 'POST', url: '/api/v1/payment-links/preview', payload: { token: value } });
     const shared = await preview();
     expect(shared.statusCode, shared.body).toBe(200);
+    expect((await preview(shortToken)).json()).toEqual(shared.json());
+    const alias = db().doc('paymentLinkTokens/' + paymentLinkTokenHash(shortToken));
+    const savedAlias = (await alias.get()).data()!;
+    expect(JSON.stringify(savedAlias)).not.toContain(shortToken);
+    await alias.update({ expiresAt: Timestamp.fromMillis(Date.now() - 1) });
+    expect((await preview(shortToken)).statusCode).toBe(404);
+    await alias.set(savedAlias);
+    expect((await preview('missing-short-link-123')).statusCode).toBe(404);
     expect(shared.json().data).toMatchObject({ amountMinor: 100_000, status: 'payable',
       from: { id: f.senderId }, to: { id: f.recipientId }, qr: { id: qr } });
     expect(shared.json().data).not.toHaveProperty('creatorUid');
     const image = await app.inject({ method: 'POST', url: '/api/v1/payment-links/qr', payload: { token } });
     expect(image.statusCode, image.body).toBe(200);
     expect(image.json().data.url).toContain('storage.example.test');
+    expect((await app.inject({ method: 'POST', url: '/api/v1/payment-links/qr', payload: { token: shortToken } })).statusCode).toBe(200);
     expect((await send(f.path + '/payment-links', outsider, body)).statusCode).toBe(404);
     expect((await send(f.path + '/payment-links', f.owner, { ...body, amountMinor: 999_999 })).statusCode).toBe(409);
     const [encoded, mac] = token.split('.');
@@ -104,14 +117,17 @@ describe.skipIf(!enabled)('member QR and transfer evidence', () => {
     const pending = await payment(f, []), id = pending.json().data.id;
     expect(pending.statusCode, pending.body).toBe(200);
     expect((await preview()).json().data).toMatchObject({ status: 'pending', qr: null });
+    expect((await preview(shortToken)).json().data).toMatchObject({ status: 'pending', qr: null });
     expect((await send(f.path + '/payment-links', f.owner, body)).json().error.code).toBe('PAYMENT_ALREADY_PENDING');
     const ledgerVersion = (await f.trip.get()).get('ledgerVersion');
     expect((await send(`${f.path}/settlements/${id}/confirm`, f.recipient, { basedOnLedgerVersion: ledgerVersion }, 1)).statusCode).toBe(200);
     expect((await preview()).json().data).toMatchObject({ status: 'settled', amountMinor: 0, qr: null });
+    expect((await preview(shortToken)).json().data).toMatchObject({ status: 'settled', amountMinor: 0, qr: null });
 
     const replacement = await ready(f, f.recipient);
     expect((await send(qrPath, f.recipient, { receiptId: replacement }, 2, randomUUID(), 'PATCH')).statusCode).toBe(200);
     expect((await preview()).statusCode).toBe(404);
+    expect((await preview(shortToken)).statusCode).toBe(404);
     await clean(f);
   }, 30_000);
 

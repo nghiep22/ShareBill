@@ -9,6 +9,7 @@ import { canWrite, isOwner, memberFor, nameOf, type Demo } from './model';
 import { InviteShare } from './invite-share';
 import { Avatar, Dialog, Empty, PageTitle } from './ui';
 import { tripHref } from './workspace-route';
+import { inviteRoute } from './share-links';
 
 export type RunMutation = <T>(operation: () => Promise<T>, onSaved?: (result: T) => void) => void;
 
@@ -22,7 +23,8 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
   const page = useApiPage<InviteDto>(api, owner ? path : undefined, { limit: '20' }, epoch);
   const [created, setCreated] = useState<InviteDto>();
   const [revoke, setRevoke] = useState<InviteDto>();
-  const url = created?.token ? new URL('/#tham-gia/' + created.token, window.location.origin).href : '';
+  const inviteToken = created?.shortToken ?? created?.token;
+  const url = inviteToken ? new URL('/#' + inviteRoute(inviteToken), window.location.origin).href : '';
   const createdStatus = page.items.find(invite => invite.id === created?.id)?.status ?? created?.status;
   if (!owner) return <PageTitle title="Chỉ chủ chuyến có thể quản lý lời mời" back={tripHref(data, 'thanh-vien')} />;
 

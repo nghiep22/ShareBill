@@ -23,15 +23,15 @@ export function PaymentLinkQr({ actions, from, to, amount, expenseId, info }: {
     void generate().catch(cause => { if (active) setResult({ error: cause instanceof Error ? cause.message : 'Chưa tạo được QR thanh toán.' }); });
     return () => { active = false; };
   }, [actions, from, to, amount, expenseId, group, payer, recipient, expenseTitle, attempt]);
-  if (!result) return <p role="status">Đang tạo QR mở trang thanh toán…</p>;
+  if (!result) return <p role="status">Đang tạo QR…</p>;
   if ('error' in result) return <div className="field-card">
     <p role="alert">{result.error}</p>
     <button type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</button>
   </div>;
   return <div className="payment-image transfer-qr transfer-qr-share">
     {result.payable !== amount && <p className="payment-caption">Còn cần chuyển: <strong><Amount value={result.payable} /></strong></p>}
-    <QrShareActions prepared={result.prepared} downloadLabel="Tải ảnh QR" imageOnly>
-      <img src={result.prepared.src} alt={'QR ' + payer + ' chuyển cho ' + recipient} width={900} height={1400} />
+    <QrShareActions prepared={result.prepared}>
+      <img src={result.prepared.src} alt={'QR ' + payer + ' chuyển cho ' + recipient} width={768} height={768} />
     </QrShareActions>
   </div>;
 }

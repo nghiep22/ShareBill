@@ -23,9 +23,10 @@ import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
 import { PaymentPage } from './payment-page';
 import { paymentReturnToken } from './payment-return';
+import { inviteTokenPattern, paymentRoute, paymentTokenPattern } from './share-links';
 import { clearDeviceData, clearExpenseDraft, getTripSnapshot, preferenceKey, saveTripSnapshot, setTrustedDevice, trustedDevice } from './private-device';
 
-const invitePattern = /^[A-Za-z0-9_-]{43}$/;
+const invitePattern = inviteTokenPattern;
 const isExpenseDetail = (route: string) => route === 'khoan-chi' || route === 'sua-khoan-chi';
 
 function itineraryDay(query: URLSearchParams) {
@@ -44,7 +45,7 @@ function PaymentReturnPage({ id }: { id: string | undefined }) {
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     const token = paymentReturnToken(id);
-    if (token) replaceRoute('thanh-toan/' + token);
+    if (token) replaceRoute(paymentRoute(token));
     else setMissing(true);
   }, [id]);
   return <div className="form-page payment-page">
@@ -100,7 +101,7 @@ export function ConnectedWorkspace() {
   const authInvite = ['dang-nhap', 'dang-ky', 'quen-mat-khau'].includes(route) ? location.query.get('invite') : null;
   const pendingInvite = authInvite && invitePattern.test(authInvite) ? authInvite : undefined;
   const authPayment = ['dang-nhap', 'dang-ky', 'quen-mat-khau'].includes(route) ? location.query.get('payment') : null;
-  const pendingPayment = authPayment && authPayment.length <= 2048 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(authPayment) ? authPayment : undefined;
+  const pendingPayment = authPayment && authPayment.length <= 2048 && paymentTokenPattern.test(authPayment) ? authPayment : undefined;
   const [session, setSession] = useState<Session | null>(null);
   const [sessionProblem, setSessionProblem] = useState('');
   const [ready, setReady] = useState(false);
@@ -164,7 +165,7 @@ export function ConnectedWorkspace() {
     content = <SignIn key={route} registering={registering} busy={auth.busy} invite={pendingInvite} payment={pendingPayment} onSubmit={(profile, password) => {
       auth.run(() => api.signIn(profile.email, password, registering ? profile.name : undefined), () => {
         setSessionProblem('');
-        replaceRoute(pendingPayment ? 'thanh-toan/' + pendingPayment : pendingInvite ? 'tham-gia/' + pendingInvite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
+        replaceRoute(pendingPayment ? paymentRoute(pendingPayment) : pendingInvite ? 'tham-gia/' + pendingInvite : route === 'tro-giup' || location.tripId ? hash : 'chuyen-di');
       });
     }} />;
   }

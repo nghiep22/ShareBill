@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { db } from '../firebase.js';
 import { ApiError } from '../http.js';
@@ -15,6 +16,21 @@ const payloadSchema = paymentLinkInput.extend({
   receiptId: z.uuid(), expiresAt: z.int().positive(),
 });
 type Payload = z.infer<typeof payloadSchema>;
+const shortTokenPattern = /^[A-Za-z0-9_-]{22}$/;
+const shortLinkSchema = z.strictObject({
+  schemaVersion: z.literal(1), signedToken: z.string().min(1).max(2048), expiresAt: z.instanceof(Timestamp),
+});
+
+export function paymentLinkTokenHash(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+async function resolveToken(token: string): Promise<Payload> {
+  if (!shortTokenPattern.test(token)) return decode(token);
+  const stored = shortLinkSchema.safeParse((await db().doc('paymentLinkTokens/' + paymentLinkTokenHash(token)).get()).data());
+  if (!stored.success || stored.data.expiresAt.toMillis() <= Date.now()) return unavailable();
+  return decode(stored.data.signedToken);
+}
 
 function unavailable(): never {
   throw new ApiError(404, 'PAYMENT_LINK_UNAVAILABLE', 'Liên kết thanh toán đã hết hạn hoặc không còn sử dụng được.');
@@ -79,11 +95,16 @@ export async function createPaymentLink(tripId: string, uid: string, input: z.in
     return payloadSchema.parse({ ...input, v: 1, tripId, creatorUid: uid, receiptId, expiresAt: Date.now() + 7 * 86400_000 });
   }, { readOnly: true });
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  return { token: body + '.' + signature(body).toString('base64url'), expiresAt: new Date(payload.expiresAt).toISOString() };
+  const token = body + '.' + signature(body).toString('base64url');
+  const shortToken = randomBytes(16).toString('base64url');
+  await db().doc('paymentLinkTokens/' + paymentLinkTokenHash(shortToken)).create(shortLinkSchema.parse({
+    schemaVersion: 1, signedToken: token, expiresAt: Timestamp.fromMillis(payload.expiresAt),
+  }));
+  return { token, shortToken, expiresAt: new Date(payload.expiresAt).toISOString() };
 }
 
 export async function previewPaymentLink(token: string) {
-  const payload = decode(token);
+  const payload = await resolveToken(token);
   return db().runTransaction(async tx => {
     const current = await readPayment(tx, payload);
     if (current.to.get('paymentQrReceiptId') !== payload.receiptId) return unavailable();

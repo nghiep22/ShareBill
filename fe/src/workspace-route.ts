@@ -13,7 +13,7 @@ export function readWorkspaceRoute(hash: string) {
   if (route === 'chuyen' && id && uuid.test(id) && section && (tripScreens.has(section) || section === 'tro-giup')) {
     return { route: section, id: section === 'tro-giup' ? 'chuyen' : resource, tripId: id, query };
   }
-  return { route, id, tripId: undefined, query };
+  return { route: route === 'p' ? 'thanh-toan' : route === 'i' ? 'tham-gia' : route, id, tripId: undefined, query };
 }
 
 export function tripRoute(tripId: string, route: string, id?: string, query?: string) {

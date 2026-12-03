@@ -42,7 +42,7 @@ export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
   return <Dialog title="Chọn ngân hàng chuyển tiền" onClose={onClose}>
     {result && <>
       <p>Chuyển tới {transfer.accountNumber} · {result.bank.shortName}.</p>
-      <p>Sau khi chuyển tiền, bấm “Quay lại App trước” để về trang này và xác nhận đã chuyển.</p>
+      <p>Chuyển xong, bấm “Quay lại App trước” để xác nhận.</p>
       <div className="bank-app-list">{result.apps.map(app => {
         const query = new URLSearchParams({ app: app.appId, ba: transfer.accountNumber + '@' + result.bank.code.toLowerCase(),
           am: String(amount), tn: transfer.content || 'ShareBill', url: result.returnUrl });

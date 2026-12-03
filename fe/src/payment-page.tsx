@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, readPublic, type Session, type ShareBillApi } from './api-client';
 import { receiptActions, type TripOverview } from './api-data';
 import { BankPicker } from './bank-picker';
+import { paymentRoute } from './share-links';
 import { PaymentImagePicker } from './payments';
 import { readQr } from './transfer-qr';
 import { withVietQrAmount } from './vietqr';
@@ -54,7 +55,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
 
   async function copyLink() {
     const url = new URL(window.location.href);
-    url.hash = 'thanh-toan/' + token;
+    url.hash = paymentRoute(token);
     try {
       await navigator.clipboard.writeText(url.href);
       setManualLink(''); setLinkNotice('Đã sao chép liên kết thanh toán. Bạn có thể mở lại liên kết này sau khi chuyển tiền.');
@@ -135,7 +136,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
           <button className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</button>
           <button className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</button>
         </div>
-        <p>Sau khi chuyển tiền, quay lại trang này để xác nhận. Bạn có thể sao chép liên kết để mở lại nếu điện thoại đổi trình duyệt.</p>
+        <p>Chuyển tiền xong, quay lại đây để xác nhận.</p>
         <button className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</button>
         {linkNotice && <p role="status">{linkNotice}</p>}
         {manualLink && <label>Liên kết thanh toán<input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></label>}

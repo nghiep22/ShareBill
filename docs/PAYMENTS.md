@@ -20,7 +20,9 @@ Trong **Thành viên & phân quyền**, thẻ **QR nhận tiền của bạn** n
 
 Trong **Số dư** hoặc **Chi tiết khoản chi**, bấm **Chia sẻ ảnh QR**, rồi chọn **Tạo QR cho [tên người trả]**. Ảnh từ **Số dư** dùng công nợ toàn chuyến. Ảnh từ **Chi tiết khoản chi** dùng phần chia của khoản đó. Cặp đang chờ xác nhận cần xử lý khoản cũ trước khi tạo QR yêu cầu chuyển thêm.
 
-Ảnh PNG ghi tên nhóm, người chuyển, người nhận, số tiền thanh toán tại lúc tạo và tên khoản chi nếu có. Cửa sổ chỉ có hai thao tác chia sẻ: **Chia sẻ ảnh** gửi tệp PNG kèm số tiền và link mở trang thanh toán khi thiết bị hỗ trợ; **Tải ảnh QR** lưu ảnh để gửi thủ công.
+Ảnh PNG vuông 768×768 chỉ chứa QR và khoảng trắng quanh mã. **Chia sẻ ảnh** gửi PNG kèm đúng một dòng link ngắn; **Tải ảnh QR** lưu PNG để gửi thủ công; biểu tượng **Sao chép liên kết** sao chép link đang hiện bên dưới QR. Tên người chuyển/người nhận và số tiền hiện trong cửa sổ chọn khoản và trang thanh toán.
+
+Link mới dùng `/#p/<mã-22-ký-tự>`. Mã ngắn ngẫu nhiên được lưu theo SHA-256 trong `paymentLinkTokens` và trỏ tới token có chữ ký gốc. Cùng thời hạn và các kiểm tra quyền/QR/công nợ được áp dụng cho cả hai mã. Link cũ `/#thanh-toan/<token>` vẫn mở được.
 
 Người nhận quét ảnh bằng camera hoặc Zalo để xem ngay người chuyển, người nhận, số tiền và QR ngân hàng. **Chuyển tiền** mở danh sách ứng dụng ngân hàng qua VietQR Deeplink. Khả năng điền sẵn phụ thuộc ứng dụng ngân hàng hỗ trợ. **Xác nhận đã chuyển** yêu cầu đăng nhập bằng tài khoản liên kết người chuyển, đính kèm ảnh giao dịch và gửi khoản chờ người nhận xác nhận. Luồng đăng nhập giữ trang thanh toán qua tải lại và quên mật khẩu. [Công nghệ và các hàm QR](QR_SHARING.md).
 

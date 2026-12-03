@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { db } from './firebase.js';
@@ -34,7 +34,7 @@ export async function registerInviteRoutes(app: FastifyInstance) {
     const { tripId } = parse(tripParams, request.params, true), input = parse(inviteInput, request.body);
     const command = { method: request.method, canonicalPath: `/api/v1/trips/${tripId}/invites`, body: input };
     const store = db(), tripRef = store.doc(`trips/${tripId}`), opRef = store.doc(`users/${uid}/operations/${key}`);
-    const id = randomUUID(), auditId = randomUUID(), token = newInviteToken();
+    const id = randomUUID(), auditId = randomUUID(), token = newInviteToken(), shortToken = randomBytes(16).toString('base64url');
     const result = await store.runTransaction(async tx => {
       const [{ trip, member, user }, op] = await Promise.all([readTripActor(tx, tripRef, uid), readOperationSnapshot(tx, opRef)]);
       const replay = readOperationResult(op.data(), command, uid, tripId);
@@ -45,7 +45,7 @@ export async function registerInviteRoutes(app: FastifyInstance) {
         expiresAt: Timestamp.fromMillis(now.toMillis() + input.expiresInDays * 86_400_000),
         maxUses: input.maxUses, usedCount: 0, revokedAt: null, version: 1, epoch: trip.get('inviteEpoch') });
       tx.create(tripRef.collection('invites').doc(id), data);
-      tx.create(store.doc(`inviteTokens/${inviteTokenHash(token)}`), inviteLookupSchema.parse({
+      for (const capability of [token, shortToken]) tx.create(store.doc(`inviteTokens/${inviteTokenHash(capability)}`), inviteLookupSchema.parse({
         schemaVersion: 1, tripId, inviteId: id, expiresAt: data.expiresAt, createdAt: now,
       }));
       tx.update(tripRef, { revision, updatedAt: now });
@@ -66,7 +66,7 @@ export async function registerInviteRoutes(app: FastifyInstance) {
     if (!result.replayed) {
       const { message: _message, ...safeData } = result.outcome.responseSnapshot.data;
       result.outcome = { ...result.outcome, responseSnapshot: { ...result.outcome.responseSnapshot,
-        data: { ...safeData, tokenAvailable: true, token } } };
+        data: { ...safeData, tokenAvailable: true, token, shortToken } } };
     }
     return sendOperationResult(reply, result);
   });

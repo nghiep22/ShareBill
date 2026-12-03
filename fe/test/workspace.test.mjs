@@ -1830,62 +1830,43 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await page.getByRole('button', { name: 'Tạo liên kết', exact: true }).click();
   const image = page.getByAltText('QR mời tham gia chuyến đi ' + trip.name, { exact: true });
   await image.waitFor();
-  const inviteUrl = await page.getByLabel('Đường dẫn tham gia', { exact: true }).inputValue();
+  const inviteUrl = await page.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href');
   assert.equal(new URL(inviteUrl).origin, new URL(web).origin);
-  assert.match(new URL(inviteUrl).hash, /^#tham-gia\/[A-Za-z0-9_-]{43}$/);
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Tải ảnh gửi Zalo', exact: true }).click()]);
+  assert.match(new URL(inviteUrl).hash, /^#i\/[A-Za-z0-9_-]{22}$/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Tải ảnh QR', exact: true }).click()]);
   const bytes = await readFile(await download.path());
   const sharp = createRequire(new URL('../../be/package.json', import.meta.url))('sharp');
   const pixels = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const jsQR = createRequire(new URL('../package.json', import.meta.url))('jsqr');
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), pixels.info.width, pixels.info.height);
   assert.equal(decoded?.data, inviteUrl, 'Downloaded invitation QR encodes the entire URL, including its fragment token');
-  assert.equal(pixels.info.width, 900); assert.equal(pixels.info.height, 1120);
+  assert.equal(pixels.info.width, 768); assert.equal(pixels.info.height, 768);
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Invitation overflow at ' + width);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true }).click();
-  await page.getByText('Đã mở chia sẻ liên kết.', { exact: false }).waitFor();
-  assert.equal(await page.evaluate(() => window.__inviteShares[0].url), inviteUrl);
   await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();
   await page.getByText('Đã mở chia sẻ ảnh.', { exact: false }).waitFor();
-  const shared = await page.evaluate(() => window.__inviteShares[1]);
-  assert.equal(shared.title, 'ShareBill · Mời vào chuyến đi');
+  const shared = await page.evaluate(() => window.__inviteShares[0]);
+  assert.equal(shared.title, undefined);
   assert.equal(shared.file.type, 'image/png'); assert.equal(shared.file.size, bytes.length);
-  assert.ok(shared.text.includes(inviteUrl));
+  assert.equal(shared.text, inviteUrl, 'Share only the QR file and one short URL');
   await page.getByRole('button', { name: 'Sao chép liên kết', exact: true }).click();
   assert.equal(await page.evaluate(() => window.__inviteCopiedText), inviteUrl);
-  await page.getByRole('button', { name: 'Sao chép ảnh', exact: true }).click();
-  await page.getByText('Đã sao chép ảnh.', { exact: false }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.__inviteCopiedImage), { type: 'image/png', size: bytes.length });
-  await page.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true }).click();
-  assert.ok((await page.evaluate(() => window.__inviteCopiedText)).includes(inviteUrl));
-  assert.equal(await page.getByRole('link', { name: 'Mở Zalo Web', exact: true }).getAttribute('href'), 'https://chat.zalo.me/');
   await page.evaluate(() => { window.__shareMode = 'unsupported'; });
   await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();
   await page.getByText('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp.', { exact: false }).waitFor();
-  await page.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true }).click();
-  await page.getByText('Thiết bị chưa hỗ trợ chia sẻ liên kết trực tiếp.', { exact: false }).waitFor();
-  assert.equal(await page.evaluate(() => window.__inviteShares.length), 2);
+  assert.equal(await page.evaluate(() => window.__inviteShares.length), 1);
   await page.evaluate(() => { window.__shareMode = 'error'; });
   await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();
   await page.getByText('Chưa chia sẻ được ảnh.', { exact: false }).waitFor();
-  await page.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true }).click();
-  await page.getByText('Chưa chia sẻ được liên kết.', { exact: false }).waitFor();
   await page.evaluate(() => { window.__shareMode = 'cancel'; });
   await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();
   assert.equal(await page.getByText('Chưa chia sẻ được ảnh.', { exact: false }).count(), 0);
-  await page.getByRole('button', { name: 'Chia sẻ liên kết qua Zalo', exact: true }).click();
-  assert.equal(await page.getByText('Chưa chia sẻ được liên kết.', { exact: false }).count(), 0);
   await page.evaluate(() => { window.__clipboardFails = true; });
-  await page.getByRole('button', { name: 'Sao chép ảnh', exact: true }).click();
-  await page.getByText('Chưa sao chép được ảnh.', { exact: false }).waitFor();
-  await page.getByRole('button', { name: 'Sao chép nội dung gửi nhóm', exact: true }).click();
-  assert.equal(await page.getByRole('textbox', { name: /Nội dung gửi nhóm Zalo/ }).inputValue(), shared.text);
   await page.getByRole('button', { name: 'Sao chép liên kết', exact: true }).click();
-  await page.getByText('Chọn đường dẫn bên trên để sao chép', { exact: false }).waitFor();
+  assert.equal(await page.getByLabel('Liên kết QR', { exact: true }).inputValue(), inviteUrl);
 
   // Opening the decoded QR in a different account goes through preview and acceptance.
   const memberPassword = 'BrowserFixture-123!';
@@ -1909,8 +1890,11 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
 
   // Creating another link must replace both the displayed QR and its downloaded payload.
   await page.getByRole('button', { name: 'Tạo liên kết', exact: true }).click();
-  await page.waitForFunction(previous => document.querySelector('input[readonly]')?.value !== previous, inviteUrl);
-  const secondUrl = await page.getByLabel('Đường dẫn tham gia', { exact: true }).inputValue();
+  await page.waitForFunction(previous => {
+    const link = document.querySelector('.qr-short-link a');
+    return link && link.href !== previous;
+  }, inviteUrl);
+  const secondUrl = await page.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href');
   await image.waitFor();
   const src = await image.getAttribute('src');
   const secondPixels = await sharp(Buffer.from(src.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -1919,7 +1903,7 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   await page.getByRole('button', { name: 'Thu hồi', exact: true }).first().click();
   await page.getByRole('dialog', { name: 'Thu hồi lời mời?', exact: true }).getByRole('button', { name: 'Thu hồi liên kết', exact: true }).click();
   await image.waitFor({ state: 'detached' });
-  assert.equal(await page.getByLabel('Đường dẫn tham gia', { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: 'Mở liên kết QR', exact: true }).count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).count(), 0);
 
   // The same member opens a shared QR for a revoked invite in a separate browser session.
@@ -1999,9 +1983,10 @@ test('shares the same downloadable payment QR with the payable amount and its li
   const pixels = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const jsQR = createRequire(new URL('../package.json', import.meta.url))('jsqr');
   const decoded = jsQR(new Uint8ClampedArray(pixels.data), pixels.info.width, pixels.info.height);
-  assert.equal(pixels.info.width, 900); assert.equal(pixels.info.height, 1400);
-  assert.ok(decoded?.data.startsWith(web + '/#thanh-toan/'));
-  const linkToken = decoded.data.split('/#thanh-toan/')[1];
+  assert.equal(pixels.info.width, 768); assert.equal(pixels.info.height, 768);
+  assert.ok(decoded?.data.startsWith(web + '/#p/'));
+  const linkToken = decoded.data.split('/#p/')[1];
+  assert.match(linkToken, /^[A-Za-z0-9_-]{22}$/);
   const paymentPreview = await call('payment-links/preview', null, { method: 'POST', body: { token: linkToken } });
   assert.equal(paymentPreview.originalAmountMinor, 150000);
   assert.equal(paymentPreview.amountMinor, 100000, 'The payment page caps an old bill share at the current debt');
@@ -2012,14 +1997,14 @@ test('shares the same downloadable payment QR with the payable amount and its li
   const shared = await page.evaluate(() => window.__sharedQr);
   assert.equal(shared.type, 'image/png');
   assert.equal(shared.hash, createHash('sha256').update(bytes).digest('hex'));
-  assert.equal(shared.title, 'ShareBill · Chuyển 100.000đ cho An');
-  assert.equal(shared.text.split('\n')[0], 'Bình cần chuyển 100.000đ cho An.');
-  assert.ok(shared.text.includes('Ăn tối chia nhóm'));
-  assert.equal(shared.text.split('\n').at(-1), decoded.data);
+  assert.equal(shared.title, undefined);
+  assert.equal(shared.text, decoded.data, 'The shared message is exactly the short URL');
   assert.equal(shared.fileCount, 1);
   const actions = dialog.locator('.qr-share-actions');
-  assert.deepEqual(await actions.getByRole('button').allTextContents(), ['Chia sẻ ảnh']);
-  assert.deepEqual(await actions.getByRole('link').allTextContents(), ['Tải ảnh QR']);
+  assert.equal(await actions.getByRole('button').count(), 2);
+  assert.equal(await actions.getByRole('button', { name: 'Sao chép liên kết', exact: true }).count(), 1);
+  assert.equal(await actions.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href'), decoded.data);
+  assert.equal(await actions.getByRole('link', { name: 'Tải ảnh QR', exact: true }).count(), 1);
   if (process.env.SHAREBILL_QR_SHARE_SCREENSHOT) await page.screenshot({ path: process.env.SHAREBILL_QR_SHARE_SCREENSHOT });
   await page.evaluate(() => { window.__shareMode = 'image'; });
   await share.click();
@@ -2112,7 +2097,7 @@ test('a shared payment page returns from the bank to the right payment and asks 
   const link = await call(root + '/payment-links', session, { method: 'POST', body: {
     fromParticipantId: person.id, toParticipantId: trip.ownerParticipantId, amountMinor: 120000,
   } });
-  const url = web + '/#thanh-toan/' + link.token;
+  const url = web + '/#p/' + link.shortToken;
 
   const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 } });
   t.after(() => anonymous.close());
@@ -2173,12 +2158,19 @@ test('a shared payment page returns from the bank to the right payment and asks 
   await heading(returnedTab, 'Thanh toán ShareBill');
   assert.equal(returnedTab.url(), url);
   await returnedTab.close();
+  const legacyTab = await anonymous.newPage();
+  const legacyUrl = web + '/#thanh-toan/' + link.token;
+  await legacyTab.goto(legacyUrl);
+  await heading(legacyTab, 'Thanh toán ShareBill');
+  await legacyTab.getByAltText('QR nhận tiền của An', { exact: true }).waitFor();
+  assert.equal(legacyTab.url(), legacyUrl, 'Existing signed payment links still work');
+  await legacyTab.close();
 
   // Keep independent return IDs when two payment links have been opened in the same browser.
   const secondLink = await call(root + '/payment-links', session, { method: 'POST', body: {
     fromParticipantId: person.id, toParticipantId: trip.ownerParticipantId, amountMinor: 120000,
   } });
-  const secondUrl = web + '/live#thanh-toan/' + secondLink.token;
+  const secondUrl = web + '/live#p/' + secondLink.shortToken;
   await publicPage.goto(secondUrl);
   await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
   await bank.waitFor();

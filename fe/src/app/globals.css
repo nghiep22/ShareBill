@@ -373,7 +373,7 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .payment-image .text-button { white-space: normal; text-align: left; }
 .transfer-qr img { width: 280px; height: auto; border-radius: 0; }
 .dialog-content .transfer-qr img { width: min(240px, 100%); max-height: 30dvh; }
-.dialog-content .transfer-qr-share img { width: auto; max-height: min(280px, 34dvh); justify-self: center; }
+.dialog-content .transfer-qr-share img { width: min(280px, 100%); height: auto; max-height: none; justify-self: center; }
 .qr-share-actions, .share-recipient-list { display: grid; gap: 12px; width: 100%; min-width: 0; }
 .qr-share-actions { gap: 8px; }
 .qr-file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -381,6 +381,10 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .transfer-qr-share .qr-file-actions > * { min-height: 48px; font-size: 13px; }
 .qr-share-actions p, .share-recipient p, .share-chosen { overflow-wrap: anywhere; }
 .qr-share-actions textarea { width: 100%; }
+.qr-share-actions > img { width: min(320px, 100%); height: auto; max-height: none; border-radius: 0; justify-self: center; }
+.qr-short-link { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.qr-short-link > a { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--teal); }
+.qr-short-link > button { flex: 0 0 auto; }
 .payment-page-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: 10px; background: white; padding-block: 10px; }
 .payment-page-actions > button { min-width: 0; }
 .bank-app-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

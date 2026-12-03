@@ -1,7 +1,9 @@
+import { paymentTokenPattern } from './share-links';
+
 const storageKey = 'sharebill-payment-returns-v1';
 const maxAge = 24 * 60 * 60 * 1000;
 const idPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const tokenPattern = paymentTokenPattern;
 
 type PaymentReturn = { id: string; token: string; expiresAt: number };
 
@@ -41,3 +43,4 @@ export function paymentReturnToken(id: string | undefined): string | undefined {
   if (!id || !idPattern.test(id)) return undefined;
   return readReturns().find(entry => entry.id === id)?.token;
 }
+

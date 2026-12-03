@@ -70,11 +70,13 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     const original = results.find(result => result.json().data.tokenAvailable)!, replay = results.find(result => !result.json().data.tokenAvailable)!;
     const data = original.json().data;
     expect(data.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(data.shortToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(data).toMatchObject({ maxUses: 20, usedCount: 0, version: 1 });
     expect(Date.parse(data.expiresAt) - Date.parse(data.createdAt)).toBe(7 * 86_400_000);
     expect(replay.headers['idempotency-replayed']).toBe('true');
     expect(replay.json().data).toMatchObject({ id: data.id, tokenAvailable: false, message: expect.any(String) });
     expect(replay.body).not.toContain(data.token);
+    expect(replay.body).not.toContain(data.shortToken);
     const stored = await f.trip.collection('invites').get();
     expect(stored.size).toBe(1);
     const op = await db().doc(`users/${f.owner.user.uid}/operations/${key}`).get();
@@ -87,6 +89,10 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     expect((await get(`/api/v1/operations/${key}`, f.owner)).json().data.resourceType).toBe('invite');
     const preview = await post('/api/v1/invites/preview', { token: data.token }, outsider);
     expect(preview.statusCode).toBe(200);
+    expect((await post('/api/v1/invites/preview', { token: data.shortToken }, outsider)).json()).toEqual(preview.json());
+    const shortLookup = await db().doc(`inviteTokens/${inviteTokenHash(data.shortToken)}`).get();
+    expect(shortLookup.data()).toEqual(lookup.data());
+    expect(JSON.stringify([op.data(), shortLookup.data()])).not.toContain(data.shortToken);
     expect(preview.json().data).toEqual({ trip: { id: f.id, name: 'Đà Lạt', sharingMode: 'per-expense' }, inviter: { displayName: 'An' }, expiresAt: data.expiresAt });
     expect((await f.trip.collection('invites').doc(data.id).get()).get('usedCount')).toBe(0);
     const unauthenticated = await app.inject({ method: 'POST', url: '/api/v1/invites/preview', payload: { token: data.token } });
@@ -107,11 +113,13 @@ describe.skipIf(!enabled)('S08 invites and membership lifecycle', () => {
     expect(new Set([...first.json().data.items, ...second.json().data.items].map(row => row.id)).size).toBe(4);
     expect(second.json().data.nextCursor).toBeNull();
     expect(first.body + second.body).not.toContain(data.token);
+    expect(first.body + second.body).not.toContain(data.shortToken);
     expect((await get(`${f.path}/invites?limit=51`, f.owner)).statusCode).toBe(422);
     await invite(f);
     expect((await get(`${f.path}/invites?limit=2&cursor=${cursor}`, f.owner)).json().error.code).toBe('CURSOR_STALE');
     expect((await post(`${f.path}/invites`, { maxUses: 1 }, f.owner, undefined, key)).json().error.code).toBe('IDEMPOTENCY_KEY_REUSED');
     expect(logs.join('')).not.toContain(data.token);
+    expect(logs.join('')).not.toContain(data.shortToken);
     expect((await checkDatabase(db(), { tripId: f.id, pageSize: 20 })).issues).toEqual([]);
   }, 30_000);
 

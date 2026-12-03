@@ -2,6 +2,7 @@ import { ApiError, operationId, readPublic, type ShareBillApi } from './api-clie
 import { categories, money, today, type Activity, type BalanceLine, type Category, type Demo, type Expense, type Plan, type Receipt, type Settlement, type Trip } from './model';
 import type { ReceiptActions, TripCommand } from './trip-command';
 import { tripRoute } from './workspace-route';
+import { paymentRoute } from './share-links';
 
 export type TripDto = {
   id: string; name: string; destination: string | null; note: string | null;
@@ -35,7 +36,7 @@ export type SettlementDto = TransferDto & {
 export type InviteDto = {
   id: string; version: number; maxUses: number; usedCount: number; expiresAt: string;
   status: 'active' | 'revoked' | 'invalidated' | 'exhausted' | 'expired';
-  token?: string; message?: string;
+  token?: string; shortToken?: string; message?: string;
 };
 export type InvitePreview = { trip: { id: string; name: string; sharingMode?: 'group-equal' | 'per-expense' | null }; inviter: { displayName: string | null }; expiresAt: string; alreadyMember?: boolean };
 export type ItineraryDto = {
@@ -203,11 +204,12 @@ export function receiptActions(api: ShareBillApi, tripId: string): ReceiptAction
   const path = '/trips/' + tripId + '/receipts';
   return {
     async paymentLink(input) {
-      const result = await api.read<{ token: string }>('/trips/' + tripId + '/payment-links', input);
-      const preview = await readPublic<{ status: 'payable' | 'pending' | 'settled'; amountMinor: number }>('/payment-links/preview', { token: result.token });
+      const result = await api.read<{ token: string; shortToken?: string }>('/trips/' + tripId + '/payment-links', input);
+      const token = result.shortToken ?? result.token;
+      const preview = await readPublic<{ status: 'payable' | 'pending' | 'settled'; amountMinor: number }>('/payment-links/preview', { token });
       if (preview.status === 'pending') throw new Error('Khoản chuyển đang chờ xác nhận.');
       if (preview.status !== 'payable') throw new Error('Khoản này hiện không còn số tiền cần chuyển.');
-      return { url: new URL('/#thanh-toan/' + result.token, window.location.origin).href, amount: preview.amountMinor };
+      return { url: new URL('/#' + paymentRoute(token), window.location.origin).href, amount: preview.amountMinor };
     },
     async upload(file, progress) {
       let attempt = attempts.get(file);

@@ -44,7 +44,7 @@ export const inviteInput = z.strictObject({
   expiresInDays: z.int().min(1).max(7).default(7),
   maxUses: z.int().min(1).max(20).default(20),
 });
-export const inviteTokenInput = z.strictObject({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+export const inviteTokenInput = z.strictObject({ token: z.string().regex(/^(?:[A-Za-z0-9_-]{22}|[A-Za-z0-9_-]{43})$/) });
 export const membershipActionInput = z.strictObject({ reason: z.string().trim().min(1).max(300) });
 export const transferOwnerInput = z.strictObject({
   uid: z.string().min(1).max(128).regex(/^[^/]+$/),
