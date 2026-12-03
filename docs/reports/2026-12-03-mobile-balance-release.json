@@ -1,0 +1,107 @@
+{
+  "releasedOn": "2026-12-03",
+  "timezone": "Asia/Saigon",
+  "commit": "e22de6d616a8dc2d56c5c95612f68d46850ba66d",
+  "branch": "codex/mobile-balance-layout-20261203",
+  "web": "https://sharebill-nghiep22.vercel.app",
+  "api": "https://sharebill-api-staging.vercel.app",
+  "deployment": {
+    "web": "dpl_2GqrqTMaounEqrDyEn5bpRmKBwgR",
+    "api": "dpl_22eSUPcJ3nTY1vop9eXEN5gJrTEh"
+  },
+  "rollback": {
+    "web": "dpl_EWcpzUxVNkfiAzcvtpAXWwM75R3M",
+    "commit": "bb34ad3210d1ead2b52a1528245789dcf3e9a606"
+  },
+  "apiCommit": "a296e4568878a09c45dfd7fb5b6fc6d09cf57c49",
+  "scope": "Mobile balance layout only: natural page scroll, compact personal summary, on-demand member breakdowns, clearer history/QR/transfer actions. Financial calculations, transfer evidence and permissions retained; desktop preserved.",
+  "localValidation": {
+    "checkedAt": "2026-12-03T08:37:07.174Z",
+    "typecheck": true,
+    "productionBuild": true,
+    "browser": {
+      "passed": 9,
+      "failed": 0,
+      "cases": [
+        "✔ responsive screens keep primary actions and navigation reachable while scrolling",
+        "✔ mobile balances use page scrolling and reveal financial details only when requested",
+        "✔ money screens keep equal shares, remaining debt, partial payments and reversals consistent",
+        "✔ single-person and unlinked balances guide users to add people, resplit old expenses and link accounts",
+        "✔ linked users with zero assigned costs are distinguished from settled users and duplicate names stay separate",
+        "✔ joining keeps legacy sharing and links people for selection in new expenses",
+        "✔ incomplete financial snapshots never show a zero debt or enable archive",
+        "✔ two accounts upload QR and transfer evidence, confirm repayment and archive a balanced trip",
+        "✔ manual transfer recording stays locked after refresh and in another tab until the pending record is cancelled"
+      ]
+    },
+    "pwa": {
+      "passed": 5,
+      "failed": 0
+    },
+    "widths": [
+      320,
+      390,
+      430,
+      1280
+    ],
+    "layout": [
+      "Natural document scrolling on mobile",
+      "Compact personal balance with optional details",
+      "Collapsible member breakdown, keyboard accessible",
+      "History and payment QR shortcuts",
+      "Existing transfer recording and QR evidence preserved"
+    ],
+    "limitations": [
+      "Chromium phone emulation; not a physical phone test."
+    ]
+  },
+  "candidate": {
+    "commit": "e22de6d616a8dc2d56c5c95612f68d46850ba66d",
+    "checkedAt": "2026-12-03T08:38:39.218Z",
+    "origin": "https://rapid-beryl-0zof6jg-jg87lp65a-xuannghiepp205-2139s-projects.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "balanceNaturalScrollAndDetails": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 39,
+    "temporaryBypassRevoked": true
+  },
+  "canonical": {
+    "commit": "e22de6d616a8dc2d56c5c95612f68d46850ba66d",
+    "checkedAt": "2026-12-03T08:39:27.661Z",
+    "origin": "https://sharebill-nghiep22.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "balanceNaturalScrollAndDetails": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 39,
+    "temporaryBypassRevoked": true
+  },
+  "protectionUnchanged": true,
+  "maintenanceCronUnchanged": true,
+  "finishedAt": "2026-12-03T08:40:21.947Z"
+}

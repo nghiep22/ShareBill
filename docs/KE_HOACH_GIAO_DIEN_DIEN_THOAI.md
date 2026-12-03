@@ -8,7 +8,9 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
-**Bản mới nhất:** đã phát hành toàn bộ giao diện mobile người dùng và quản trị theo Stitch lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `bb34ad3210d1ead2b52a1528245789dcf3e9a606`, nhánh `codex/stitch-all-mobile-release-20261203`. Đã kiểm tra bản chờ phát hành và đường dẫn chính, gồm các màn phụ và vị trí/nền hộp ngân hàng ở 320–390 px. API và dữ liệu cloud giữ nguyên. [Biên bản kiểm tra và phát hành](reports/2026-12-03-stitch-all-mobile-release.json).
+**Bản mới nhất:** đã thiết kế lại màn Số dư trên điện thoại và phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `e22de6d616a8dc2d56c5c95612f68d46850ba66d`, nhánh `codex/mobile-balance-layout-20261203`. Đã kiểm tra cuộn toàn trang và chi tiết thu gọn trên bản Vercel trước/sau khi chuyển địa chỉ chính. [Biên bản phát hành màn Số dư](reports/2026-12-03-mobile-balance-release.json).
+
+Trước đó đã phát hành toàn bộ giao diện mobile người dùng và quản trị theo Stitch với mã `bb34ad3210d1ead2b52a1528245789dcf3e9a606`, nhánh `codex/stitch-all-mobile-release-20261203`. API và dữ liệu cloud giữ nguyên. [Biên bản bộ giao diện Stitch](reports/2026-12-03-stitch-all-mobile-release.json).
 
 Bản trước đó đã phát hành phần người dùng của đợt 1 và đợt 2 với mã `2a52fc9930f713e1ab951e14ca08b52f6af5e427`, nhánh `codex/mobile-shadcn-release-20261203`. [Biên bản đợt trước](reports/2026-12-03-mobile-shadcn-release.json).
 
@@ -23,6 +25,7 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 - Tách hàng **Lịch sử / QR nhận tiền** khỏi tiêu đề, đưa **Chuyển trả** về phần khoản cần chuyển, đặt chia sẻ QR sau các khoản chuyển.
 - Các thành viên hiện gọn tên, trạng thái và số dư; bấm từng dòng để mở phần phân tích. Giữ toàn bộ cách tính, quyền chuyển tiền, ảnh chứng minh và xác nhận như trước. Máy tính giữ bố cục hiện có.
 - [Ảnh màn Số dư mới](reports/2026-12-03-stitch-mobile/balance-redesign.png) · [Chi tiết thành viên](reports/2026-12-03-stitch-mobile/balance-member-details.png).
+- TypeScript/build đạt; 9 ca trình duyệt liên quan bố cục, phần chia, công nợ, chuyển một phần, đảo/hủy chuyển, QR và quyền thao tác đạt; 5 ca PWA đạt. Đã kiểm riêng trên Vercel ở 320/390 px và đối chiếu local tới 430/1280 px. Chưa thử trên điện thoại vật lý.
 
 #### Bộ giao diện các màn hình
 
