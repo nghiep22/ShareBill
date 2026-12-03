@@ -1,4 +1,8 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
 
 import { useEffect, useRef, useState } from 'react';
 import { canWrite, memberFor, viewerOf, type Demo, type Receipt } from './model';
@@ -18,12 +22,12 @@ export function PaymentImage({ receipt, actions, label, onOpen }: { receipt: Rec
     return () => { current = false; };
   }, [receipt.id, receipt.src, actions, attempt]);
   return <div className="payment-image">
-    {image.src && <>{onOpen ? <button type="button" className="receipt-thumb" aria-label={'Xem ảnh ' + label} onClick={onOpen}>
+    {image.src && <>{onOpen ? <Button variant="ghost" type="button" className="receipt-thumb" aria-label={'Xem ảnh ' + label} onClick={onOpen}>
       <img src={image.src} alt={label} referrerPolicy="no-referrer" onError={() => setImage({ error: 'Ảnh đã hết hạn hoặc chưa tải được. Bấm thử lại để mở ảnh mới.' })} />
-    </button> : <><img src={image.src} alt={label} referrerPolicy="no-referrer" onError={() => setImage({ error: 'Ảnh đã hết hạn hoặc chưa tải được. Bấm thử lại để mở ảnh mới.' })} />
-      <a className="text-button" href={image.src} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Mở ảnh để lưu hoặc phóng to</a></>}</>}
+    </Button> : <><img src={image.src} alt={label} referrerPolicy="no-referrer" onError={() => setImage({ error: 'Ảnh đã hết hạn hoặc chưa tải được. Bấm thử lại để mở ảnh mới.' })} />
+      <Button asChild variant="ghost" ><a className="text-button" href={image.src} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Mở ảnh để lưu hoặc phóng to</a></Button></>}</>}
     {!image.src && !image.error && <p role="status">Đang tải {label.toLocaleLowerCase('vi')}…</p>}
-    {image.error && <><p className="error" role="alert">{image.error}</p><button type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử mở ảnh lại</button></>}
+    {image.error && <><p className="error" role="alert">{image.error}</p><Button variant="outline" type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử mở ảnh lại</Button></>}
   </div>;
 }
 
@@ -48,25 +52,25 @@ export function PaymentImagePicker({ receipt, onChange, actions, label, busy, on
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa tải được ảnh.'); }
     finally { locked.current = false; onBusy(false); }
   }
-  return <div className="field-card payment-picker">
-    <label>{label}<input ref={picker} hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy || Boolean(receipt)} onChange={event => {
+  return <Card className="field-card payment-picker">
+    <Label>{label}<Input ref={picker} hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy || Boolean(receipt)} onChange={event => {
       const selected = event.target.files?.[0]; event.target.value = ''; if (selected) void upload(selected);
-    }} /></label>
-    {!receipt && <button type="button" className="secondary-button" disabled={disabled || busy} onClick={() => picker.current?.click()}>Chọn ảnh</button>}
+    }} /></Label>
+    {!receipt && <Button variant="outline" type="button" className="secondary-button" disabled={disabled || busy} onClick={() => picker.current?.click()}>Chọn ảnh</Button>}
     {receipt && <p className="payment-file-name" title={receipt.name}>Đã tải: {receipt.name}</p>}
     <small>JPG, PNG hoặc WebP, tối đa 5 MiB.</small>
     {busy && <p role="status">{progress}</p>}
     {error && <p className="error" role="alert">{error}</p>}
-    {error && file.current && <button type="button" className="secondary-button" disabled={busy || disabled} onClick={() => void upload(file.current!)}>Thử tải ảnh lại</button>}
+    {error && file.current && <Button variant="outline" type="button" className="secondary-button" disabled={busy || disabled} onClick={() => void upload(file.current!)}>Thử tải ảnh lại</Button>}
     {receipt && <><PaymentImage receipt={receipt} actions={actions} label={label} />
-      <button type="button" className="text-button" disabled={busy || disabled} onClick={async () => {
+      <Button variant="ghost" type="button" className="text-button" disabled={busy || disabled} onClick={async () => {
         if (locked.current) return;
         locked.current = true; onBusy(true); setError('');
         try { await actions.discard(receipt); onChange(undefined); }
         catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa bỏ được ảnh.'); }
         finally { locked.current = false; onBusy(false); }
-      }}>Bỏ ảnh đã chọn</button></>}
-  </div>;
+      }}>Bỏ ảnh đã chọn</Button></>}
+  </Card>;
 }
 
 export function PaymentQrCard({ data, update, actions, disabled }: { data: Demo; update: UpdateTrip; actions?: ReceiptActions; disabled?: boolean }) {
@@ -76,15 +80,15 @@ export function PaymentQrCard({ data, update, actions, disabled }: { data: Demo;
   const [busy, setBusy] = useState(false);
   if (!data.remote || !member) return null;
   const writable = canWrite(data) && member.uid === data.remote.actorUid && actions;
-  return <section className="card field-card" aria-label="QR nhận tiền của bạn">
+  return <Card asChild ><section className="card field-card" aria-label="QR nhận tiền của bạn">
     <h2>QR nhận tiền của bạn</h2>
     {member.paymentQrReceiptId && !editing && <PaymentImage receipt={{ id: member.paymentQrReceiptId, name: 'QR nhận tiền' }} actions={actions} label="QR nhận tiền của bạn" />}
     {!member.paymentQrReceiptId && !editing && <p>Bạn chưa thêm QR nhận tiền.</p>}
-    {writable && !editing && <button className="secondary-button" disabled={disabled} onClick={() => setEditing(true)}>{member.paymentQrReceiptId ? 'Đổi QR nhận tiền' : 'Thêm QR nhận tiền'}</button>}
+    {writable && !editing && <Button variant="outline" className="secondary-button" disabled={disabled} onClick={() => setEditing(true)}>{member.paymentQrReceiptId ? 'Đổi QR nhận tiền' : 'Thêm QR nhận tiền'}</Button>}
     {writable && editing && <>
       <PaymentImagePicker receipt={receipt} onChange={setReceipt} actions={actions} label="Ảnh QR nhận tiền" busy={busy} onBusy={setBusy} disabled={disabled} />
-      <div className="button-pair"><button className="secondary-button" disabled={busy || disabled} onClick={() => setEditing(false)}>Đóng</button>
-        <button className="primary-button" disabled={!receipt || busy || disabled} onClick={() => { if (receipt) update(data, { type: 'save-payment-qr', member, receipt }, () => { setEditing(false); setReceipt(undefined); }); }}>Lưu QR nhận tiền</button></div>
+      <div className="button-pair"><Button variant="outline" className="secondary-button" disabled={busy || disabled} onClick={() => setEditing(false)}>Đóng</Button>
+        <Button variant="default" className="primary-button" disabled={!receipt || busy || disabled} onClick={() => { if (receipt) update(data, { type: 'save-payment-qr', member, receipt }, () => { setEditing(false); setReceipt(undefined); }); }}>Lưu QR nhận tiền</Button></div>
     </>}
-  </section>;
+  </section></Card>;
 }

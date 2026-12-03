@@ -5,6 +5,7 @@ import { AdminClient } from './admin-client';
 import { ApiError } from './api-client';
 import { useHash } from './workspace-shell';
 import { Dialog, PageTitle } from './ui';
+import { usePhoneLayout } from './responsive';
 
 type Page<T> = { items: T[]; nextCursor: string | null };
 type User = { id: string; name: string | null; email: string | null; status: string; moderationVersion: number; authSyncStatus: string; disabledReason?: string };
@@ -55,11 +56,13 @@ function useRead<T>(api: AdminClient, path: string, epoch: number) {
 
 export function AdminWorkspace() {
   const hash = useHash();
+  const phone = usePhoneLayout();
   const [api] = useState(() => new AdminClient());
   const [authenticated, setAuthenticated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [epoch, setEpoch] = useState(0);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const path = hash.split('?')[0].split('/')[0];
   const current = ['users', 'trips', 'support', 'activity', 'system'].includes(path) ? path : 'dashboard';
   async function login() {
@@ -69,12 +72,16 @@ export function AdminWorkspace() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa đăng nhập được.'); }
     finally { setBusy(false); }
   }
+  async function logout() {
+    setBusy(true);
+    try { await api.logout(); setAuthenticated(false); setError(''); setConfirmLogout(false); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa đăng xuất được.'); }
+    finally { setBusy(false); }
+  }
   return <div className="admin-workspace">
-    <header className="app-header"><a className="brand" href="/admin/">ShareBill · Quản trị</a>
-      {authenticated && <button className="secondary-button compact" disabled={busy} onClick={async () => {
-        await api.logout(); setAuthenticated(false); setError('');
-      }}>Đăng xuất</button>}
-    </header>
+    {!phone && <header className="app-header"><a className="brand" href="/admin/">ShareBill · Quản trị</a>
+      {authenticated && <button className="secondary-button compact" disabled={busy} onClick={() => void logout()}>Đăng xuất</button>}
+    </header>}
     {authenticated && <nav className="admin-nav" aria-label="Quản trị">
       {[['dashboard', 'Tổng quan'], ['users', 'Người dùng'], ['trips', 'Chuyến đi'], ['support', 'Báo lỗi'], ['activity', 'Nhật ký'], ['system', 'Hệ thống']].map(([route, title]) =>
         <a key={route} href={'#' + route} aria-current={current === route ? 'page' : undefined}>{title}</a>)}
@@ -89,6 +96,12 @@ export function AdminWorkspace() {
       </section> : <AdminContent key={hash + ':' + epoch} api={api} hash={hash || 'dashboard'} epoch={epoch}
         refresh={() => setEpoch(value => value + 1)} onDenied={() => setAuthenticated(false)} reauthenticate={() => api.login()} />}
     </main>
+    {phone && authenticated && <div className="admin-session-actions"><a className="text-button" href="/">Về ứng dụng</a>
+      <button className="secondary-button" disabled={busy} onClick={() => setConfirmLogout(true)}>Đăng xuất</button>
+    </div>}
+    {confirmLogout && <Dialog title="Đăng xuất quản trị?" onClose={() => { if (!busy) setConfirmLogout(false); }}>
+      <button className="primary-button" disabled={busy} onClick={() => void logout()}>{busy ? 'Đang đăng xuất…' : 'Xác nhận đăng xuất'}</button>
+    </Dialog>}
   </div>;
 }
 

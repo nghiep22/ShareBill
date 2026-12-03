@@ -1,32 +1,44 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
+import { Textarea } from './components/ui/textarea';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
 
-import { ArrowRight, CalendarDays, ChevronRight, Eye, EyeOff, History, Luggage, MapPin, Plus, WalletCards } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { ArrowRight, CalendarDays, ChevronRight, CircleHelp, Eye, EyeOff, History, Luggage, MapPin, Plus, RefreshCw, UserRound, WalletCards } from 'lucide-react';
+import { useContext, useId, useState, type FormEvent } from 'react';
 import type { LocalWorkspace, Profile } from './local-workspace';
 import { activeExpenses, dateRange, defaultTimezone, nameOf, type Demo, type Trip } from './model';
-import { Amount, Empty, PageTitle } from './ui';
+import { Amount, Empty, MutationFeedback, PageTitle } from './ui';
+import { usePhoneLayout } from './responsive';
 import { authRoute, tripHref } from './workspace-route';
 
-export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading }: {
+export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading, onRefresh }: {
   state: LocalWorkspace; onOpen: (id: string) => void; onStatus?: (archived: boolean) => void;
-  remoteArchived?: boolean; onMore?: () => void; loading?: boolean;
+  remoteArchived?: boolean; onMore?: () => void; loading?: boolean; onRefresh?: () => void;
 }) {
+  const phone = usePhoneLayout();
   const [localArchived, setLocalArchived] = useState(false);
   const archived = remoteArchived ?? localArchived;
   const setArchived = onStatus ?? setLocalArchived;
   const trips = Object.entries(state.trips).filter(([, data]) => data.trip.closed === archived);
   return <>
     <PageTitle title="Chuyến đi của tôi">
-      <a className="primary-button compact" href="#tao-chuyen"><Plus size={19} aria-hidden /> Tạo chuyến đi</a>
+      {phone ? <div className="page-actions">
+        <Button variant="ghost" type="button" className="icon-button" onClick={onRefresh} disabled={loading} aria-label="Làm mới chuyến đi"><RefreshCw size={19} aria-hidden /></Button>
+        <Button asChild variant="ghost" ><a className="icon-button" href="#tro-giup?from=chuyen-di" aria-label="Trợ giúp"><CircleHelp size={19} aria-hidden /></a></Button>
+        <Button asChild variant="ghost" ><a className="icon-button" href="#tai-khoan" aria-label="Tài khoản"><UserRound size={19} aria-hidden /></a></Button>
+      </div> : <Button asChild variant="default" ><a className="primary-button compact" href="#tao-chuyen"><Plus size={19} aria-hidden /> Tạo chuyến đi</a></Button>}
     </PageTitle>
     <div className="segmented compact-segments" aria-label="Trạng thái chuyến đi">
-      <button aria-pressed={!archived} onClick={() => setArchived(false)}>Đang mở</button>
-      <button aria-pressed={archived} onClick={() => setArchived(true)}>Đã chốt</button>
+      <Button variant="ghost" aria-pressed={!archived} onClick={() => setArchived(false)}>Đang mở</Button>
+      <Button variant="ghost" aria-pressed={archived} onClick={() => setArchived(true)}>Đã chốt</Button>
     </div>
     <div className="trip-grid">
-      {trips.map(([id, data]) => <button key={id} className="trip-card trip-tile" onClick={() => onOpen(id)}>
+      {trips.map(([id, data]) => <Card asChild key={id}><Button variant="ghost" key={id} className="trip-card trip-tile" onClick={() => onOpen(id)}>
         <span className={`trip-cover ${data.trip.cover ? '' : 'cover-plain'}`}>
-          <span className="trip-status"><span />{data.remote?.suspended ? 'Tạm khóa' : data.trip.closed ? 'Đã chốt' : 'Đang mở'}</span>
+          <span className="trip-status" data-status={data.remote?.suspended ? 'suspended' : data.trip.closed ? 'archived' : 'active'}><span />{data.remote?.suspended ? 'Tạm khóa' : data.trip.closed ? 'Đã chốt' : 'Đang mở'}</span>
           <strong>{data.trip.name}</strong>
         </span>
         <span className="trip-tile-body">
@@ -34,13 +46,14 @@ export function Trips({ state, onOpen, onStatus, remoteArchived, onMore, loading
           <span><CalendarDays size={15} aria-hidden /> {dateRange(data.trip)}</span>
           <span className="trip-tile-total"><span>{data.remote?.equalParticipantIds?.length ?? data.remote?.participantCount ?? data.members.filter(member => !member.inactive).length} thành viên <span aria-hidden>·</span> <Amount value={data.remote?.total ?? activeExpenses(data).reduce((sum, expense) => sum + expense.amount, 0)} /></span><ChevronRight size={18} aria-hidden /></span>
         </span>
-      </button>)}
+      </Button></Card>)}
     </div>
     {loading && <p role="status">Đang tải chuyến đi…</p>}
-    {!trips.length && !loading && !onMore && <div className="card empty-stack"><Luggage size={27} aria-hidden /><Empty>{archived ? 'Chưa có chuyến đi đã chốt.' : 'Bạn chưa có chuyến đi đang mở.'}</Empty>
-      {!archived && <a className="secondary-button" href="#tao-chuyen">Tạo chuyến đầu tiên</a>}
-    </div>}
-    {onMore && <button className="secondary-button" disabled={loading} onClick={onMore}>Tải thêm chuyến đi</button>}
+    {!trips.length && !loading && !onMore && <Card className="card empty-stack"><Luggage size={27} aria-hidden /><Empty>{archived ? 'Chưa có chuyến đi đã chốt.' : 'Bạn chưa có chuyến đi đang mở.'}</Empty>
+      {!archived && <Button asChild variant="outline" ><a className="secondary-button" href="#tao-chuyen">Tạo chuyến đầu tiên</a></Button>}
+    </Card>}
+    {onMore && <Button variant="outline" className="secondary-button" disabled={loading} onClick={onMore}>Tải thêm chuyến đi</Button>}
+    {phone && <div className="trip-list-action form-action"><Button asChild variant="default" ><a className="primary-button" href="#tao-chuyen"><Plus size={20} aria-hidden /> Tạo chuyến đi</a></Button></div>}
   </>;
 }
 
@@ -49,19 +62,19 @@ export function TripFields({ trip, disabled, optionalCollapsed }: { trip?: Trip;
   const supported = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
   const timezones = [...new Set([defaultTimezone, 'UTC', timezone, ...supported])];
   const planning = <>
-    <label>Địa điểm<input name="place" defaultValue={trip?.place} placeholder="Thành phố hoặc khu vực" maxLength={150} disabled={disabled} /></label>
+    <Label>Địa điểm<Input name="place" defaultValue={trip?.place} placeholder="Thành phố hoặc khu vực" maxLength={150} disabled={disabled} /></Label>
     <div className="field-pair">
-      <label>Ngày bắt đầu<input name="start" type="date" defaultValue={trip?.start} disabled={disabled} /></label>
-      <label>Ngày kết thúc<input name="end" type="date" defaultValue={trip?.end} disabled={disabled} /></label>
+      <Label>Ngày bắt đầu<Input name="start" type="date" defaultValue={trip?.start} disabled={disabled} /></Label>
+      <Label>Ngày kết thúc<Input name="end" type="date" defaultValue={trip?.end} disabled={disabled} /></Label>
     </div>
-    <label>Ghi chú<textarea name="note" defaultValue={trip?.note} maxLength={1000} rows={3} disabled={disabled} /></label>
-    <label>Múi giờ<select name="timezone" aria-label="Múi giờ" defaultValue={timezone} disabled={disabled}>
-      {timezones.map(item => <option key={item} value={item}>{item === defaultTimezone ? 'Giờ Việt Nam' : item.replaceAll('_', ' ')}</option>)}
-    </select></label>
+    <Label>Ghi chú<Textarea name="note" defaultValue={trip?.note} maxLength={1000} rows={3} disabled={disabled} /></Label>
+    <Label>Múi giờ<NativeSelect name="timezone" aria-label="Múi giờ" defaultValue={timezone} disabled={disabled}>
+      {timezones.map(item => <NativeSelectOption key={item} value={item}>{item === defaultTimezone ? 'Giờ Việt Nam' : item.replaceAll('_', ' ')}</NativeSelectOption>)}
+    </NativeSelect></Label>
   </>;
   return <>
-    <label>Tên chuyến đi<input name="name" defaultValue={trip?.name} placeholder="Ví dụ: Cuối tuần ở Đà Lạt" maxLength={100} required disabled={disabled} /></label>
-    {optionalCollapsed ? <details className="optional-fields"><summary>Ngày, địa điểm và múi giờ</summary><div className="field-card">{planning}</div></details> : planning}
+    <Label>Tên chuyến đi<Input name="name" defaultValue={trip?.name} placeholder="Ví dụ: Cuối tuần ở Đà Lạt" maxLength={100} required disabled={disabled} /></Label>
+    {optionalCollapsed ? <details className="optional-fields"><summary>Ngày, địa điểm và múi giờ</summary><Card className="field-card">{planning}</Card></details> : planning}
   </>;
 }
 
@@ -79,6 +92,7 @@ export function readTripFields(form: HTMLFormElement, previous?: Trip): Trip | s
 
 export function CreateTrip({ profile, onCreate, remote }: { profile?: Profile; onCreate: (trip: Trip, name: string) => void; remote?: boolean }) {
   const [error, setError] = useState('');
+  const { busy } = useContext(MutationFeedback);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trip = readTripFields(event.currentTarget);
@@ -87,14 +101,14 @@ export function CreateTrip({ profile, onCreate, remote }: { profile?: Profile; o
     if (!name) { setError('Nhập tên của bạn trong chuyến.'); return; }
     onCreate(trip, name);
   }
-  return <div className="form-page">
-    <PageTitle title="Tạo chuyến đi" back="#chuyen-di" />
+  return <div className="form-page create-trip-page">
+    <PageTitle title="Tạo chuyến đi" back="#chuyen-di?list=1" />
     <form className="card field-card" onSubmit={submit}>
       <TripFields optionalCollapsed={remote} />
-      <label>Tên của bạn trong chuyến<input name="owner" defaultValue={profile?.name} maxLength={80} required /></label>
+      <Label>Tên của bạn trong chuyến<Input name="owner" defaultValue={profile?.name} maxLength={80} required /></Label>
       <p className="inline-note">Đơn vị chi tiêu: VND</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary-button"><Plus size={19} aria-hidden /> Tạo chuyến đi</button>
+      <div className="form-action"><Button variant="default" className="primary-button" disabled={busy}><Plus size={19} aria-hidden />{busy ? 'Đang tạo chuyến…' : 'Tạo chuyến đi'}</Button></div>
     </form>
   </div>;
 }
@@ -115,27 +129,27 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
     onSubmit({ name, email }, String(fields.get('password')));
   }
   return <div className="form-page auth-page">
-    <div className="card field-card">
+    <Card className="card field-card">
       <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
       <h1>{registering ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
       <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
-        {registering && <label>Tên hiển thị<input name="name" autoComplete="name" maxLength={80} required disabled={busy} /></label>}
-        <label>Email<input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></label>
+        {registering && <Label>Tên hiển thị<Input name="name" autoComplete="name" maxLength={80} required disabled={busy} /></Label>}
+        <Label>Email<Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></Label>
         <div className="password-field">
-          <label htmlFor={passwordId}>Mật khẩu</label>
+          <Label htmlFor={passwordId}>Mật khẩu</Label>
           <div className="password-control">
-            <input id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'} minLength={registering ? 8 : 1} maxLength={128} autoComplete={registering ? 'new-password' : 'current-password'} required disabled={busy} />
-            <button className="password-toggle" type="button" disabled={busy} aria-label={passwordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={passwordVisible} aria-controls={passwordId} onClick={() => setPasswordVisible(visible => !visible)}>
+            <Input id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'} minLength={registering ? 8 : 1} maxLength={128} autoComplete={registering ? 'new-password' : 'current-password'} required disabled={busy} />
+            <Button variant="ghost" className="password-toggle" type="button" disabled={busy} aria-label={passwordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={passwordVisible} aria-controls={passwordId} onClick={() => setPasswordVisible(visible => !visible)}>
               {passwordVisible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
-            </button>
+            </Button>
           </div>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary-button" disabled={busy}>{busy ? registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…' : registering ? 'Tạo tài khoản' : 'Đăng nhập'} <ArrowRight size={17} aria-hidden /></button>
+        <Button variant="default" className="primary-button" disabled={busy}>{busy ? registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…' : registering ? 'Tạo tài khoản' : 'Đăng nhập'} <ArrowRight size={17} aria-hidden /></Button>
       </form>
-      {!registering && <a className="text-button" href={'#' + authRoute('quen-mat-khau', invite, payment)}>Quên mật khẩu?</a>}
-      <a className="text-button" href={'#' + authRoute(registering ? 'dang-nhap' : 'dang-ky', invite, payment)}>{registering ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</a>
-    </div>
+      {!registering && <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute('quen-mat-khau', invite, payment)}>Quên mật khẩu?</a></Button>}
+      <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute(registering ? 'dang-nhap' : 'dang-ky', invite, payment)}>{registering ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</a></Button>
+    </Card>
   </div>;
 }
 
@@ -148,18 +162,18 @@ export function PasswordReset({ busy, onSubmit, invite, payment }: { busy: boole
     onSubmit(email, () => setSent(true));
   }
   return <div className="form-page auth-page">
-    <div className="card field-card">
+    <Card className="card field-card">
       <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
       <h1>Quên mật khẩu</h1>
       {sent ? <p role="status">Nếu email này đã được đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả thư rác.</p> : <>
         <p>Nhập email dùng cho tài khoản ShareBill để nhận hướng dẫn đặt lại mật khẩu.</p>
         <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
-          <label>Email đăng ký<input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></label>
-          <button className="primary-button" disabled={busy}>{busy ? 'Đang gửi yêu cầu…' : 'Gửi hướng dẫn'} <ArrowRight size={17} aria-hidden /></button>
+          <Label>Email đăng ký<Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></Label>
+          <Button variant="default" className="primary-button" disabled={busy}>{busy ? 'Đang gửi yêu cầu…' : 'Gửi hướng dẫn'} <ArrowRight size={17} aria-hidden /></Button>
         </form>
       </>}
-      <a className="text-button" href={'#' + authRoute('dang-nhap', invite, payment)}>Về đăng nhập</a>
-    </div>
+      <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute('dang-nhap', invite, payment)}>Về đăng nhập</a></Button>
+    </Card>
   </div>;
 }
 
@@ -170,14 +184,14 @@ export function ActivityScreen({ data, onMore, loading }: { data: Demo; onMore?:
   const items = data.activity ?? [];
   return <>
     <PageTitle title="Hoạt động chuyến đi" description={data.trip.name} back={tripHref(data, 'tong-quan')} />
-    <div className="card rows">
+    <Card className="card rows">
       {!items.length && <Empty>Chưa có hoạt động trong chuyến đi.</Empty>}
       {(data.remote ? items : items.slice(0, limit)).map(item => <article className="list-row" key={item.id}>
         <span className="tile-icon"><History size={19} aria-hidden /></span>
         <div className="row-text"><strong>{item.href ? <a href={item.href}>{item.title}</a> : item.title}</strong>
           {item.detail && <span>{item.detail}</span>}<span>{item.actorName ?? nameOf(data, item.actor)} · <time dateTime={item.at}>{activityTime.format(new Date(item.at))}</time></span></div>
       </article>)}
-    </div>
-    {(onMore || (!data.remote && items.length > limit)) && <button className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm hoạt động</button>}
+    </Card>
+    {(onMore || (!data.remote && items.length > limit)) && <Button variant="outline" className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm hoạt động</Button>}
   </>;
 }

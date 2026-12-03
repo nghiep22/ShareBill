@@ -1,12 +1,20 @@
 'use client';
+import { Badge } from './components/ui/badge';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
+import { Textarea } from './components/ui/textarea';
+import { Checkbox } from './components/ui/checkbox';
 
-import { ChevronRight, CircleHelp, Send } from 'lucide-react';
+import { ChevronRight, CircleHelp, RefreshCw, Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { ShareBillApi } from './api-client';
 import { useApiPage, useApiRead } from './api-queries';
 import type { RunMutation } from './api-trip-screens';
 import { Empty, PageTitle } from './ui';
 import { tripRoute } from './workspace-route';
+import { StartGuide } from './start-guide';
 
 const categories = {
   usability: 'Thao tác khó hiểu',
@@ -26,12 +34,12 @@ type Ticket = {
 
 function TicketStatus({ status }: { status: Ticket['status'] }) {
   const color = status === 'resolved' ? 'mint' : status === 'in_progress' ? 'warm' : '';
-  return <span className={'tag ' + color}>{statuses[status]}</span>;
+  return <Badge className={'tag ' + color}>{statuses[status]}</Badge>;
 }
 
-export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run, onReload, busy }: {
+export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run, onReload, busy, backHref }: {
   api: ShareBillApi; epoch: number; segment?: string; contextTrip?: { id: string; name: string }; loadingContext?: boolean;
-  run: RunMutation; onReload: () => void; busy: boolean;
+  run: RunMutation; onReload: () => void; busy: boolean; backHref?: string;
 }) {
   const detailId = segment && segment !== 'chuyen' ? segment : undefined;
   const list = useApiPage<Ticket>(api, detailId ? undefined : path, { limit: '25' }, epoch);
@@ -39,6 +47,8 @@ export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run
   const [lastSent, setLastSent] = useState('');
   const [formError, setFormError] = useState('');
   const error = detail.error ?? list.error;
+  const origin = backHref ?? (segment === 'chuyen' && contextTrip ? '#' + tripRoute(contextTrip.id, 'cai-dat') : '#tai-khoan');
+  const returnQuery = '?from=' + encodeURIComponent(origin.slice(1));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,19 +62,22 @@ export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run
     }), ticket => {
       form.reset();
       setLastSent(ticket.id);
-      window.location.hash = 'tro-giup/' + ticket.id;
+      window.location.hash = 'tro-giup/' + ticket.id + returnQuery;
     });
   }
 
   return <div className="form-page">
     <PageTitle title={detailId ? 'Chi tiết báo lỗi' : 'Trợ giúp'}
-      back={detailId ? '#tro-giup' : segment === 'chuyen' && contextTrip ? '#' + tripRoute(contextTrip.id, 'cai-dat') : '#tai-khoan'} />
+      back={detailId ? '#tro-giup' + returnQuery : origin}>
+      <Button variant="ghost" className="icon-button mobile-only" aria-label="Làm mới báo lỗi" disabled={busy} onClick={onReload}><RefreshCw size={19} aria-hidden /></Button>
+    </PageTitle>
+    {!detailId && <details className="optional-fields"><summary>Hướng dẫn bắt đầu</summary><StartGuide alwaysOpen /></details>}
     {error && <div className="inline-note error workspace-notice" role="alert">
-      <span>{error}</span><button className="text-button" onClick={onReload}>Tải lại</button>
+      <span>{error}</span><Button variant="ghost" className="text-button" onClick={onReload}>Tải lại</Button>
     </div>}
     {detailId ? <>
       {detail.loading && <p role="status">Đang tải báo cáo…</p>}
-      {detail.data && <section className="card field-card">
+      {detail.data && <Card asChild ><section className="card field-card">
         {lastSent === detailId && <p className="positive" role="status">Đã gửi báo lỗi.</p>}
         <div className="section-heading"><h2>{categories[detail.data.category]}</h2><TicketStatus status={detail.data.status} /></div>
         <dl className="support-meta">
@@ -73,32 +86,32 @@ export function HelpDesk({ api, epoch, segment, contextTrip, loadingContext, run
           {detail.data.updatedAt !== detail.data.createdAt && <div><dt>Cập nhật lúc</dt><dd><time dateTime={detail.data.updatedAt}>{dateTime.format(new Date(detail.data.updatedAt))}</time></dd></div>}
         </dl>
         <p className="support-message">{detail.data.message}</p>
-      </section>}
+      </section></Card>}
     </> : <>
       <form className="card field-card" onSubmit={submit} onChange={() => { if (formError) setFormError(''); }}>
         <h2><CircleHelp size={20} aria-hidden /> Gửi báo lỗi</h2>
-        <label>Loại lỗi<select name="category" aria-label="Loại lỗi" defaultValue="" required>
-          <option value="" disabled>Chọn loại lỗi</option>
-          {Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
-        <label>Mô tả<textarea name="message" placeholder="Ví dụ: Tôi không mở được ảnh hóa đơn sau khi lưu." minLength={10} maxLength={2000} rows={4} required /></label>
+        <Label>Loại lỗi<NativeSelect name="category" aria-label="Loại lỗi" defaultValue="" required>
+          <NativeSelectOption value="" disabled>Chọn loại lỗi</NativeSelectOption>
+          {Object.entries(categories).map(([id, label]) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}
+        </NativeSelect></Label>
+        <Label>Mô tả<Textarea name="message" placeholder="Ví dụ: Tôi không mở được ảnh hóa đơn sau khi lưu." minLength={10} maxLength={2000} rows={4} required /></Label>
         <p>Chỉ mô tả lỗi. Bỏ qua mật khẩu và thông tin ngân hàng.</p>
         {loadingContext && <p role="status">Đang lấy thông tin chuyến đi…</p>}
         {segment === 'chuyen' && !loadingContext && !contextTrip && <p>Thông tin chuyến đi chưa sẵn sàng. Bạn vẫn có thể gửi báo lỗi chung.</p>}
-        {contextTrip && <label className="support-context"><input type="checkbox" name="includeTrip" defaultChecked /> Kèm chuyến {contextTrip.name}</label>}
+        {contextTrip && <Label className="support-context"><Checkbox name="includeTrip" defaultChecked /> Kèm chuyến {contextTrip.name}</Label>}
         {formError && <p className="error" role="alert">{formError}</p>}
-        <button className="primary-button" disabled={busy || loadingContext}><Send size={17} aria-hidden /> Gửi báo lỗi</button>
+        <Button variant="default" className="primary-button" disabled={busy || loadingContext}><Send size={17} aria-hidden /> Gửi báo lỗi</Button>
       </form>
-      <section className="card field-card">
+      <Card asChild ><section className="card field-card">
         <h2>Báo lỗi của tôi</h2>
         {list.loading && <p role="status">Đang tải danh sách…</p>}
         {!list.loading && !list.error && !list.items.length && <Empty>Bạn chưa gửi báo lỗi nào.</Empty>}
-        {list.items.map(ticket => <a key={ticket.id} className="support-row" href={'#tro-giup/' + ticket.id}>
+        {list.items.map(ticket => <a key={ticket.id} className="support-row" href={'#tro-giup/' + ticket.id + returnQuery}>
           <span><strong>{categories[ticket.category]}</strong><time dateTime={ticket.createdAt}>{dateTime.format(new Date(ticket.createdAt))}</time></span>
           <TicketStatus status={ticket.status} /><ChevronRight size={16} aria-hidden />
         </a>)}
-        {list.more && <button className="secondary-button" disabled={list.loading} onClick={() => void list.more?.()}>Tải thêm báo lỗi</button>}
-      </section>
+        {list.more && <Button variant="outline" className="secondary-button" disabled={list.loading} onClick={() => void list.more?.()}>Tải thêm báo lỗi</Button>}
+      </section></Card>
     </>}
   </div>;
 }

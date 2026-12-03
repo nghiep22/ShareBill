@@ -1,6 +1,13 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
+import { Badge } from './components/ui/badge';
+import { Textarea } from './components/ui/textarea';
 
-import { CalendarDays, Check, History, Link2, LockKeyhole, MapPin, Pencil, Plus, RotateCcw, Send, Smartphone, Trash2, Users } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, History, Link2, LockKeyhole, MapPin, Pencil, Plus, RotateCcw, Send, Smartphone, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   canWrite, dateLabel, dateRange, isOwner, nameOf, newId, ownerOf, record,
@@ -8,6 +15,7 @@ import {
 } from './model';
 import { readTripFields, TripFields } from './screens';
 import { Dialog, Empty, PageTitle } from './ui';
+import { usePhoneLayout } from './responsive';
 import type { ItineraryChange, UpdateTrip } from './trip-command';
 import { tripHref } from './workspace-route';
 import { financialSnapshot } from './finance-view';
@@ -17,6 +25,7 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   readError?: string;
   selectedDay?: string; onDayChange?: (day: string) => void;
 }) {
+  const phone = usePhoneLayout();
   const first = data.trip.start || data.plans.map(plan => plan.day).sort()[0] || today(data.trip.timezone);
   const [localDay, setLocalDay] = useState(first);
   const day = selectedDay ?? localDay;
@@ -24,6 +33,8 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   const dayStrip = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<(Partial<Plan> & { ideaId?: string; version?: number }) | null>(null);
   const [remove, setRemove] = useState<(Plan & { version?: number }) | null>(null);
+  const [viewingId, setViewingId] = useState<string>();
+  const viewing = data.plans.find(plan => plan.id === viewingId);
   const [memberView, setMemberView] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -45,6 +56,14 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   const dayOptions = [...days].sort();
   const dayIndex = dayOptions.indexOf(day);
   const plans = data.plans.filter(plan => plan.day === day).sort((a, b) => a.time.localeCompare(b.time));
+  const scheduledDays = [...new Set(data.plans.map(plan => plan.day))].sort();
+
+  function stepDay(direction: number) {
+    const date = new Date(day + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + direction);
+    if (date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) return;
+    selectDay(date.toISOString().slice(0, 10));
+  }
 
   useEffect(() => {
     const strip = dayStrip.current;
@@ -90,49 +109,72 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
 
   return <>
     <PageTitle title="Lịch trình chuyến đi" description={data.trip.name} back={tripHref(data, 'tong-quan')}>
-      {managing && <button className="primary-button compact" disabled={locked} onClick={() => { setError(''); setEditing({ version }); }}><Plus size={18} aria-hidden /> Thêm hoạt động</button>}
+      {managing && <Button variant="default" className="primary-button compact" disabled={locked} onClick={() => { setError(''); setEditing({ version }); }}><Plus size={18} aria-hidden /> Thêm hoạt động</Button>}
     </PageTitle>
     {isOwner(data) && !data.remote && <div className="segmented compact-segments" aria-label="Góc nhìn lịch trình">
-      <button aria-pressed={!memberView} onClick={() => { setMemberView(false); setNotice(''); }}>Chủ chuyến</button>
-      <button aria-pressed={memberView} onClick={() => { setMemberView(true); setNotice(''); }}>Góc nhìn thành viên</button>
+      <Button variant="ghost" aria-pressed={!memberView} onClick={() => { setMemberView(false); setNotice(''); }}>Chủ chuyến</Button>
+      <Button variant="ghost" aria-pressed={memberView} onClick={() => { setMemberView(true); setNotice(''); }}>Góc nhìn thành viên</Button>
     </div>}
     {loading && <p className="inline-note" role="status">Đang cập nhật lịch trình…</p>}
-    <section className="card field-card itinerary-controls" aria-label="Chọn ngày xem lịch trình">
-      <label className="itinerary-day-picker">Ngày xem lịch trình
-        <input type="date" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} />
-      </label>
-      <div className="filters itinerary-days" role="group" aria-label="Ngày trong lịch trình" ref={dayStrip}>
-        {dayOptions.map(date => <button className="pill" key={date} disabled={saving} aria-pressed={date === day} onClick={() => selectDay(date)}><CalendarDays size={15} aria-hidden /> {dateLabel(date)}</button>)}
-      </div>
-    </section>
+    <Card asChild ><section className="card field-card itinerary-controls" aria-label="Chọn ngày xem lịch trình">
+      <Label className="itinerary-day-picker">Ngày xem lịch trình
+        <Input type="date" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} />
+      </Label>
+      {phone ? <>
+        <div className="itinerary-stepper" role="group" aria-label="Chuyển ngày lịch trình">
+          <Button variant="outline" type="button" className="secondary-button" disabled={saving} onClick={() => stepDay(-1)}><ChevronLeft size={18} aria-hidden /> Ngày trước</Button>
+          <Button variant="outline" type="button" className="secondary-button" disabled={saving} onClick={() => stepDay(1)}>Ngày sau <ChevronRight size={18} aria-hidden /></Button>
+        </div>
+        {scheduledDays.length > 0 && <Label>Ngày có hoạt động<NativeSelect data-pwa-view-control aria-label="Ngày có hoạt động" value={scheduledDays.includes(day) ? day : ''} disabled={saving}
+          onChange={event => { if (event.target.value) selectDay(event.target.value); }}>
+          <NativeSelectOption value="" disabled>Chọn ngày có lịch</NativeSelectOption>{scheduledDays.map(date => <NativeSelectOption key={date} value={date}>{dateLabel(date)}</NativeSelectOption>)}
+        </NativeSelect></Label>}
+      </> : <div className="filters itinerary-days" role="group" aria-label="Ngày trong lịch trình" ref={dayStrip}>
+        {dayOptions.map(date => <Button variant="ghost" className="pill" key={date} disabled={saving} aria-pressed={date === day} onClick={() => selectDay(date)}><CalendarDays size={15} aria-hidden /> {dateLabel(date)}</Button>)}
+      </div>}
+    </section></Card>
     <section>
-      <div className="section-heading"><h2>Lộ trình ngày {dateLabel(day)}</h2><span className="tag">{plans.length} hoạt động</span></div>
+      <div className="section-heading"><h2>Lộ trình ngày {dateLabel(day)}</h2><Badge className="tag">{plans.length} hoạt động</Badge></div>
       <div className="timeline">
         {plans.map(plan => <article className="timeline-event" key={plan.id}>
           <time dateTime={plan.time}>{plan.time}</time><span className="timeline-dot" />
-          <div className="card timeline-card">
+          {phone ? <Card asChild ><Button variant="ghost" type="button" className="card timeline-card timeline-open" aria-label={'Xem hoạt động ' + plan.title} onClick={() => setViewingId(plan.id)}>
+            <div><h3>{plan.title}</h3>{plan.place && <p><MapPin size={15} aria-hidden /> {plan.place}</p>}</div><ChevronRight size={18} aria-hidden />
+          </Button></Card> : <Card className="card timeline-card">
             <div><h3>{plan.title}</h3>{plan.place && <p><MapPin size={15} aria-hidden /> {plan.place}</p>}{plan.note && <p>{plan.note}</p>}</div>
-            {managing && <div className="row-controls"><button className="icon-button" disabled={locked} aria-label={'Sửa ' + plan.title} onClick={() => { setError(''); setEditing({ ...plan, version }); }}><Pencil size={17} aria-hidden /></button>
-              <button className="icon-button" disabled={locked} aria-label={'Xóa ' + plan.title} onClick={() => setRemove({ ...plan, version })}><Trash2 size={17} aria-hidden /></button></div>}
-          </div>
+            {managing && <div className="row-controls"><Button variant="ghost" className="icon-button" disabled={locked} aria-label={'Sửa ' + plan.title} onClick={() => { setError(''); setEditing({ ...plan, version }); }}><Pencil size={17} aria-hidden /></Button>
+              <Button variant="ghost" className="icon-button" disabled={locked} aria-label={'Xóa ' + plan.title} onClick={() => setRemove({ ...plan, version })}><Trash2 size={17} aria-hidden /></Button></div>}
+          </Card>}
         </article>)}
-        {!plans.length && <div className="card"><Empty>Chưa có hoạt động cho ngày này.</Empty></div>}
+        {!plans.length && <Card className="card"><Empty>Chưa có hoạt động cho ngày này.</Empty></Card>}
       </div>
     </section>
-    <section className="card field-card">
+    <Card asChild ><section className="card field-card itinerary-suggestions">
       <h2>Đề xuất điểm đến</h2>
       {!ownerView && writable && (!memberView || data.members.some(member => member.id !== ownerOf(data) && !member.inactive && member.linked)) &&
-        <form className="inline-form" onSubmit={suggest}><input name="title" aria-label="Điểm đến đề xuất" placeholder="Bạn muốn ghé đâu?" maxLength={100} required disabled={locked} /><button className="primary-button" disabled={locked}><Send size={16} aria-hidden /> Gửi đề xuất</button></form>}
+        <form className="inline-form" onSubmit={suggest}><Input name="title" aria-label="Điểm đến đề xuất" placeholder="Bạn muốn ghé đâu?" maxLength={100} required disabled={locked} /><Button variant="default" className="primary-button" disabled={locked}><Send size={16} aria-hidden /> Gửi đề xuất</Button></form>}
       {notice && <p role="status">{notice}</p>}
       {!(data.ideas ?? []).length && <p>Chưa có đề xuất.</p>}
       {(data.ideas ?? []).map(idea => <div className="idea-row" key={idea.id}>
         <div><strong>{idea.title}</strong><p>{idea.author ?? nameOf(data, idea.by)}{idea.declined ? ' · Đã từ chối' : idea.scheduled ? ' · Đã lên lịch' : ' · Đang chờ duyệt'}</p></div>
-        {managing && !idea.declined && !idea.scheduled && <button className="text-button" disabled={locked} onClick={() => update(record({
+        {managing && !idea.declined && !idea.scheduled && <Button variant="ghost" className="text-button" disabled={locked} onClick={() => update(record({
           ...data, ideas: (data.ideas ?? []).map(entry => entry.id === idea.id ? { ...entry, declined: true } : entry),
-        }, 'Từ chối đề xuất', idea.title, '#lich-trinh'), { type: 'itinerary', change: { action: 'decline-suggestion', id: idea.id } })}>Từ chối</button>}
-        {managing && !idea.declined && !idea.scheduled && <button className="soft-button" disabled={locked} onClick={() => { setError(''); setEditing({ ideaId: idea.id, title: idea.title, note: 'Đề xuất của ' + (idea.author ?? nameOf(data, idea.by)), version }); }}>Lên lịch</button>}
+        }, 'Từ chối đề xuất', idea.title, '#lich-trinh'), { type: 'itinerary', change: { action: 'decline-suggestion', id: idea.id } })}>Từ chối</Button>}
+        {managing && !idea.declined && !idea.scheduled && <Button variant="secondary" className="soft-button" disabled={locked} onClick={() => { setError(''); setEditing({ ideaId: idea.id, title: idea.title, note: 'Đề xuất của ' + (idea.author ?? nameOf(data, idea.by)), version }); }}>Lên lịch</Button>}
       </div>)}
-    </section>
+    </section></Card>
+    {viewingId && <Dialog title="Chi tiết hoạt động" onClose={() => setViewingId(undefined)}>
+      {viewing ? <>
+        <h3>{viewing.title}</h3><p>{dateLabel(viewing.day)} · {viewing.time}</p>
+        {viewing.place && <p><MapPin size={18} aria-hidden /> {viewing.place}</p>}
+        {viewing.note && <p className="support-message">{viewing.note}</p>}
+        {readError && <p role="alert">{readError}</p>}
+        {managing && <div className="button-pair">
+          <Button variant="outline" className="secondary-button" disabled={locked} onClick={() => { setViewingId(undefined); setError(''); setEditing({ ...viewing, version }); }}><Pencil size={18} aria-hidden /> Sửa hoạt động</Button>
+          <Button variant="destructive" className="danger-button" disabled={locked} onClick={() => { setViewingId(undefined); setRemove({ ...viewing, version }); }}><Trash2 size={18} aria-hidden /> Xóa hoạt động</Button>
+        </div>}
+      </> : <p>Hoạt động đã được gỡ khỏi lịch trình.</p>}
+    </Dialog>}
     {editing && <Dialog title={editing.id ? 'Sửa hoạt động' : 'Thêm hoạt động'} onClose={() => setEditing(null)}>
       {readError && <p className="inline-note error" role="alert">{readError}</p>}
       <form className="field-card dialog-fields" onSubmit={save}>
@@ -140,15 +182,15 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
           <p>Lịch trình đã thay đổi. Kiểm tra dữ liệu mới trước khi áp lại phần đang nhập.</p>
           {serverActivity && <p>{serverActivity.title} · {dateLabel(serverActivity.day)} · {serverActivity.time} · {serverActivity.place}</p>}
           {editing.id && !serverActivity ? <p>Hoạt động đã được gỡ khỏi lịch trình.</p>
-            : <button className="secondary-button" type="button" disabled={locked || !managing} onClick={() => setEditing({ ...editing, version })}>Áp bản nhập lên lịch mới</button>}
+            : <Button variant="outline" className="secondary-button" type="button" disabled={locked || !managing} onClick={() => setEditing({ ...editing, version })}>Áp bản nhập lên lịch mới</Button>}
         </section>}
-        <label>Hoạt động<input name="title" maxLength={100} defaultValue={editing.title} required disabled={locked} /></label>
-        <div className="field-pair"><label>Ngày<input name="day" type="date" defaultValue={editing.day ?? day} required disabled={locked} /></label>
-          <label>Giờ<input name="time" type="time" defaultValue={editing.time} required disabled={locked} /></label></div>
-        <label>Địa điểm<input name="place" maxLength={150} defaultValue={editing.place} disabled={locked} /></label>
-        <label>Ghi chú<textarea name="note" rows={2} maxLength={500} defaultValue={editing.note} disabled={locked} /></label>
+        <Label>Hoạt động<Input name="title" maxLength={100} defaultValue={editing.title} required disabled={locked} /></Label>
+        <div className="field-pair"><Label>Ngày<Input name="day" type="date" defaultValue={editing.day ?? day} required disabled={locked} /></Label>
+          <Label>Giờ<Input name="time" type="time" defaultValue={editing.time} required disabled={locked} /></Label></div>
+        <Label>Địa điểm<Input name="place" maxLength={150} defaultValue={editing.place} disabled={locked} /></Label>
+        <Label>Ghi chú<Textarea name="note" rows={2} maxLength={500} defaultValue={editing.note} disabled={locked} /></Label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary-button" disabled={locked || !managing || itineraryChanged}>Lưu hoạt động</button>
+        <Button variant="default" className="primary-button" disabled={locked || !managing || itineraryChanged}>Lưu hoạt động</Button>
       </form>
     </Dialog>}
     {remove && <Dialog title="Xóa hoạt động?" onClose={() => setRemove(null)}>
@@ -158,22 +200,23 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
         {currentRemoval ? <>
           <p>Lịch trình vừa thay đổi. Kiểm tra hoạt động mới nhất trước khi xóa.</p>
           <p>{currentRemoval.title} · {dateLabel(currentRemoval.day)} · {currentRemoval.time}</p>
-          <button className="secondary-button" disabled={locked || !managing} onClick={() => setRemove({ ...currentRemoval, version })}>Kiểm tra hoạt động mới nhất</button>
+          <Button variant="outline" className="secondary-button" disabled={locked || !managing} onClick={() => setRemove({ ...currentRemoval, version })}>Kiểm tra hoạt động mới nhất</Button>
         </> : <p>Hoạt động này đã được gỡ khỏi lịch trình.</p>}
       </section>}
-      <button className="danger-button" disabled={locked || !managing || removalChanged || !currentRemoval} onClick={() => {
+      <Button variant="destructive" className="danger-button" disabled={locked || !managing || removalChanged || !currentRemoval} onClick={() => {
         if (locked || !managing || removalChanged || !currentRemoval) return;
         update(record({
           ...data, plans: data.plans.filter(item => item.id !== remove.id),
           ideas: data.ideas?.map(idea => idea.id === remove.suggestionId ? { ...idea, scheduled: false } : idea),
         }, 'Xóa hoạt động khỏi lịch trình', remove.title, '#lich-trinh'),
         { type: 'itinerary', change: { action: 'remove-activity', id: remove.id }, version: remove.version }, () => setRemove(null));
-      }}>Xóa hoạt động</button>
+      }}>Xóa hoạt động</Button>
     </Dialog>}
   </>;
 }
 
 export function Settings({ data, update, disabled }: { data: Demo; update: UpdateTrip; disabled?: boolean }) {
+  const phone = usePhoneLayout();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState<{ closing: boolean; version?: number }>();
@@ -212,45 +255,50 @@ export function Settings({ data, update, disabled }: { data: Demo; update: Updat
   }
   return <div className="form-page detail-page">
     <PageTitle title="Cài đặt chuyến đi" back={tripHref(data, 'tong-quan')} />
-    {editing && conflict && <section className="card field-card">
+    {editing && conflict && <Card asChild ><section className="card field-card">
       <h2>Thông tin chuyến đi đã thay đổi</h2>
       <p>{data.trip.name} · {data.trip.place || 'Chưa chọn địa điểm'} · {dateRange(data.trip)}</p>
       {data.trip.note && <p>{data.trip.note}</p>}
       <div className="button-pair">
-        <button className="secondary-button" disabled={disabled} onClick={() => loadVersion(false)}>Dùng bản máy chủ</button>
-        <button className="primary-button" disabled={disabled} onClick={() => loadVersion(true)}>Áp lại phần tôi đã sửa</button>
+        <Button variant="outline" className="secondary-button" disabled={disabled} onClick={() => loadVersion(false)}>Dùng bản máy chủ</Button>
+        <Button variant="default" className="primary-button" disabled={disabled} onClick={() => loadVersion(true)}>Áp lại phần tôi đã sửa</Button>
       </div>
-    </section>}
-    <form className="card field-card" onSubmit={save} ref={formRef}>
+    </section></Card>}
+    {phone && !owner ? <Card asChild ><section className="card field-card">
+      <h2>{data.trip.name}</h2>
+      <p>{data.trip.place || 'Chưa chọn địa điểm'} · {dateRange(data.trip)}</p>
+      <p>{data.trip.timezone || 'Asia/Ho_Chi_Minh'}</p>
+      {data.trip.note && <p className="support-message">{data.trip.note}</p>}
+    </section></Card> : <form className="card field-card" onSubmit={save} ref={formRef}>
       <h2>Thông tin chuyến đi</h2>
       <TripFields key={editing ? form.version : data.remote?.version} trip={editing ? form.values : data.trip} disabled={!editing} />
       <p>Đơn vị chi tiêu: VND</p>
-      {editing && <button className="primary-button" disabled={disabled || conflict}><Check size={18} aria-hidden /> Lưu thông tin</button>}
+      {editing && <Button variant="default" className="primary-button" disabled={disabled || conflict}><Check size={18} aria-hidden /> Lưu thông tin</Button>}
       {error && <p className="error" role="alert">{error}</p>}
       {message && <p className="positive" role="status">{message}</p>}
-    </form>
-    <section className="card field-card">
+    </form>}
+    <Card asChild ><section className="card field-card">
       <h2>Thành viên và lịch sử</h2>
-      <a className="secondary-button" href={tripHref(data, 'thanh-vien')}><Users size={17} aria-hidden /> Thành viên và phân quyền</a>
-      {owner && <a className="secondary-button" href={tripHref(data, 'loi-moi')}><Link2 size={17} aria-hidden /> Quản lý lời mời</a>}
-      <a className="secondary-button" href={tripHref(data, 'hoat-dong')}><History size={17} aria-hidden /> Hoạt động chuyến đi</a>
-      {data.remote && <a className="secondary-button" href={tripHref(data, 'tro-giup')}>Báo lỗi về chuyến đi</a>}
-    </section>
-    {owner && !data.remote?.suspended && (editing || data.trip.closed) && <section className="card field-card">
+      <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'thanh-vien')}><Users size={17} aria-hidden /> Thành viên và phân quyền</a></Button>
+      {owner && <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'loi-moi')}><Link2 size={17} aria-hidden /> Quản lý lời mời</a></Button>}
+      <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'hoat-dong')}><History size={17} aria-hidden /> Hoạt động chuyến đi</a></Button>
+      {data.remote && <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'tro-giup')}>Báo lỗi về chuyến đi</a></Button>}
+    </section></Card>
+    {owner && !data.remote?.suspended && (editing || data.trip.closed) && <Card asChild ><section className="card field-card">
       <h2>{data.trip.closed ? 'Chuyến đi đã chốt' : 'Chốt chuyến đi'}</h2>
       <p>{data.trip.closed ? 'Mở lại để tiếp tục ghi chi tiêu.' : settled ? 'Tất cả thành viên đã cân bằng. Bạn có thể chốt chuyến đi.' : 'Xác nhận các khoản chuyển và đưa số dư về 0 trước khi chốt.'}</p>
       {data.trip.closed || settled
-        ? <button className="secondary-button" disabled={disabled} onClick={() => setConfirmation({ closing: !data.trip.closed, version: data.remote?.version })}>{data.trip.closed ? <><RotateCcw size={17} aria-hidden /> Mở lại chuyến đi</> : <><LockKeyhole size={17} aria-hidden /> Chốt chuyến đi</>}</button>
-        : <a className="secondary-button" href={tripHref(data, 'so-du')}>Xem số dư</a>}
-    </section>}
-    <section className="card field-card">
+        ? <Button variant="outline" className="secondary-button" disabled={disabled} onClick={() => setConfirmation({ closing: !data.trip.closed, version: data.remote?.version })}>{data.trip.closed ? <><RotateCcw size={17} aria-hidden /> Mở lại chuyến đi</> : <><LockKeyhole size={17} aria-hidden /> Chốt chuyến đi</>}</Button>
+        : <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'so-du')}>Xem số dư</a></Button>}
+    </section></Card>}
+    <Card asChild ><section className="card field-card">
       <h2><Smartphone size={18} aria-hidden /> Cài ShareBill</h2>
       <p>Chọn <strong>Cài đặt ứng dụng</strong> trong menu trình duyệt. Trên iPhone, trong Safari chọn <strong>Chia sẻ</strong> rồi chọn <strong>Thêm vào màn hình chính</strong>.</p>
-    </section>
+    </section></Card>
     {confirmation && <Dialog title={confirmation.closing ? 'Chốt chuyến đi?' : 'Mở lại chuyến đi?'} onClose={() => setConfirmation(undefined)}>
       <p>{confirmation.closing ? 'Các khoản chi và lịch trình chuyển sang chế độ chỉ xem cho đến khi mở lại chuyến đi.' : 'Thành viên có thể tiếp tục thêm khoản chi và ghi nhận chuyển tiền.'}</p>
-      <div className="button-pair"><button className="secondary-button" onClick={() => setConfirmation(undefined)}>Quay lại</button>
-        <button className="primary-button" disabled={disabled || (confirmation.closing && !settled)} onClick={() => {
+      <div className="button-pair"><Button variant="outline" className="secondary-button" onClick={() => setConfirmation(undefined)}>Quay lại</Button>
+        <Button variant="default" className="primary-button" disabled={disabled || (confirmation.closing && !settled)} onClick={() => {
           const trip = { ...data.trip, closed: confirmation.closing };
           update(record({ ...data, trip }, confirmation.closing ? 'Chốt chuyến đi' : 'Mở lại chuyến đi', data.trip.name, '#cai-dat'),
             { type: 'close-trip', closed: confirmation.closing, version: confirmation.version }, () => {
@@ -258,7 +306,7 @@ export function Settings({ data, update, disabled }: { data: Demo; update: Updat
               setMessage('');
               setForm({ base: trip, values: trip, version: confirmation.version === undefined ? undefined : confirmation.version + 1 });
             });
-        }}>Xác nhận</button></div>
+        }}>Xác nhận</Button></div>
     </Dialog>}
   </div>;
 }

@@ -1,6 +1,18 @@
+import { Button } from './components/ui/button';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
 import { Building2, CarFront, ChevronLeft, CircleEllipsis, Compass, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { categories, type Category, type Member, money } from './model';
+import { createContext, useContext, useEffect, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { categories, type Category, type Demo, type Member, money } from './model';
+import { Avatar as AvatarRoot, AvatarFallback } from './components/ui/avatar';
+import { Dialog as DialogRoot, DialogContent, DialogTitle } from './components/ui/dialog';
+
+export const TripPageContext = createContext<{ data: Demo; openInfo: () => void; home: string } | undefined>(undefined);
+
+export function balanceTone(net: number | undefined, withoutCosts = false) {
+  if (net === undefined) return 'money-state-unavailable';
+  if (withoutCosts) return 'money-state-unassigned';
+  return net < 0 ? 'money-state-pay' : net > 0 ? 'money-state-receive' : 'money-state-balanced';
+}
 
 export const categoryIcons: Record<Category, LucideIcon> = {
   stay: Building2, food: Utensils, transport: CarFront, fun: Compass, tickets: Ticket, shopping: ShoppingBag, other: CircleEllipsis,
@@ -13,26 +25,30 @@ export function CategoryIcon({ category }: { category: Category }) {
 
 export function Avatar({ member }: { member?: Member }) {
   const [initial] = Array.from(member?.name ?? '');
-  return <span className={`avatar tone-${(member?.tone ?? 0) % 5}`} aria-hidden>{initial?.toLocaleUpperCase('vi')}</span>;
+  return <AvatarRoot className={`avatar tone-${(member?.tone ?? 0) % 5}`} aria-hidden><AvatarFallback>{initial?.toLocaleUpperCase('vi')}</AvatarFallback></AvatarRoot>;
 }
 
 export function PageTitle({ title, description, back, children }: {
   title: string; description?: string; back?: string; children?: ReactNode;
 }) {
+  const trip = useContext(TripPageContext);
+  const backHref = trip && back?.includes('/tong-quan') ? trip.home : back;
   return <div className="page-title">
-    {back && <a className="icon-button back" href={back} aria-label="Quay lại"><ChevronLeft size={22} aria-hidden /></a>}
-    <div><h1>{title}</h1>{description && <p>{description}</p>}</div>
+    {backHref && <Button asChild variant="ghost" ><a className="icon-button back" href={backHref} aria-label="Quay lại"><ChevronLeft size={22} aria-hidden /></a></Button>}
+    <div><h1>{title}</h1>{trip ? <Button variant="ghost" type="button" className="trip-context" onClick={trip.openInfo} aria-label="Thông tin chuyến đi">
+      <span>{trip.data.trip.name}</span><small data-status={trip.data.remote?.suspended ? 'suspended' : trip.data.trip.closed ? 'archived' : 'active'}>{trip.data.remote?.suspended ? 'Tạm khóa' : trip.data.trip.closed ? 'Đã chốt' : 'Đang mở'}</small>
+    </Button> : description && <p>{description}</p>}</div>
     {children}
   </div>;
 }
 
 export function SectionLinks({ sections }: { sections: { id: string; label: string }[] }) {
   return <nav className="section-links" aria-label="Đi tới mục trong trang">
-    {sections.map(({ id, label }) => <button type="button" key={id} className="pill" onClick={() => {
+    {sections.map(({ id, label }) => <Button variant="ghost" type="button" key={id} className="pill" onClick={() => {
       const heading = document.getElementById(id);
       heading?.focus({ preventScroll: true });
       heading?.scrollIntoView({ block: 'start' });
-    }}>{label}</button>)}
+    }}>{label}</Button>)}
   </nav>;
 }
 
@@ -68,38 +84,36 @@ export function Amount({ value, signed = false }: { value: number; signed?: bool
 }
 
 export function CategorySelect({ value, onChange, remote }: { value: Category; onChange: (value: Category) => void; remote?: boolean }) {
-  return <select name="category" aria-label="Danh mục" value={value} onChange={event => onChange(event.target.value as Category)}>
-    {Object.entries(categories).filter(([id]) => !remote || id !== 'fun').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-  </select>;
+  return <NativeSelect name="category" aria-label="Danh mục" value={value} onChange={event => onChange(event.target.value as Category)}>
+    {Object.entries(categories).filter(([id]) => !remote || id !== 'fun').map(([id, label]) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}
+  </NativeSelect>;
 }
 
 export const MutationFeedback = createContext<{ busy: boolean; offline?: boolean; error: string; recovery?: { label: string; href: string } }>({ busy: false, error: '' });
 
 export function Dialog({ title, onClose, children, summary, footer }: { title: string; onClose: () => void; children: ReactNode; summary?: ReactNode; footer?: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const label = useId();
+  const returnFocus = useRef(typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null);
   const feedback = useContext(MutationFeedback);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
   useEffect(() => {
     if (feedback.error || feedback.offline) scroll.current?.scrollTo({ top: 0 });
   }, [feedback.error, feedback.offline]);
-  return <dialog ref={ref} aria-labelledby={label} onCancel={event => { event.preventDefault(); if (!feedback.busy) onClose(); }}>
-    <div className="dialog-header"><h2 id={label}>{title}</h2>
-      <button type="button" className="icon-button" autoFocus disabled={feedback.busy} aria-label="Đóng" onClick={onClose}><X size={21} aria-hidden /></button>
+  return <DialogRoot open onOpenChange={open => { if (!open && !feedback.busy) onClose(); }}>
+    <DialogContent className="sharebill-dialog" data-pwa-dialog="true" aria-describedby={undefined} showCloseButton={false}
+      onCloseAutoFocus={event => { event.preventDefault(); if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true }); }}
+      onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => { if (feedback.busy) event.preventDefault(); }}>
+    <div className="dialog-header"><DialogTitle>{title}</DialogTitle>
+      <Button variant="ghost" type="button" className="icon-button" autoFocus disabled={feedback.busy} aria-label="Đóng" onClick={onClose}><X size={21} aria-hidden /></Button>
     </div>
     {summary && <div className="dialog-summary">{summary}</div>}
     <div className="dialog-scroll" ref={scroll}>
       {feedback.busy && <p role="status">Đang lưu…</p>}
       {feedback.offline && !feedback.busy && <p role="status">Cần kết nối mạng để gửi thao tác. Bạn có thể đóng cửa sổ này.</p>}
       {feedback.error && <p className="inline-note error" role="alert">{feedback.error}</p>}
-      {feedback.recovery && <a className="secondary-button" href={feedback.recovery.href}>{feedback.recovery.label}</a>}
+      {feedback.recovery && <Button asChild variant="outline" ><a className="secondary-button" href={feedback.recovery.href}>{feedback.recovery.label}</a></Button>}
       <div className="dialog-content" inert={feedback.busy || feedback.offline || undefined}>{children}</div>
     </div>
     {footer && <div className="dialog-footer" inert={feedback.busy || feedback.offline || undefined}>{footer}</div>}
-  </dialog>;
+    </DialogContent>
+  </DialogRoot>;
 }

@@ -1,9 +1,13 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
 
 import { Link2, Settings2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { balances, canWrite, isOwner, nameOf, newId, ownerOf, record, viewerOf, type Demo, type Member } from './model';
-import { Amount, Avatar, Dialog, Empty, PageTitle } from './ui';
+import { Amount, Avatar, balanceTone, Dialog, Empty, PageTitle } from './ui';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { PaymentQrCard } from './payments';
 import { tripHref } from './workspace-route';
@@ -56,15 +60,15 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
 
   return <>
     <PageTitle title="Thành viên & phân quyền" description={data.trip.name}>
-      {canEdit && <a className="primary-button compact" href={tripHref(data, 'loi-moi')}><UserPlus size={18} aria-hidden /> Mời bạn</a>}
+      {canEdit && <Button asChild variant="default" ><a className="primary-button compact" href={tripHref(data, 'loi-moi')}><UserPlus size={18} aria-hidden /> Mời bạn</a></Button>}
     </PageTitle>
     <div className="section-heading"><h2><Users size={20} aria-hidden /> Danh sách thành viên</h2>
-      {canEdit && !groupEqual && <button className="secondary-button" onClick={() => edit('new')}><UserPlus size={17} aria-hidden /> Thêm người</button>}</div>
+      {canEdit && !groupEqual && <Button variant="outline" className="secondary-button" onClick={() => edit('new')}><UserPlus size={17} aria-hidden /> Thêm người</Button>}</div>
     {!groupEqual && <div className="segmented compact-segments" aria-label="Loại thành viên">
-      <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Người chia tiền</button>
-      <button aria-pressed={filter === 'linked'} onClick={() => setFilter('linked')}>Tài khoản truy cập</button>
+      <Button variant="ghost" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Người chia tiền</Button>
+      <Button variant="ghost" aria-pressed={filter === 'linked'} onClick={() => setFilter('linked')}>Tài khoản truy cập</Button>
     </div>}
-    {data.remote && (groupEqual || filter === 'linked') ? accounts : <div className="card rows">
+    {data.remote && (groupEqual || filter === 'linked') ? accounts : <Card className="card rows">
       {!members.length && <Empty>Chưa có tài khoản truy cập.</Empty>}
       {members.map(member => {
         const id = member.id;
@@ -74,32 +78,32 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
           <div className="row-text"><strong>{nameOf(data, id)}{id === viewerOf(data) ? ' (bạn)' : ''}</strong>
             <span>{member.inactive ? 'Ngừng sử dụng' : id === ownerOf(data) ? 'Chủ chuyến' : member.linked ? 'Đã liên kết tài khoản' : 'Chưa có tài khoản'}</span>
           </div>
-          <span className="row-end member-money">{net === undefined ? 'Chưa đủ dữ liệu' : <>
+          <span className={'row-end member-money ' + balanceTone(net)}>{net === undefined ? 'Chưa đủ dữ liệu' : <>
             <small>{net < 0 ? 'Cần trả' : net > 0 ? 'Được nhận' : 'Đã cân bằng'}</small>
             <strong className={net > 0 ? 'positive' : net < 0 ? 'negative' : 'muted'}><Amount value={Math.abs(net)} /></strong>
           </>}</span>
-          {(data.remote ? canEdit : owner) && <button className="icon-button member-settings" aria-label={'Quản lý ' + nameOf(data, id)} onClick={() => edit(member)}><Settings2 size={18} aria-hidden /></button>}
+          {(data.remote ? canEdit : owner) && <Button variant="ghost" className="icon-button member-settings" aria-label={'Quản lý ' + nameOf(data, id)} onClick={() => edit(member)}><Settings2 size={18} aria-hidden /></Button>}
         </div>;
       })}
-    </div>}
+    </Card>}
     <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
-    <section className="card field-card">
+    <Card asChild ><section className="card field-card">
       <h2><ShieldCheck size={20} aria-hidden /> Quyền trong chuyến</h2>
       <p>Chủ chuyến: <strong>{data.remote && !data.ownerId ? 'Chủ chuyến' : nameOf(data, ownerOf(data))}</strong></p>
-    </section>
+    </section></Card>
     {editing && !confirm && <Dialog title={selected ? 'Quản lý ' + nameOf(data, selected.id) : 'Thêm người chia tiền'} onClose={() => setEditing(null)}>
       {canEdit && <form className="field-card dialog-fields" onSubmit={save}>
-        <label>Tên hiển thị<input name="name" defaultValue={selected?.name} maxLength={80} required /></label>
+        <Label>Tên hiển thị<Input name="name" defaultValue={selected?.name} maxLength={80} required /></Label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary-button">{selected ? 'Lưu tên' : 'Thêm thành viên'}</button>
+        <Button variant="default" className="primary-button">{selected ? 'Lưu tên' : 'Thêm thành viên'}</Button>
       </form>}
       {selected && selected.id !== ownerOf(data) && <div className="member-actions">
-        {!data.remote && canEdit && !selected.inactive && !selected.linked && <button className="secondary-button" onClick={() => apply('link')}><Link2 size={17} aria-hidden /> Liên kết tài khoản mẫu</button>}
-        {!data.remote && selected.linked && <button className="secondary-button" onClick={() => setConfirm('unlink')}>Gỡ tài khoản</button>}
+        {!data.remote && canEdit && !selected.inactive && !selected.linked && <Button variant="outline" className="secondary-button" onClick={() => apply('link')}><Link2 size={17} aria-hidden /> Liên kết tài khoản mẫu</Button>}
+        {!data.remote && selected.linked && <Button variant="outline" className="secondary-button" onClick={() => setConfirm('unlink')}>Gỡ tài khoản</Button>}
         {canEdit && (selected.inactive
-          ? <button className="secondary-button" onClick={() => apply('activate')}>Khôi phục thành viên</button>
-          : <button className="secondary-button" onClick={() => setConfirm('inactive')}>Ngừng dùng để chia tiền</button>)}
-        {!data.remote && canEdit && selected.linked && !selected.inactive && <button className="danger-button" onClick={() => setConfirm('owner')}>Chuyển quyền chủ chuyến</button>}
+          ? <Button variant="outline" className="secondary-button" onClick={() => apply('activate')}>Khôi phục thành viên</Button>
+          : <Button variant="outline" className="secondary-button" onClick={() => setConfirm('inactive')}>Ngừng dùng để chia tiền</Button>)}
+        {!data.remote && canEdit && selected.linked && !selected.inactive && <Button variant="destructive" className="danger-button" onClick={() => setConfirm('owner')}>Chuyển quyền chủ chuyến</Button>}
       </div>}
       {selected?.id === ownerOf(data) && !canEdit && <p>Chuyến đã chốt. Mở lại chuyến để sửa thông tin.</p>}
     </Dialog>}
@@ -107,7 +111,7 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
       <p>{confirm === 'owner' ? selected.name + ' sẽ quản lý chuyến đi. Vai trò hiện tại của bạn sẽ chuyển thành thành viên.'
         : confirm === 'unlink' ? selected.name + ' sẽ mất quyền truy cập với tài khoản mẫu. Chi phí và số dư hiện tại được giữ lại.'
         : selected.name + ' sẽ không xuất hiện khi tạo khoản chi mới. Chi phí và số dư hiện tại được giữ lại.'}</p>
-      <div className="button-pair"><button className="secondary-button" onClick={() => setConfirm(null)}>Quay lại</button><button className="danger-button" onClick={() => apply(confirm)}>Xác nhận</button></div>
+      <div className="button-pair"><Button variant="outline" className="secondary-button" onClick={() => setConfirm(null)}>Quay lại</Button><Button variant="destructive" className="danger-button" onClick={() => apply(confirm)}>Xác nhận</Button></div>
     </Dialog>}
   </>;
 }

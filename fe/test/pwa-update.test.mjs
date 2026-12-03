@@ -109,7 +109,16 @@ test('an update waits for a saving operation and an open dialog to finish', asyn
     document.querySelector('.workspace').removeAttribute('data-pwa-busy');
   });
   await waiting(page);
-  await page.evaluate(() => document.querySelector('dialog').remove());
+  await page.evaluate(() => {
+    document.querySelector('dialog').remove();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.dataset.pwaDialog = 'true';
+    dialog.textContent = 'Reviewing a shadcn payment dialog';
+    document.body.append(dialog);
+  });
+  await waiting(page);
+  await page.evaluate(() => document.querySelector('[data-pwa-dialog]').remove());
   await reloaded(page);
 });
 

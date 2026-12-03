@@ -1,4 +1,7 @@
 'use client';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
+import { Button } from './components/ui/button';
 
 import { useEffect, useState } from 'react';
 import { Dialog } from './ui';
@@ -14,6 +17,9 @@ export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
   const [result, setResult] = useState<{ apps: BankApp[]; bank: Bank; returnUrl: string }>();
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
+  const [search, setSearch] = useState('');
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  const apps = result?.apps.filter(app => normalize(app.appName + ' ' + app.appId).includes(normalize(search.trim()))) ?? [];
   const transfer = vietQrTransfer(payload);
   useEffect(() => {
     const controller = new AbortController();
@@ -43,14 +49,16 @@ export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
     {result && <>
       <p>Chuyển tới {transfer.accountNumber} · {result.bank.shortName}.</p>
       <p>Chuyển xong, bấm “Quay lại App trước” để xác nhận.</p>
-      <div className="bank-app-list">{result.apps.map(app => {
+      <Label>Tìm ngân hàng<Input type="search" aria-label="Tìm ngân hàng" placeholder="Tên hoặc mã ngân hàng" value={search} onChange={event => setSearch(event.target.value)} /></Label>
+      {!apps.length && <p role="status">Chưa tìm thấy ngân hàng phù hợp.</p>}
+      <div className="bank-app-list">{apps.map(app => {
         const query = new URLSearchParams({ app: app.appId, ba: transfer.accountNumber + '@' + result.bank.code.toLowerCase(),
           am: String(amount), tn: transfer.content || 'ShareBill', url: result.returnUrl });
         if (transfer.accountName) query.set('bn', transfer.accountName);
-        return <a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} rel="noreferrer">{app.appName}</a>;
+        return <Button asChild variant="outline" key={app.appId}><a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} rel="noreferrer">{app.appName}</a></Button>;
       })}</div>
     </>}
     {!result && !error && <p role="status">Đang tải danh sách ngân hàng…</p>}
-    {error && <><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tải lại</button></>}
+    {error && <><p role="alert">{error}</p><Button variant="outline" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tải lại</Button></>}
   </Dialog>;
 }

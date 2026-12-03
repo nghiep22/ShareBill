@@ -1,4 +1,12 @@
 'use client';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
+import { Button } from './components/ui/button';
+import { Textarea } from './components/ui/textarea';
+import { Badge } from './components/ui/badge';
+import { Checkbox } from './components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from './components/ui/radio-group';
 
 import { Camera, Check, ImagePlus, Pencil, ReceiptText, Trash2, X } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
@@ -285,24 +293,24 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
       form={{ ref: form, onChange: () => { if (error) setError(undefined); }, onSubmit: save }}
       header={<>
         <PageTitle title={expense ? 'Sửa khoản chi' : 'Thêm khoản chi'} description={data.trip.name} back={back} />
-        <div className="card expense-total-field" id="expense-total" tabIndex={-1}>
-          <label htmlFor="expense-amount">Số tiền đã trả</label>
+        <Card className="card expense-total-field" id="expense-total" tabIndex={-1}>
+          <Label htmlFor="expense-amount">Số tiền đã trả</Label>
           <div className="money-field">
-            <input id="expense-amount" placeholder="0" inputMode="numeric" value={amount} required aria-invalid={invalid.includes('amount') || error?.section === 'total'}
+            <Input id="expense-amount" placeholder="0" inputMode="numeric" value={amount} required aria-invalid={invalid.includes('amount') || error?.section === 'total'}
               onChange={event => enterMoney('amount', event.target.value, setAmount)} />
             <span>VND</span>
           </div>
           {error?.section === 'total' ? errorIn('total') : invalid.includes('amount') && <p className="inline-note error" role="alert">Nhập số nguyên, ví dụ 150.000.</p>}
-        </div>
+        </Card>
       </>}
-      footer={<div className="form-action"><button type="submit" className="primary-button" disabled={reading || disabled || conflict}>
+      footer={<div className="form-action"><Button variant="default" type="submit" className="primary-button" disabled={reading || disabled || conflict}>
         <Check size={19} aria-hidden /> Lưu khoản chi{total > 0 && ' · ' + money(total)}
-      </button></div>}>
-    {device && savedDraft && <section className="card field-card">
+      </Button></div>}>
+    {device && savedDraft && <Card asChild ><section className="card field-card">
       <h2>Bản nháp trên thiết bị</h2>
       <p>Cập nhật lúc {new Date(savedDraft.at).toLocaleString('vi-VN')}. Kiểm tra lại người trả, người chia và số tiền trước khi gửi.</p>
       <div className="button-pair">
-        <button type="button" className="secondary-button" onClick={() => {
+        <Button variant="outline" type="button" className="secondary-button" onClick={() => {
           const value = savedDraft.value;
           setFields(value.fields);
           setAmount(value.amount);
@@ -314,14 +322,14 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
           setExact(value.exact);
           setInvalid([]);
           setSavedDraft(undefined);
-        }}>Tiếp tục bản nháp</button>
-        <button type="button" className="text-button" onClick={() => {
+        }}>Tiếp tục bản nháp</Button>
+        <Button variant="ghost" type="button" className="text-button" onClick={() => {
           void clearExpenseDraft(device).then(() => setSavedDraft(undefined), () => setDraftError(true));
-        }}>Xóa bản nháp</button>
+        }}>Xóa bản nháp</Button>
       </div>
-    </section>}
+    </section></Card>}
     {device && draftError && <p className="inline-note error" role="status">Thiết bị chưa lưu hoặc đọc được bản nháp. Bản nhập vẫn ở tab này; hãy giữ tab mở tới khi lưu khoản chi thành công.</p>}
-    {conflict && latest && <section className="card field-card" aria-label="Xung đột khoản chi">
+    {conflict && latest && <Card asChild ><section className="card field-card" aria-label="Xung đột khoản chi">
       <h2>Bản trên máy chủ đã thay đổi</h2>
       <p>Bản nhập vẫn ở bên dưới. Hãy chọn dữ liệu để tiếp tục, rồi kiểm tra trước khi lưu.</p>
       <details open><summary>Bản mới nhất trên máy chủ</summary>
@@ -332,54 +340,54 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
         <p>{latest.receipts?.length ?? 0} ảnh hóa đơn</p>
       </details>
       {canEditExpense(data, latest) ? <div className="button-pair">
-        <button className="secondary-button" type="button" disabled={reading || disabled} onClick={() => loadVersion(false)}>Dùng bản máy chủ</button>
-        <button className="primary-button" type="button" disabled={reading || disabled} onClick={() => loadVersion(true)}>Áp lại phần tôi đã sửa</button>
+        <Button variant="outline" className="secondary-button" type="button" disabled={reading || disabled} onClick={() => loadVersion(false)}>Dùng bản máy chủ</Button>
+        <Button variant="default" className="primary-button" type="button" disabled={reading || disabled} onClick={() => loadVersion(true)}>Áp lại phần tôi đã sửa</Button>
       </div> : <p>Khoản chi hiện chuyển sang chế độ chỉ xem.</p>}
-    </section>}
+    </section></Card>}
       <div className="expense-entry">
         <div className="expense-basics form-stack">
-          <div className="card field-card" id="expense-details" tabIndex={-1}>
+          <Card className="card field-card" id="expense-details" tabIndex={-1}>
             {errorIn('details')}
-            <label>Tên khoản chi<input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></label>
-          </div>
-          <fieldset className="card field-card" id="expense-payer" tabIndex={-1}>
+            <Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label>
+          </Card>
+          <Card asChild ><fieldset className="card field-card" id="expense-payer" tabIndex={-1}>
             <legend>Ai đã trả tiền?</legend>
             {errorIn('payer')}
-            <div className="payer-options">
-              {eligible.filter(member => active.some(person => person.id === member.id) || member.id === expense?.payer).map(member => <label className="payer-option" key={member.id}>
-                <input type="radio" name="payer" value={member.id} checked={payer === member.id} onChange={() => setPayer(member.id)} />
+            <RadioGroup className="payer-options" name="payer" value={payer} onValueChange={setPayer} aria-label="Người trả">
+              {eligible.filter(member => active.some(person => person.id === member.id) || member.id === expense?.payer).map(member => <Label className="payer-option" key={member.id}>
+                <RadioGroupItem value={member.id} />
                 <Avatar member={member} /><span>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{!active.some(person => person.id === member.id) ? groupEqual ? ' · Đã rời nhóm' : ' · Ngừng dùng' : ''}</span>
-              </label>)}
-            </div>
-          </fieldset>
+              </Label>)}
+            </RadioGroup>
+          </fieldset></Card>
         </div>
-        {automatic ? <section className="card field-card" aria-label="Chia đều tự động" id="expense-split" tabIndex={-1}>
+        {automatic ? <Card asChild ><section className="card field-card" aria-label="Chia đều tự động" id="expense-split" tabIndex={-1}>
           <h2>Khoản cũ chia đều cho cả nhóm</h2>
           {errorIn('split')}
-          <button type="button" className="secondary-button" onClick={() => { setSelected(active.map(member => member.id)); setMode('equal'); setCustomSplit(true); }}>Chọn người cho khoản này</button>
-          <a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền của từng người</a>
-        </section> : <fieldset className="card field-card" id="expense-split" tabIndex={-1}>
+          <Button variant="outline" type="button" className="secondary-button" onClick={() => { setSelected(active.map(member => member.id)); setMode('equal'); setCustomSplit(true); }}>Chọn người cho khoản này</Button>
+          <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền của từng người</a></Button>
+        </section></Card> : <Card asChild ><fieldset className="card field-card" id="expense-split" tabIndex={-1}>
           <legend>Chia cho ai?</legend>
           {errorIn('split')}
           <div className="split-heading"><span>{ids.length} người được chia</span>
-            <button type="button" className="text-button" onClick={() => setSelected(active.every(member => selected.includes(member.id)) ? [] : [...new Set([...selected, ...active.map(member => member.id)])])}>
+            <Button variant="ghost" type="button" className="text-button" onClick={() => setSelected(active.every(member => selected.includes(member.id)) ? [] : [...new Set([...selected, ...active.map(member => member.id)])])}>
               {active.every(member => selected.includes(member.id)) ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-            </button></div>
+            </Button></div>
           <div className="segmented" aria-label="Cách chia">
-            <button type="button" aria-pressed={mode === 'equal'} onClick={() => setMode('equal')}>Chia đều</button>
-            <button type="button" aria-pressed={mode === 'exact'} onClick={() => {
+            <Button variant="ghost" type="button" aria-pressed={mode === 'equal'} onClick={() => setMode('equal')}>Chia đều</Button>
+            <Button variant="ghost" type="button" aria-pressed={mode === 'exact'} onClick={() => {
               if (mode === 'equal' && !Object.keys(exact).length) setExact(Object.fromEntries(Object.entries(shares).map(([id, share]) => [id, String(share)])));
               setMode('exact');
-            }}>Nhập từng phần</button>
+            }}>Nhập từng phần</Button>
           </div>
           <div className="split-list">
             {eligible.map(member => <div className="split-row" aria-label={'Phần chia dự kiến của ' + nameOf(data, member.id)} key={member.id}>
-              <label><input type="checkbox" checked={selected.includes(member.id)} onChange={e =>
-                setSelected(e.target.checked ? [...selected, member.id] : selected.filter(id => id !== member.id))
-              } /><Avatar member={member} /> {nameOf(data, member.id)}{!active.some(person => person.id === member.id) && <small>{groupEqual ? 'Đã rời nhóm' : 'Ngừng dùng'}</small>}</label>
+              <Label><Checkbox checked={selected.includes(member.id)} onCheckedChange={checked =>
+                setSelected(checked === true ? [...selected, member.id] : selected.filter(id => id !== member.id))
+              } /><Avatar member={member} /> {nameOf(data, member.id)}{!active.some(person => person.id === member.id) && <small>{groupEqual ? 'Đã rời nhóm' : 'Ngừng dùng'}</small>}</Label>
               {selected.includes(member.id) && (mode === 'equal'
                 ? <strong><span className="split-caption">Phải chịu </span><Amount value={shares[member.id]} /></strong>
-                : <input className="split-input" aria-label={'Phần chia của ' + nameOf(data, member.id)} aria-invalid={invalid.includes(member.id)} inputMode="numeric" placeholder="0"
+                : <Input className="split-input" aria-label={'Phần chia của ' + nameOf(data, member.id)} aria-invalid={invalid.includes(member.id)} inputMode="numeric" placeholder="0"
                   value={exact[member.id] ?? ''}
                   onChange={e => enterMoney(member.id, e.target.value, value => setExact(current => ({ ...current, [member.id]: value })))} />
               )}
@@ -392,45 +400,45 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
           {mode === 'exact' && <p className={'inline-note ' + (difference ? 'error' : 'positive')} aria-live="polite">
             Đã chia {money(assigned)} / {money(total)}. {difference > 0 ? 'Còn thiếu ' + money(difference) : difference < 0 ? 'Vượt ' + money(-difference) : 'Tổng phần chia đã khớp.'}
           </p>}
-        </fieldset>}
+        </fieldset></Card>}
       </div>
-      <section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
+      <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
         <h2>Ảnh hóa đơn <span className="optional">(tùy chọn)</span></h2>
         {errorIn('receipts')}
         <p>Tối đa 3 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MiB.</p>
-        <input type="file" accept={receiptTypes.join(',')} multiple hidden disabled={reading || disabled} ref={filePicker} onChange={attach} aria-label="Tệp ảnh hóa đơn" />
-        <input type="file" accept={receiptTypes.join(',')} capture="environment" hidden disabled={reading || disabled} ref={cameraPicker} onChange={attach} aria-label="Máy ảnh hóa đơn" />
+        <Input type="file" accept={receiptTypes.join(',')} multiple hidden disabled={reading || disabled} ref={filePicker} onChange={attach} aria-label="Tệp ảnh hóa đơn" />
+        <Input type="file" accept={receiptTypes.join(',')} capture="environment" hidden disabled={reading || disabled} ref={cameraPicker} onChange={attach} aria-label="Máy ảnh hóa đơn" />
         {receipts.length > 0 && <div className="receipt-grid">{receipts.map(receipt => <div key={receipt.id} className="receipt-item">
           <PaymentImage receipt={receipt} actions={receiptActions} label={receipt.name} onOpen={() => setImage(receipt)} />
-          <button type="button" className="icon-button receipt-remove" disabled={reading || disabled} aria-label={'Bỏ ảnh ' + receipt.name} onClick={() => void removeReceipt(receipt)}><X size={18} aria-hidden /></button>
+          <Button variant="ghost" type="button" className="icon-button receipt-remove" disabled={reading || disabled} aria-label={'Bỏ ảnh ' + receipt.name} onClick={() => void removeReceipt(receipt)}><X size={18} aria-hidden /></Button>
         </div>)}</div>}
         {receipts.length < 3 && (!data.remote || receiptActions) && <div className="button-pair">
-          <button type="button" className="secondary-button" disabled={reading || disabled} onClick={() => filePicker.current?.click()}><ImagePlus size={18} aria-hidden /> Tải ảnh hóa đơn</button>
-          <button type="button" className="secondary-button" disabled={reading || disabled} onClick={() => cameraPicker.current?.click()}><Camera size={18} aria-hidden /> Chụp ảnh</button>
+          <Button variant="outline" type="button" className="secondary-button" disabled={reading || disabled} onClick={() => filePicker.current?.click()}><ImagePlus size={18} aria-hidden /> Tải ảnh hóa đơn</Button>
+          <Button variant="outline" type="button" className="secondary-button" disabled={reading || disabled} onClick={() => cameraPicker.current?.click()}><Camera size={18} aria-hidden /> Chụp ảnh</Button>
         </div>}
         {data.remote && !receiptActions && <p role="status">Cần kết nối mạng để tải ảnh hóa đơn.</p>}
         {reading && <p role="status">{progress}</p>}
         {receiptError && <p className="error" role="alert">{receiptError}</p>}
         {receiptError && receiptActions && retryFile.current.length > 0 &&
-          <button type="button" className="secondary-button" disabled={reading || disabled} onClick={() => void addImages(retryFile.current)}>Thử tải ảnh lại</button>}
-      </section>
+          <Button variant="outline" type="button" className="secondary-button" disabled={reading || disabled} onClick={() => void addImages(retryFile.current)}>Thử tải ảnh lại</Button>}
+      </section></Card>
       <details className="card optional-fields" open={!data.remote}>
         <summary>Thêm thông tin</summary>
-        <div className="field-card">
+        <Card className="field-card">
         <div className="field-pair">
-          <label>Ngày chi<input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></label>
-          <label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></label>
+          <Label>Ngày chi<Input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></Label>
+          <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>
         </div>
-        <label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><textarea name="note" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></label>
-        </div>
+        <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
+        </Card>
       </details>
     </MoneyScreen>
     {image && <Dialog title="Ảnh hóa đơn" onClose={() => setImage(null)}><PaymentImage receipt={image} actions={receiptActions} label={image.name} /></Dialog>}
     {outsideDate && <Dialog title="Ngày chi nằm ngoài ngày của chuyến" onClose={() => setOutsideDate(undefined)}>
       <p>Khoản chi ngày {dateLabel(outsideDate.date)} sẽ được ghi vào chuyến {data.trip.name}.</p>
       <div className="button-pair">
-        <button className="secondary-button" onClick={() => setOutsideDate(undefined)}>Kiểm tra lại</button>
-        <button className="primary-button" disabled={disabled || conflict} onClick={() => persist(outsideDate)}>Lưu với ngày này</button>
+        <Button variant="outline" className="secondary-button" onClick={() => setOutsideDate(undefined)}>Kiểm tra lại</Button>
+        <Button variant="default" className="primary-button" disabled={disabled || conflict} onClick={() => persist(outsideDate)}>Lưu với ngày này</Button>
       </div>
     </Dialog>}
   </>;
@@ -457,48 +465,48 @@ export function ExpenseDetail({ data, expense, update, receiptActions }: { data:
 
   return <MoneyScreen className="form-page detail-page" label="Phần chia và hóa đơn của khoản chi" header={<>
     <PageTitle title="Chi tiết khoản chi" back={tripHref(data, 'chi-tieu')}>
-      {editable && <a className="secondary-button compact" href={editHref} aria-label="Sửa khoản chi">
+      {editable && <Button asChild variant="outline" ><a className="secondary-button compact" href={editHref} aria-label="Sửa khoản chi">
         <Pencil size={17} aria-hidden /> Sửa
-      </a>}
+      </a></Button>}
     </PageTitle>
-    <div className="card money-summary"><span>Số tiền đã trả</span><strong><Amount value={expense.amount} /></strong></div>
+    <Card className="card money-summary"><span>Số tiền đã trả</span><strong><Amount value={expense.amount} /></strong></Card>
     <SectionLinks sections={[{ id: 'bill-shares', label: 'Phần chia' }, { id: 'bill-receipts', label: 'Hóa đơn' }]} />
   </>}>
-    <section className="card field-card detail-summary">
+    <Card asChild ><section className="card field-card detail-summary">
       <CategoryIcon category={expense.category} />
       <h2>{expense.title}</h2>
       <p>{nameOf(data, expense.payer)} đã trả · {dateLabel(expense.date)}</p>
-      <span className={'tag ' + (expense.voided ? '' : 'mint')}>{expense.voided ? 'Đã hủy' : categories[expense.category]}</span>
+      <Badge className={'tag ' + (expense.voided ? '' : 'mint')}>{expense.voided ? 'Đã hủy' : categories[expense.category]}</Badge>
       {expense.note && <p className="expense-note"><ReceiptText size={17} aria-hidden /> {expense.note}</p>}
       {expense.voidReason && <p>Lý do hủy: {expense.voidReason}</p>}
       <p>{expense.createdBy && 'Được tạo bởi ' + nameOf(data, expense.createdBy)}{expense.editedBy && ' · Sửa lần cuối bởi ' + nameOf(data, expense.editedBy)}</p>
-    </section>
+    </section></Card>
     <section aria-labelledby="bill-shares">
-      <div className="section-heading"><h2 id="bill-shares" tabIndex={-1}>Mỗi người phải chịu</h2><span className="tag">{expense.mode === 'equal' ? 'Chia đều' : 'Theo số tiền'}</span></div>
+      <div className="section-heading"><h2 id="bill-shares" tabIndex={-1}>Mỗi người phải chịu</h2><Badge className="tag">{expense.mode === 'equal' ? 'Chia đều' : 'Theo số tiền'}</Badge></div>
       {!shares && <p className="inline-note error" role="alert">Chưa đủ dữ liệu phần chia. Tải lại khoản chi để kiểm tra.</p>}
-      <div className="card rows">{data.members.filter(member => shares && Object.hasOwn(shares, member.id)).map(member =>
+      <Card className="card rows">{data.members.filter(member => shares && Object.hasOwn(shares, member.id)).map(member =>
         <div key={member.id} className="list-row" aria-label={'Phần phải chịu của ' + nameOf(data, member.id)}><Avatar member={member} /><span className="row-text"><strong>{nameOf(data, member.id)}{member.id === viewerOf(data) && ' (bạn)'}</strong><span>{member.id === expense.payer ? 'Người đã ứng tiền' : 'Phần được chia'}{!active.some(person => person.id === member.id) && (data.remote?.sharingMode === 'group-equal' ? ' · Đã rời nhóm' : ' · Ngừng dùng')}</span></span>
           <strong className="row-end"><Amount value={shares![member.id]} /></strong></div>
-      )}</div>
-      <a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền còn cần trả / được nhận</a>
+      )}</Card>
+      <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền còn cần trả / được nhận</a></Button>
     </section>
-    <section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi">
-      <h2 id="bill-receipts" tabIndex={-1}><ReceiptText size={18} aria-hidden /> Ảnh hóa đơn <span className="tag">{receipts.length}/3 ảnh</span></h2>
+    <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi">
+      <h2 id="bill-receipts" tabIndex={-1}><ReceiptText size={18} aria-hidden /> Ảnh hóa đơn <Badge className="tag">{receipts.length}/3 ảnh</Badge></h2>
       {receipts.length ? <>
         <div className="receipt-grid">{receipts.map(receipt => <PaymentImage key={receipt.id} receipt={receipt} actions={receiptActions} label={receipt.name} onOpen={() => setImage(receipt)} />)}</div>
       </> : <p>Khoản chi này chưa có ảnh hóa đơn.</p>}
-      {editable && <a className="secondary-button" href={receiptsHref}>
+      {editable && <Button asChild variant="outline" ><a className="secondary-button" href={receiptsHref}>
         <ImagePlus size={18} aria-hidden /> {receipts.length ? 'Quản lý ảnh hóa đơn' : 'Thêm ảnh hóa đơn'}
-      </a>}
-    </section>
+      </a></Button>}
+    </section></Card>
     {!expense.voided && <ShareRepaymentQrs data={data} expense={expense} actions={receiptActions} />}
-    {editable && <button className="danger-button detail-danger" onClick={() => { setError(''); setVoiding(true); }}><Trash2 size={17} aria-hidden /> Hủy khoản chi</button>}
+    {editable && <Button variant="destructive" className="danger-button detail-danger" onClick={() => { setError(''); setVoiding(true); }}><Trash2 size={17} aria-hidden /> Hủy khoản chi</Button>}
     {voiding && <Dialog title="Hủy khoản chi?" onClose={() => setVoiding(false)}>
       <p>{nameOf(data, expense.payer)} đã trả {money(expense.amount)} cho khoản này. Số dư của nhóm sẽ được tính lại.</p>
       <form className="field-card dialog-fields" onSubmit={voidExpense}>
-        <label>Lý do hủy<input name="reason" maxLength={300} required /></label>
+        <Label>Lý do hủy<Input name="reason" maxLength={300} required /></Label>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="button-pair"><button type="button" className="secondary-button" onClick={() => setVoiding(false)}>Quay lại</button><button className="danger-button">Xác nhận hủy</button></div>
+        <div className="button-pair"><Button variant="outline" type="button" className="secondary-button" onClick={() => setVoiding(false)}>Quay lại</Button><Button variant="destructive" className="danger-button">Xác nhận hủy</Button></div>
       </form>
     </Dialog>}
     {image && <Dialog title="Ảnh hóa đơn" onClose={() => setImage(null)}><PaymentImage receipt={image} actions={receiptActions} label={image.name} /></Dialog>}

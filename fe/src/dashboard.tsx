@@ -1,4 +1,10 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
+import { Badge } from './components/ui/badge';
 
 import {
   ArrowDownLeft, ArrowDownUp, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight,
@@ -9,7 +15,7 @@ import {
   activeExpenses, balances, canWrite, categories, dateLabel, dateRange, isOwner, memberFor, money, nameOf, netLabel,
   newId, record, settlementStatus, sharingMembers, suggestions, today, viewerOf, type Demo, type Expense, type Receipt, type Settlement, type Transfer,
 } from './model';
-import { Amount, Avatar, CategoryIcon, Dialog, Empty, MoneyScreen, PageTitle, SectionLinks } from './ui';
+import { Amount, Avatar, balanceTone, CategoryIcon, Dialog, Empty, MoneyScreen, PageTitle, SectionLinks } from './ui';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { PaymentImage, PaymentImagePicker, PaymentQrCard } from './payments';
 import { TransferQr } from './transfer-qr';
@@ -17,6 +23,8 @@ import { ShareRepaymentQrs } from './share-repayments';
 import { tripHref } from './workspace-route';
 import { financialSnapshot, transferLimit } from './finance-view';
 import { maximumMoney, parsePositiveMoney } from './money-input';
+import { usePhoneLayout } from './responsive';
+import { StartGuide } from './start-guide';
 
 const sortExpenses = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
 
@@ -55,7 +63,7 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
   const pending = data.remote?.pendingCount ?? data.settlements.filter(item => settlementStatus(item) === 'pending').length;
   return <MoneyScreen label="Thông tin chuyến đi và giao dịch gần đây" header={<>
     <PageTitle title="Tổng quan">
-      {canWrite(data) && <a className="primary-button compact overview-add" href={tripHref(data, 'them-khoan-chi')} aria-label="Thêm khoản chi"><Plus size={20} aria-hidden /> <span>Thêm khoản chi</span></a>}
+      {canWrite(data) && <Button asChild variant="default" ><a className="primary-button compact overview-add" href={tripHref(data, 'them-khoan-chi')} aria-label="Thêm khoản chi"><Plus size={20} aria-hidden /> <span>Thêm khoản chi</span></a></Button>}
     </PageTitle>
     <div className="summary-grid overview-summary" aria-label="Tóm tắt chi tiêu">
       <a className="summary-card summary-total" href={tripHref(data, 'chi-tieu')}>
@@ -75,10 +83,10 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
       </a>
     </div>
   </>}>
-    <section className="trip-card overview-cover" aria-label="Thông tin chuyến đi">
+    <Card asChild ><section className="trip-card overview-cover" aria-label="Thông tin chuyến đi">
       <div className={'trip-cover' + (trip.cover ? '' : ' cover-plain')}>
         <div className="trip-cover-top">
-          <a className="icon-button cover-settings" href={tripHref(data, 'cai-dat')} aria-label="Cài đặt chuyến đi"><Settings2 size={20} aria-hidden /></a>
+          <Button asChild variant="ghost" ><a className="icon-button cover-settings" href={tripHref(data, 'cai-dat')} aria-label="Cài đặt chuyến đi"><Settings2 size={20} aria-hidden /></a></Button>
         </div>
         <div className="trip-cover-text">
           {trip.place && <p><MapPin size={15} aria-hidden /> {trip.place}</p>}
@@ -94,27 +102,27 @@ export function Overview({ data, loadingExpenses, loadingTransfers }: { data: De
           <strong>{members.length} thành viên</strong>
         </a>
         <div className="trip-quick-links">
-          {canWrite(data) && isOwner(data) && <a className="soft-button invite-shortcut" href={tripHref(data, 'loi-moi')}><UserPlus size={17} aria-hidden /> Mời bạn</a>}
-          <a className="secondary-button" href={tripHref(data, 'lich-trinh')}><CalendarDays size={17} aria-hidden /> Lịch trình</a>
+          {canWrite(data) && isOwner(data) && <Button asChild variant="secondary" ><a className="soft-button invite-shortcut" href={tripHref(data, 'loi-moi')}><UserPlus size={17} aria-hidden /> Mời bạn</a></Button>}
+          <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'lich-trinh')}><CalendarDays size={17} aria-hidden /> Lịch trình</a></Button>
         </div>
       </div>
-    </section>
+    </section></Card>
     {trip.note && <p className="inline-note trip-note">{trip.note}</p>}
     <div className="overview-sections">
-      <section className="card overview-section" aria-labelledby="recent-title">
-        <div className="section-heading"><h2 id="recent-title">Chi tiêu gần đây</h2><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem tất cả <ChevronRight size={16} aria-hidden /></a></div>
+      <Card asChild ><section className="card overview-section" aria-labelledby="recent-title">
+        <div className="section-heading"><h2 id="recent-title">Chi tiêu gần đây</h2><Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem tất cả <ChevronRight size={16} aria-hidden /></a></Button></div>
         <div className="rows">{loadingExpenses && !expenses.length ? <Empty>Đang tải chi tiêu…</Empty> : expenses.length
           ? expenses.slice(0, 3).map(expense => <ExpenseRow key={expense.id} expense={expense} data={data} />)
           : <Empty>Chuyến đi chưa có khoản chi nào.</Empty>}
         </div>
-      </section>
-      <section className="card overview-section" aria-labelledby="suggest-title">
-        <div className="section-heading"><h2 id="suggest-title">Gợi ý quyết toán</h2><a className="text-button" href={tripHref(data, 'so-du')}>Xem số dư <ChevronRight size={16} aria-hidden /></a></div>
+      </section></Card>
+      <Card asChild ><section className="card overview-section" aria-labelledby="suggest-title">
+        <div className="section-heading"><h2 id="suggest-title">Gợi ý quyết toán</h2><Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số dư <ChevronRight size={16} aria-hidden /></a></Button></div>
         <div className="rows">{loadingTransfers ? <Empty>Đang tải gợi ý…</Empty> : transfers.length
           ? transfers.slice(0, 3).map(transfer => <div key={transfer.from + '-' + transfer.to} className="list-row"><TransferRow data={data} transfer={transfer} /></div>)
           : <Empty>{finance.balanced ? 'Các thành viên đã cân bằng.' : pending ? 'Có khoản chuyển đang chờ xác nhận.' : 'Chưa có gợi ý đầy đủ. Mở Số dư để kiểm tra và ghi khoản chuyển.'}</Empty>}
         </div>
-      </section>
+      </section></Card>
     </div>
   </MoneyScreen>;
 }
@@ -126,6 +134,7 @@ export type ExpenseFilters = { status: string; category: string; payer: string }
 export function Expenses({ data, filters, onFilter, onMore, loading }: {
   data: Demo; filters?: ExpenseFilters; onFilter?: (filters: ExpenseFilters) => void; onMore?: () => void; loading?: boolean;
 }) {
+  const phone = usePhoneLayout();
   const [query, setQuery] = useState('');
   const [localFilters, setLocalFilters] = useState<ExpenseFilters>({ status: 'all', category: '', payer: '' });
   const { status, category, payer } = filters ?? localFilters;
@@ -142,47 +151,53 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   const page = onFilter ? visible : visible.slice(0, limit);
   const dates = [...new Set(page.map(expense => expense.date))];
   const finance = financialSnapshot(data);
+  const me = viewerOf(data);
+  const personal = finance.complete ? finance.lines[me] : undefined;
   return <MoneyScreen label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
     <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
-      {canWrite(data) && <a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a>}
+      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
     </PageTitle>
-    <section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
+    <Card asChild ><section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
       <span>Tổng chi tiêu của chuyến</span>
       <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-    </section>
+    </section></Card>
+    {phone && <Card asChild ><section className="card money-summary personal-cost" aria-label="Phần chi của bạn">
+      <span>Phần chi của bạn</span><strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
+    </section></Card>}
   </>}>
-    <section className="card field-card expense-filters" aria-label="Tìm và lọc khoản chi">
-      {!onFilter && <label className="search expense-search"><Search size={19} aria-hidden /><input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></label>}
+    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
+    <Card asChild ><section className="card field-card expense-filters" aria-label="Tìm và lọc khoản chi">
+      {!onFilter && <Label className="search expense-search"><Search size={19} aria-hidden /><Input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
       <div className="field-pair">
-        <label>Danh mục<select aria-label="Danh mục" value={category} onChange={event => {
+        <Label>Danh mục<NativeSelect aria-label="Danh mục" value={category} onChange={event => {
           const next = event.target.value;
           changeFilters({ category: next, payer: onFilter ? '' : payer, status: onFilter && next && status === 'all' ? 'active' : status });
-        }}><option value="">Tất cả</option>
-          {Object.entries(categories).filter(([id]) => !onFilter || id !== 'fun').map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Người trả<select aria-label="Người trả" value={payer} onChange={event => {
+        }}><NativeSelectOption value="">Tất cả</NativeSelectOption>
+          {Object.entries(categories).filter(([id]) => !onFilter || id !== 'fun').map(([id, label]) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}</NativeSelect></Label>
+        <Label>Người trả<NativeSelect aria-label="Người trả" value={payer} onChange={event => {
           const next = event.target.value;
           changeFilters({ category: onFilter ? '' : category, payer: next, status: onFilter && next && status === 'all' ? 'active' : status });
-        }}><option value="">Tất cả</option>
-          {data.members.map(member => <option value={member.id} key={member.id}>{nameOf(data, member.id)}</option>)}</select></label>
+        }}><NativeSelectOption value="">Tất cả</NativeSelectOption>
+          {data.members.map(member => <NativeSelectOption value={member.id} key={member.id}>{nameOf(data, member.id)}</NativeSelectOption>)}</NativeSelect></Label>
       </div>
       <div className="filters" aria-label="Trạng thái khoản chi">
         {[['all', 'Tất cả'], ['active', 'Có hiệu lực'], ['voided', 'Đã hủy']].map(([id, label]) =>
-          <button key={id} className="pill" aria-pressed={status === id} onClick={() => {
+          <Button variant="ghost" key={id} className="pill" aria-pressed={status === id} onClick={() => {
             changeFilters({ status: id, category: onFilter && id === 'all' ? '' : category, payer: onFilter && id === 'all' ? '' : payer });
-          }}>{label}</button>)}
+          }}>{label}</Button>)}
       </div>
-    </section>
+    </section></Card>
     {dates.map(date => {
       const group = page.filter(expense => expense.date === date);
       const total = visible.filter(expense => expense.date === date && !expense.voided).reduce((sum, expense) => sum + expense.amount, 0);
       return <section className="expense-group" key={date}>
-        <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!onFilter && <span className="tag">{money(total)}</span>}</div>
-        <div className="card rows">{group.map(expense => <ExpenseRow key={expense.id} expense={expense} data={data} />)}</div>
+        <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!onFilter && <Badge className="tag">{money(total)}</Badge>}</div>
+        <Card className="card rows">{group.map(expense => <ExpenseRow key={expense.id} expense={expense} data={data} />)}</Card>
       </section>;
     })}
     {loading && <p role="status">Đang tải khoản chi…</p>}
-    {!dates.length && !loading && <div className="card empty-stack"><ReceiptText size={26} aria-hidden /><Empty>{data.remote?.expenseCount || data.expenses.length ? 'Chưa có khoản chi phù hợp.' : 'Chuyến đi chưa có khoản chi nào.'}</Empty></div>}
-    {(onMore || (!onFilter && visible.length > limit)) && <button className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm khoản chi</button>}
+    {!dates.length && !loading && <Card className="card empty-stack"><ReceiptText size={26} aria-hidden /><Empty>{data.remote?.expenseCount || data.expenses.length ? 'Chưa có khoản chi phù hợp.' : 'Chuyến đi chưa có khoản chi nào.'}</Empty></Card>}
+    {(onMore || (!onFilter && visible.length > limit)) && <Button variant="outline" className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm khoản chi</Button>}
   </MoneyScreen>;
 }
 
@@ -262,28 +277,28 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   }
   return <MoneyScreen label="Gợi ý chuyển tiền và số dư thành viên" header={<>
     <PageTitle title="Số dư & quyết toán">
-      <a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a>
+      <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a></Button>
     </PageTitle>
-    <div className={'summary-card money-summary balance-hero personal' + (net < 0 ? ' negative-card' : '')}>
+    <Card className={'summary-card money-summary balance-hero ' + balanceTone(hasPersonal ? net : undefined, noPersonalCost)}>
       <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
       <strong>{hasPersonal ? <Amount value={Math.abs(net)} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
-    </div>
+    </Card>
     <div className="balance-actions">
       <SectionLinks sections={[{ id: 'balance-transfers', label: 'Cần chuyển' }, { id: 'balance-members', label: 'Theo thành viên' }]} />
       {complete && canWrite(data) && debtors.length > 0 && creditors.length > 0 &&
-        <button className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</button>}
+        <Button variant="default" className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}
     </div>
   </>}>
-    {noPersonalCost && <a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a>}
-    {!me && <div className="card field-card">
+    {noPersonalCost && <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a></Button>}
+    {!me && <Card className="card field-card">
       <p className="balance-link-help">Tài khoản chưa liên kết với người chia tiền.</p>
-      <a className="text-button" href={tripHref(data, 'thanh-vien', 'tai-khoan')}>Xem tài khoản trong chuyến <ChevronRight size={15} aria-hidden /></a>
-    </div>}
-    {pending > 0 && <a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a>}
+      <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'thanh-vien', 'tai-khoan')}>Xem tài khoản trong chuyến <ChevronRight size={15} aria-hidden /></a></Button>
+    </Card>}
+    {pending > 0 && <Button asChild variant="ghost" ><a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a></Button>}
     <section aria-label="Số tiền cần chuyển">
       <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1}>Số tiền cần chuyển</h2></div>
       {loading && <p role="status">Đang tải gợi ý chuyển tiền…</p>}
-      {!loading && !transfers.length && <div className="card field-card transfer-empty">
+      {!loading && !transfers.length && <Card className="card field-card transfer-empty">
         <h3>{allSettled && !withoutCosts.size ? <CircleCheck size={23} aria-hidden /> : <Wallet size={23} aria-hidden />}{emptyTransferTitle}</h3>
         {allSettled && !singleParticipant && withoutCosts.size > 0 && <p><b>Chưa có chi phí phải chịu:</b> {withoutCostNames}.</p>}
         {singleParticipant ? <>
@@ -292,28 +307,28 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
           <p>Không còn khoản cần chuyển theo phần chia đã lưu.</p> :
           <p>{!complete ? 'Chưa đủ dữ liệu số dư.' : pending ? 'Có khoản chuyển đang chờ xác nhận.' : allSettled ? 'Chuyến chưa có khoản chi.' : 'Chưa có gợi ý chuyển tiền.'}</p>}
         {complete && !data.trip.closed && <div className="money-actions">
-          {singleParticipant && isOwner(data) && canWrite(data) && <a className="primary-button compact" href={tripHref(data, groupEqual ? 'loi-moi' : 'thanh-vien', groupEqual ? undefined : 'them-nguoi')}>{groupEqual ? 'Mời bạn vào nhóm' : 'Thêm người chia tiền'}</a>}
-          {data.remote!.total > 0 && <a className="secondary-button compact" href={tripHref(data, 'chi-tieu')}>{groupEqual ? 'Xem khoản chi' : 'Xem và sửa khoản chi'}</a>}
-          {data.remote!.total === 0 && canWrite(data) && <a className="primary-button compact" href={tripHref(data, 'them-khoan-chi')}>Thêm khoản chi</a>}
-          {allSettled && !singleParticipant && isOwner(data) && <a className="secondary-button compact" href={tripHref(data, 'cai-dat')}>Chốt chuyến đi</a>}
+          {singleParticipant && isOwner(data) && canWrite(data) && <Button asChild variant="default" ><a className="primary-button compact" href={tripHref(data, groupEqual ? 'loi-moi' : 'thanh-vien', groupEqual ? undefined : 'them-nguoi')}>{groupEqual ? 'Mời bạn vào nhóm' : 'Thêm người chia tiền'}</a></Button>}
+          {data.remote!.total > 0 && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'chi-tieu')}>{groupEqual ? 'Xem khoản chi' : 'Xem và sửa khoản chi'}</a></Button>}
+          {data.remote!.total === 0 && canWrite(data) && <Button asChild variant="default" ><a className="primary-button compact" href={tripHref(data, 'them-khoan-chi')}>Thêm khoản chi</a></Button>}
+          {allSettled && !singleParticipant && isOwner(data) && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'cai-dat')}>Chốt chuyến đi</a></Button>}
         </div>}
-      </div>}
+      </Card>}
       {complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
-      <div className="transfer-grid">{!loading && complete && transfers.map(suggestion => <div className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
+      <div className="transfer-grid">{!loading && complete && transfers.map(suggestion => <Card className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
         <div className="list-row"><TransferRow data={data} transfer={suggestion} /></div>
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && (isPending(suggestion)
-          ? <a className="soft-button transfer-button" href={pendingHref}><History size={16} aria-hidden /> Xem khoản đang chờ</a>
-          : <button className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</button>)}
-      </div>)}</div>
+          ? <Button asChild variant="secondary" ><a className="soft-button transfer-button" href={pendingHref}><History size={16} aria-hidden /> Xem khoản đang chờ</a></Button>
+          : <Button variant="secondary" className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</Button>)}
+      </Card>)}</div>
     </section>
     <section>
-      <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><span className="tag">{visibleMembers.length} người</span></div>
-      <div className="card rows">{visibleMembers.map(member => {
+      <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
+      <Card className="card rows">{visibleMembers.map(member => {
         const total = totals[member.id];
         const row = finance.lines[member.id];
         if (total === undefined) return <div className="list-row" key={member.id}><Avatar member={member} />
           <div className="row-text"><strong>{member.name}</strong><span>Chưa có dữ liệu số dư</span></div></div>;
-        return <section className="balance-member" aria-label={'Số dư của ' + nameOf(data, member.id)} key={member.id}>
+        return <section className={'balance-member ' + balanceTone(total, withoutCosts.has(member.id))} aria-label={'Số dư của ' + nameOf(data, member.id)} key={member.id}>
           <div className="list-row"><Avatar member={member} />
             <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>
             <strong className={'row-end ' + (total < 0 ? 'negative' : total > 0 ? 'positive' : '')}><Amount value={Math.abs(total)} /></strong>
@@ -321,7 +336,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
           <dl className="balance-breakdown">{[['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>
         </section>;
-      })}</div>
+      })}</Card>
     </section>
     <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
     {selected && <Dialog title={ownPayment ? 'Chuyển khoản trả thành viên' : 'Ghi nhận đã chuyển tiền'} onClose={() => { if (!uploading) setSelected(undefined); }} summary={transfer && <section className="payment-amount" aria-label="Số tiền cần chuyển cho người nhận">
@@ -329,28 +344,28 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       <strong><Amount value={transfer.amount} /></strong>
       <span>{nameOf(data, transfer.from)} → {nameOf(data, transfer.to)}</span>
     </section>} footer={alreadyRecorded
-      ? <a className="primary-button" href={pendingHref}>Xem và xử lý khoản đang chờ</a>
+      ? <Button asChild variant="default" ><a className="primary-button" href={pendingHref}>Xem và xử lý khoản đang chờ</a></Button>
       : <>
         {ownPayment && !proof && <p role="status">Thiếu ảnh chuyển khoản.</p>}
         {uploading && <p role="status">Đang xử lý ảnh, vui lòng chờ…</p>}
-        <button type="submit" form={formId} className="primary-button" disabled={disabled || uploading || stale || !transfer || !complete || !transfersReady || Boolean(ownPayment && !proof)}>{ownPayment ? 'Gửi báo đã chuyển khoản' : 'Ghi nhận'}</button>
+        <Button variant="default" type="submit" form={formId} className="primary-button" disabled={disabled || uploading || stale || !transfer || !complete || !transfersReady || Boolean(ownPayment && !proof)}>{ownPayment ? 'Gửi báo đã chuyển khoản' : 'Ghi nhận'}</Button>
       </>}>
       <form id={formId} className="field-card dialog-fields" onSubmit={save}>
         {!selected.transfer && <div className="field-pair">
-          <label>Người chuyển<select aria-label="Người chuyển" value={from} disabled={uploading || Boolean(proof)} onChange={event => setFrom(event.target.value)}>{debtors.map(member => <option value={member.id} key={member.id}>{nameOf(data, member.id)}</option>)}</select></label>
-          <label>Người nhận<select aria-label="Người nhận" value={to} disabled={uploading || Boolean(proof)} onChange={event => setTo(event.target.value)}>{creditors.map(member => <option value={member.id} key={member.id}>{nameOf(data, member.id)}</option>)}</select></label>
+          <Label>Người chuyển<NativeSelect aria-label="Người chuyển" value={from} disabled={uploading || Boolean(proof)} onChange={event => setFrom(event.target.value)}>{debtors.map(member => <NativeSelectOption value={member.id} key={member.id}>{nameOf(data, member.id)}</NativeSelectOption>)}</NativeSelect></Label>
+          <Label>Người nhận<NativeSelect aria-label="Người nhận" value={to} disabled={uploading || Boolean(proof)} onChange={event => setTo(event.target.value)}>{creditors.map(member => <NativeSelectOption value={member.id} key={member.id}>{nameOf(data, member.id)}</NativeSelectOption>)}</NativeSelect></Label>
         </div>}
-        {alreadyRecorded ? <section className="field-card payment-pending" aria-label="Khoản chuyển đang chờ xác nhận">
+        {alreadyRecorded ? <Card asChild ><section className="field-card payment-pending" aria-label="Khoản chuyển đang chờ xác nhận">
           <h3>Đã có khoản chuyển đang chờ xác nhận</h3>
           <p>Khoản chuyển này đã được ghi nhận và đang chờ xác nhận.</p>
           <ul>{matchingPending.map((item, index) => <li key={index}>Số tiền đã ghi nhận: <b><Amount value={item.amount} /></b></li>)}</ul>
-        </section> : <>
-        {ownPayment && transfer && <section className="field-card payment-qr-section">
+        </section></Card> : <>
+        {ownPayment && transfer && <Card asChild ><section className="field-card payment-qr-section">
           <h3>QR nhận tiền của {nameOf(data, transfer.to)}</h3>
           {memberFor(data, transfer.to)?.paymentQrReceiptId ? <TransferQr receipt={{ id: memberFor(data, transfer.to)!.paymentQrReceiptId!, name: 'QR người nhận' }} actions={receiptActions} amount={transfer.amount} label={'QR nhận tiền của ' + nameOf(data, transfer.to)} />
             : <p>Người nhận chưa thêm QR.</p>}
-        </section>}
-        {transfer && <label>Số tiền đã chuyển (VND)<input key={transfer.from + '/' + transfer.to} inputMode="numeric" name="amount" defaultValue={new Intl.NumberFormat('vi-VN').format(transfer.amount)} onChange={() => setError('')} required /></label>}
+        </section></Card>}
+        {transfer && <Label>Số tiền đã chuyển (VND)<Input key={transfer.from + '/' + transfer.to} inputMode="numeric" name="amount" defaultValue={new Intl.NumberFormat('vi-VN').format(transfer.amount)} onChange={() => setError('')} required /></Label>}
         {error && <p className="error" role="alert">{error}</p>}
         {ownPayment && receiptActions && <PaymentImagePicker receipt={proof} onChange={setProof} actions={receiptActions} label="Ảnh chuyển khoản" busy={uploading} onBusy={setUploading} disabled={disabled} />}
         {ownPayment && !receiptActions && <p role="status">Cần kết nối mạng để tải ảnh chuyển khoản.</p>}
@@ -409,40 +424,40 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
 
   return <MoneyScreen label="Danh sách giao dịch" scrollKey={filter} header={<>
     <PageTitle title="Lịch sử chuyển tiền" back={tripHref(data, 'so-du')} />
-    {finance.complete && Object.hasOwn(finance.net, me) && <section className="card money-summary settlement-summary" aria-label="Công nợ còn lại của bạn">
+    {finance.complete && Object.hasOwn(finance.net, me) && <Card asChild ><section className={'card money-summary settlement-summary ' + balanceTone(finance.net[me])} aria-label="Công nợ còn lại của bạn">
       <h2>{finance.net[me] > 0 ? 'Còn được nhận' : finance.net[me] < 0 ? 'Còn cần trả' : 'Đã cân bằng'}</h2>
       <strong><Amount value={Math.abs(finance.net[me])} /></strong>
-    </section>}
+    </section></Card>}
     <div className={'segmented compact-segments ' + (onFilter ? 'four-segments' : 'three-segments')} aria-label="Trạng thái chuyển tiền">
       {(onFilter ? ['pending', 'confirmed', 'cancelled', 'void'] as const : ['pending', 'confirmed', 'cancelled'] as const).map(status =>
-        <button key={status} aria-pressed={filter === status} onClick={() => setFilter(status)}>{labels[status]}</button>)}
+        <Button variant="ghost" key={status} aria-pressed={filter === status} onClick={() => setFilter(status)}>{labels[status]}</Button>)}
     </div>
   </>}>
     {loading && <p role="status">Đang tải giao dịch…</p>}
-    {!entries.length && !loading && <div className="card empty-stack"><History size={25} aria-hidden /><Empty>Chưa có khoản chuyển trong trạng thái này.</Empty></div>}
+    {!entries.length && !loading && <Card className="card empty-stack"><History size={25} aria-hidden /><Empty>Chưa có khoản chuyển trong trạng thái này.</Empty></Card>}
     <div className="transfer-grid">{entries.map(item => {
       const status = settlementStatus(item);
-      return <div className="card transfer-card" key={item.id}>
+      return <Card className="card transfer-card" key={item.id}>
         <div className="list-row"><TransferRow data={data} transfer={item} /></div>
         {status === 'pending' && <p className="settlement-amount-note">Số tiền ghi nhận cho khoản chuyển này: <b><Amount value={item.amount} /></b></p>}
         <div className="settlement-meta">{item.date && <span>{dateLabel(item.date)}</span>}{item.recordedBy && <span>{nameOf(data, item.recordedBy)} ghi nhận</span>}
           {item.confirmedBy && <span>{nameOf(data, item.confirmedBy)} {item.confirmationMode === 'owner_on_behalf' ? 'xác nhận thay' : 'xác nhận đã nhận'}{item.confirmedAt && ' · ' + dateLabel(item.confirmedAt.slice(0, 10))}</span>}</div>
         {item.reason && <p className="settlement-meta">Lý do: {item.reason}</p>}
-        {item.receipts?.length && (item.from === me || item.to === me) ? <button className="text-button payment-proof-button" onClick={() => setViewing(item)}><ReceiptText size={16} aria-hidden /> Xem ảnh chuyển khoản</button> : null}
+        {item.receipts?.length && (item.from === me || item.to === me) ? <Button variant="ghost" className="text-button payment-proof-button" onClick={() => setViewing(item)}><ReceiptText size={16} aria-hidden /> Xem ảnh chuyển khoản</Button> : null}
         <div className="transfer-footer">
-          <span className={'tag ' + (status === 'confirmed' ? 'mint' : status === 'pending' ? 'warm' : '')}>{labels[status]}</span>
+          <Badge className={'tag ' + (status === 'confirmed' ? 'money-state-balanced' : status === 'pending' ? 'money-state-pending' : 'money-state-cancelled')}>{labels[status]}</Badge>
           {canWrite(data) && status === 'pending' && <>
-            {(owner || (item.recordedBy ?? item.from) === actor) && <button className="text-button muted" onClick={() => open(item, 'cancelled')}>Hủy</button>}
-            {(recipient(item) || owner && !item.receipts?.length) && <button className="text-button" onClick={() => open(item, 'confirmed')}><CircleCheck size={16} aria-hidden /> {recipient(item) ? 'Xác nhận đã nhận tiền' : 'Xác nhận thay'}</button>}
+            {(owner || (item.recordedBy ?? item.from) === actor) && <Button variant="ghost" className="text-button muted" onClick={() => open(item, 'cancelled')}>Hủy</Button>}
+            {(recipient(item) || owner && !item.receipts?.length) && <Button variant="ghost" className="text-button" onClick={() => open(item, 'confirmed')}><CircleCheck size={16} aria-hidden /> {recipient(item) ? 'Xác nhận đã nhận tiền' : 'Xác nhận thay'}</Button>}
           </>}
-          {canWrite(data) && owner && status === 'confirmed' && <button className="text-button" onClick={() => open(item, 'void')}>Hủy hiệu lực</button>}
+          {canWrite(data) && owner && status === 'confirmed' && <Button variant="ghost" className="text-button" onClick={() => open(item, 'void')}>Hủy hiệu lực</Button>}
         </div>
-      </div>;
+      </Card>;
     })}</div>
-    {onMore && <button className="secondary-button" disabled={loading} onClick={onMore}>Tải thêm giao dịch</button>}
+    {onMore && <Button variant="outline" className="secondary-button" disabled={loading} onClick={onMore}>Tải thêm giao dịch</Button>}
     {viewing && <Dialog title="Ảnh chuyển khoản" onClose={() => setViewing(undefined)} summary={<section className="payment-amount">
       <span>Số tiền đã ghi nhận</span><strong><Amount value={viewing.amount} /></strong><span>{nameOf(data, viewing.from)} → {nameOf(data, viewing.to)}</span>
-    </section>} footer={canWrite(data) && recipient(viewing) && settlementStatus(viewing) === 'pending' && <button className="primary-button" disabled={disabled} onClick={() => { setViewing(undefined); open(viewing, 'confirmed'); }}>Xác nhận đã nhận tiền</button>}>
+    </section>} footer={canWrite(data) && recipient(viewing) && settlementStatus(viewing) === 'pending' && <Button variant="default" className="primary-button" disabled={disabled} onClick={() => { setViewing(undefined); open(viewing, 'confirmed'); }}>Xác nhận đã nhận tiền</Button>}>
       {viewing.receipts?.map(receipt => <PaymentImage key={receipt.id} receipt={receipt} actions={receiptActions} label={receipt.name} />)}
     </Dialog>}
     {selected && <Dialog title={selected.status === 'confirmed' && !recipient(selected.item) ? 'Xác nhận thay người nhận?' : actions[selected.status] + '?'} onClose={() => setSelected(null)} summary={<section className="payment-amount" aria-label="Số tiền xác nhận của khoản chuyển">
@@ -450,12 +465,12 @@ export function Settlements({ data, update, onMore, loading, remoteFilter, onFil
         <strong><Amount value={selected.item.amount} /></strong>
         <span>{nameOf(data, selected.item.from)} → {nameOf(data, selected.item.to)}</span>
         {selected.item.date && <span>Khoản ghi nhận ngày {dateLabel(selected.item.date)}</span>}
-      </section>} footer={<div className="button-pair"><button type="button" className="secondary-button" onClick={() => setSelected(null)}>Quay lại</button><button type="submit" form={formId} disabled={disabled || Boolean(stale) || !financialSnapshot(data).complete} className={selected.status === 'confirmed' ? 'primary-button' : 'danger-button'}>Xác nhận</button></div>}>
+      </section>} footer={<div className="button-pair"><Button variant="outline" type="button" className="secondary-button" onClick={() => setSelected(null)}>Quay lại</Button><Button variant="default" type="submit" form={formId} disabled={disabled || Boolean(stale) || !financialSnapshot(data).complete} className={selected.status === 'confirmed' ? 'primary-button' : 'danger-button'}>Xác nhận</Button></div>}>
       {selected.status === 'confirmed' && selected.item.receipts?.map(receipt => <PaymentImage key={receipt.id} receipt={receipt} actions={receiptActions} label={receipt.name} />)}
       {selected.status === 'confirmed' ? !recipient(selected.item) && <p>Đang xác nhận thay người nhận.</p>
         : <p>{selected.status === 'void' ? 'Số dư sẽ được tính lại sau khi hủy hiệu lực.' : 'Khoản chuyển sẽ được hủy và giữ trong lịch sử.'}</p>}
       <form id={formId} className="field-card dialog-fields" onSubmit={save}>
-        {selected.status === 'void' && <label>Lý do<input name="reason" maxLength={300} required /></label>}
+        {selected.status === 'void' && <Label>Lý do<Input name="reason" maxLength={300} required /></Label>}
         {(error || stale) && <p className="error" role="alert">{stale ? 'Số dư đã thay đổi. Đóng hộp thoại và kiểm tra lại.' : error}</p>}
       </form>
     </Dialog>}

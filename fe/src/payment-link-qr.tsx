@@ -1,4 +1,6 @@
 'use client';
+import { Card } from './components/ui/card';
+import { Button } from './components/ui/button';
 
 import { useEffect, useState } from 'react';
 import { prepareQrShare, QrShareActions, type PreparedQrShare, type QrShareInfo } from './qr-share';
@@ -24,10 +26,10 @@ export function PaymentLinkQr({ actions, from, to, amount, expenseId, info }: {
     return () => { active = false; };
   }, [actions, from, to, amount, expenseId, group, payer, recipient, expenseTitle, attempt]);
   if (!result) return <p role="status">Đang tạo QR…</p>;
-  if ('error' in result) return <div className="field-card">
+  if ('error' in result) return <Card className="field-card">
     <p role="alert">{result.error}</p>
-    <button type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</button>
-  </div>;
+    <Button variant="outline" type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</Button>
+  </Card>;
   return <div className="payment-image transfer-qr transfer-qr-share">
     {result.payable !== amount && <p className="payment-caption">Còn cần chuyển: <strong><Amount value={result.payable} /></strong></p>}
     <QrShareActions prepared={result.prepared}>

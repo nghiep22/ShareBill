@@ -1,4 +1,7 @@
 'use client';
+import { Button } from './components/ui/button';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
 
 import { Copy } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
@@ -53,18 +56,18 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
 
   return <div className="qr-share-actions">
     <div className="qr-file-actions">
-      <button type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</button>
-      <a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a>
+      <Button variant="default" type="button" className="primary-button" disabled={busy} onClick={() => void share()}>Chia sẻ ảnh</Button>
+      <Button asChild variant="outline" ><a className="secondary-button" href={prepared.src} download={prepared.file.name}>{downloadLabel}</a></Button>
     </div>
     {children}
     <div className="qr-short-link">
       <a href={prepared.message.text} aria-label="Mở liên kết QR">{prepared.message.text}</a>
-      <button type="button" className="icon-button" aria-label="Sao chép liên kết" onClick={async () => {
+      <Button variant="ghost" type="button" className="icon-button" aria-label="Sao chép liên kết" onClick={async () => {
         try { await navigator.clipboard.writeText(prepared.message.text); setManualCopy(false); setNotice('Đã sao chép liên kết.'); }
         catch { setManualCopy(true); setNotice('Chọn liên kết bên dưới để sao chép.'); }
-      }}><Copy size={18} aria-hidden /></button>
+      }}><Copy size={18} aria-hidden /></Button>
     </div>
-    {manualCopy && <label>Liên kết QR<input readOnly value={prepared.message.text} onFocus={event => event.currentTarget.select()} /></label>}
+    {manualCopy && <Label>Liên kết QR<Input readOnly value={prepared.message.text} onFocus={event => event.currentTarget.select()} /></Label>}
     {notice && <p role="status">{notice}</p>}
   </div>;
 }

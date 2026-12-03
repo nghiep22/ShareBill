@@ -1,4 +1,5 @@
 'use client';
+import { Button } from './components/ui/button';
 
 import { useState, useSyncExternalStore } from 'react';
 import { ApiError, type CompletedOperation, type ShareBillApi } from './api-client';
@@ -50,13 +51,13 @@ export function PendingOperations({ api, busy }: { api: ShareBillApi; busy: bool
       <p>Kiểm tra kết quả trước khi nhập lại giao dịch.</p>
       {entries.map(entry => <div className="workspace-notice" key={entry.key}>
         <time dateTime={new Date(entry.startedAt).toISOString()}>{new Date(entry.startedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</time>
-        {result?.key === entry.key ? <a className="text-button" href={resultLink(result.data)} onClick={() => {
+        {result?.key === entry.key ? <Button asChild variant="ghost" ><a className="text-button" href={resultLink(result.data)} onClick={() => {
           api.acknowledgeOperation(entry.key);
           setResult(undefined);
           setMessage('');
-        }}>Mở kết quả đã lưu</a> : <button type="button" className="text-button" disabled={Boolean(checking)} onClick={() => void check(entry.key)}>
+        }}>Mở kết quả đã lưu</a></Button> : <Button variant="ghost" type="button" className="text-button" disabled={Boolean(checking)} onClick={() => void check(entry.key)}>
           {checking === entry.key ? 'Đang kiểm tra…' : 'Kiểm tra kết quả'}
-        </button>}
+        </Button>}
       </div>)}
       {message && <p role="status">{message}</p>}
     </details>}

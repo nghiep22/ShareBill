@@ -14,7 +14,7 @@ export function watchPwaUpdates() {
   const ready = () => {
     for (const field of dirtyFields) if (!field.isConnected) dirtyFields.delete(field);
     return navigator.onLine && dirtyFields.size === 0 &&
-      !document.querySelector('dialog[open], [data-pwa-busy="true"]') &&
+      !document.querySelector('dialog[open], [data-pwa-dialog="true"], [data-pwa-busy="true"]') &&
       !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
   };
   const apply = () => {

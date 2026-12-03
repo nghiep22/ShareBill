@@ -1,4 +1,8 @@
 'use client';
+import { Card } from './components/ui/card';
+import { Button } from './components/ui/button';
+import { Label } from './components/ui/label';
+import { Input } from './components/ui/input';
 
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, readPublic, type Session, type ShareBillApi } from './api-client';
@@ -121,7 +125,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
 
   return <div className="form-page payment-page">
     <PageTitle title="Thanh toán ShareBill" description={preview?.group} />
-    {preview ? <section className="card field-card">
+    {preview ? <Card asChild ><section className="card field-card">
       <section className="payment-amount" aria-label="Thông tin khoản chuyển">
         <span>{preview.from.name} chuyển cho {preview.to.name}</span>
         <strong><Amount value={preview.amountMinor} /></strong>
@@ -130,25 +134,25 @@ export function PaymentPage({ token, session, api, onSignIn }: {
       {preview.amountMinor !== preview.originalAmountMinor && preview.status === 'payable' && <p role="status">Công nợ đã thay đổi. Trang đang hiển thị số tiền còn cần chuyển.</p>}
       {preview.status === 'payable' && <>
         {qr ? <div className="payment-image"><img src={qr.src} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} />
-          <a className="text-button" href={qr.src} download={'sharebill-' + preview.amountMinor + '.png'}>Tải QR ngân hàng</a></div>
+          <Button asChild variant="ghost" ><a className="text-button" href={qr.src} download={'sharebill-' + preview.amountMinor + '.png'}>Tải QR ngân hàng</a></Button></div>
           : !error && <p role="status">Đang tải QR ngân hàng…</p>}
         <div className="payment-page-actions">
-          <button className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</button>
-          <button className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</button>
+          <Button variant="default" className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</Button>
+          <Button variant="outline" className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</Button>
         </div>
         <p>Chuyển tiền xong, quay lại đây để xác nhận.</p>
-        <button className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</button>
+        <Button variant="ghost" className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</Button>
         {linkNotice && <p role="status">{linkNotice}</p>}
-        {manualLink && <label>Liên kết thanh toán<input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></label>}
+        {manualLink && <Label>Liên kết thanh toán<Input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></Label>}
       </>}
       {(preview.status === 'pending' || saved) && <p role="status">Đã báo chuyển tiền, đang chờ {preview.to.name} xác nhận đã nhận.</p>}
       {preview.status === 'settled' && !saved && <p role="status">Khoản này hiện không còn số tiền cần chuyển.</p>}
-      {session && preview.status !== 'payable' && <a className="secondary-button" href={'#chuyen/' + preview.tripId + '/quyet-toan?status=pending'}>Xem lịch sử chuyển tiền</a>}
-    </section> : !error && <p role="status">Đang tải thông tin thanh toán…</p>}
-    {error && <div className="card field-card"><p role="alert">{error}</p><button className="secondary-button" onClick={() => retry(value => value + 1)}>Tải lại</button></div>}
+      {session && preview.status !== 'payable' && <Button asChild variant="outline" ><a className="secondary-button" href={'#chuyen/' + preview.tripId + '/quyet-toan?status=pending'}>Xem lịch sử chuyển tiền</a></Button>}
+    </section></Card> : !error && <p role="status">Đang tải thông tin thanh toán…</p>}
+    {error && <Card className="card field-card"><p role="alert">{error}</p><Button variant="outline" className="secondary-button" onClick={() => retry(value => value + 1)}>Tải lại</Button></Card>}
     {banks && qr && preview && <BankPicker payload={qr.payload} amount={preview.amountMinor} token={token} expiresAt={preview.expiresAt}
       onClose={() => setBanks(false)} />}
-    {confirming && preview && <Dialog title="Xác nhận đã chuyển" onClose={() => { if (!uploading && !saving) setConfirming(false); }} footer={canConfirm && <button className="primary-button" disabled={!proof || uploading || saving} onClick={() => void confirm()}>{saving ? 'Đang gửi…' : 'Gửi xác nhận đã chuyển'}</button>}>
+    {confirming && preview && <Dialog title="Xác nhận đã chuyển" onClose={() => { if (!uploading && !saving) setConfirming(false); }} footer={canConfirm && <Button variant="default" className="primary-button" disabled={!proof || uploading || saving} onClick={() => void confirm()}>{saving ? 'Đang gửi…' : 'Gửi xác nhận đã chuyển'}</Button>}>
       <p>{preview.from.name} → {preview.to.name} · <Amount value={preview.amountMinor} /></p>
       {!access ? <p role="status">Đang kiểm tra tài khoản…</p> : canConfirm ? <PaymentImagePicker receipt={proof} onChange={setProof}
         actions={actions.current!.actions} label="Ảnh chuyển khoản" busy={uploading} onBusy={setUploading} disabled={saving} />

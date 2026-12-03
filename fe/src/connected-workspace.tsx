@@ -1,4 +1,6 @@
 'use client';
+import { Card } from './components/ui/card';
+import { Button } from './components/ui/button';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, readSession, ShareBillApi, type Session } from './api-client';
@@ -18,6 +20,7 @@ import { Itinerary, Settings } from './trip';
 import type { UpdateTrip } from './trip-command';
 import { MutationFeedback, PageTitle } from './ui';
 import { useHash, useOnline, WorkspaceShell } from './workspace-shell';
+import { usePhoneLayout } from './responsive';
 import { authRoute, isParticipantId, isTripScreen, readWorkspaceRoute, tripHref, tripRoute } from './workspace-route';
 import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
@@ -36,7 +39,8 @@ function itineraryDay(query: URLSearchParams) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : undefined;
 }
 
-function replaceRoute(route: string) {
+function replaceRoute(route: string, expectedHash?: string) {
+  if (expectedHash !== undefined && window.location.hash.slice(1) !== expectedHash) return;
   window.history.replaceState(window.history.state, '', '#' + route);
   window.dispatchEvent(new Event('hashchange'));
 }
@@ -50,10 +54,10 @@ function PaymentReturnPage({ id }: { id: string | undefined }) {
   }, [id]);
   return <div className="form-page payment-page">
     <PageTitle title="Quay lại thanh toán" />
-    <section className="card field-card">
+    <Card asChild ><section className="card field-card">
       {missing ? <p role="alert">Chưa tìm thấy trang thanh toán trong trình duyệt này hoặc liên kết quay lại đã hết hạn. Hãy quay về trình duyệt đã mở QR, mở liên kết thanh toán đã sao chép hoặc quét lại QR ban đầu để xác nhận đã chuyển.</p>
         : <p role="status">Đang mở lại trang thanh toán…</p>}
-    </section>
+    </section></Card>
   </div>;
 }
 
@@ -148,13 +152,13 @@ export function ConnectedWorkspace() {
     const valid = token && invitePattern.test(token);
     content = <div className="form-page">
       <PageTitle title="Lời mời tham gia" back="#dang-nhap" />
-      <section className="card field-card">
+      <Card asChild ><section className="card field-card">
         <h2>{valid ? 'Đăng nhập để xem lời mời' : 'Liên kết không còn sử dụng được'}</h2>
         {valid && <div className="button-pair">
-          <button className="primary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-nhap', token)); }}>Đăng nhập</button>
-          <button className="secondary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-ky', token)); }}>Đăng ký</button>
+          <Button variant="default" className="primary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-nhap', token)); }}>Đăng nhập</Button>
+          <Button variant="outline" className="secondary-button" onClick={() => { auth.clear(); replaceRoute(authRoute('dang-ky', token)); }}>Đăng ký</Button>
         </div>}
-      </section>
+      </section></Card>
     </div>;
   } else if (route === 'quen-mat-khau') {
     content = <PasswordReset busy={auth.busy} invite={pendingInvite} payment={pendingPayment} onSubmit={(email, onSent) => {
@@ -201,6 +205,7 @@ function filterQuery({ category, payer, status }: ExpenseFilters) {
 }
 
 function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Session; api: ShareBillApi; hash: string; onSignOut: () => void }) {
+  const phone = usePhoneLayout();
   const uid = session.user.uid;
   const [lastSelected, setLastSelected] = useState(() => readSelected(uid));
   const [archived, setArchived] = useState(false);
@@ -218,7 +223,7 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   const filters = expenseFilters(query);
   const historyStatus = query.get('status');
   const historyFilter: SettlementFilter = historyStatus === 'confirmed' || historyStatus === 'cancelled' || historyStatus === 'void' ? historyStatus : 'pending';
-  const canRefresh = ['chuyen-di', 'tong-quan', 'chi-tieu', 'khoan-chi', 'so-du', 'quyet-toan', 'hoat-dong', 'lich-trinh', 'tro-giup'].includes(route);
+  const canRefresh = ['chuyen-di', 'tong-quan', 'chi-tieu', 'khoan-chi', 'so-du', 'quyet-toan', 'thanh-vien', 'cai-dat', 'loi-moi', 'hoat-dong', 'lich-trinh', 'tro-giup'].includes(route);
   const tripPath = selected && (isTripScreen(route) || (route === 'tro-giup' && id === 'chuyen')) ? '/trips/' + selected : undefined;
   const device = useMemo(() => trust && tripPath ? { uid, tripId: selected } : undefined, [trust, tripPath, uid, selected]);
   const wantsFinance = route === 'tong-quan' || route === 'so-du' || route === 'khoan-chi';
@@ -239,6 +244,25 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   const hasToken = route === 'tham-gia' && id && invitePattern.test(id);
   const invitation = useApiRead<InvitePreview>(api, hasToken ? '/invites/preview' : undefined, epoch, hasToken ? { token: id } : undefined);
   const attachments = useMemo(() => selected ? receiptActions(api, selected) : undefined, [api, selected]);
+  const autoSelect = phone && route === 'chuyen-di' && !query.has('list') && !archived;
+  const onlyTrip = !trips.loading && !trips.error && !trips.more && trips.items.length === 1 &&
+    trips.items[0].status === 'active' && trips.items[0].moderationStatus === 'normal' ? trips.items[0] : undefined;
+
+  useEffect(() => {
+    if (!autoSelect || trips.loading || trips.error) return;
+    if (trips.items.length < 2 && trips.more) void trips.more();
+    else if (onlyTrip) replaceRoute(tripRoute(onlyTrip.id, 'chi-tieu'), hash);
+  }, [autoSelect, trips.loading, trips.error, trips.items.length, trips.more, onlyTrip, hash]);
+
+  useEffect(() => {
+    if (phone && route === 'tong-quan' && selected) replaceRoute(tripRoute(selected, 'chi-tieu'), hash);
+  }, [phone, route, selected, hash]);
+
+  useEffect(() => {
+    if (phone && route === 'tham-gia' && !invitation.loading && !invitation.error && invitation.data?.alreadyMember) {
+      replaceRoute(tripRoute(invitation.data.trip.id, 'chi-tieu'), hash);
+    }
+  }, [phone, route, invitation.loading, invitation.error, invitation.data, hash]);
 
   useEffect(() => {
     if (!routeTripId) return;
@@ -317,7 +341,7 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   }, [api, mutation.busy, online, overview.loading, revision, tripPath]);
 
   function openTrip(tripId: string, replace = false) {
-    const target = tripRoute(tripId, 'tong-quan');
+    const target = tripRoute(tripId, phone ? 'chi-tieu' : 'tong-quan');
     if (replace) replaceRoute(target);
     else window.location.hash = target;
   }
@@ -326,6 +350,9 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   const offlineCache = device && cached?.tripId === selected && !denied &&
     !overview.data && networkUnavailable && session.expiresAt > Date.now() ? cached : undefined;
   const source = overview.data ?? offlineCache?.value;
+  useEffect(() => {
+    if (phone && networkUnavailable && source && route === 'chi-tieu') replaceRoute(tripRoute(selected, 'so-du'), hash);
+  }, [phone, networkUnavailable, source, route, selected, hash]);
   const data = source ? tripSnapshot(source, uid) : undefined;
   if (data?.remote && networkUnavailable && route !== 'them-khoan-chi') data.remote.writable = false;
   const expense = detail.data ? expenseFrom(detail.data) : undefined;
@@ -369,7 +396,10 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
   let content;
   let moneyLayout = false;
   if (route === 'chuyen-di') {
-    content = <Trips state={tripsState} onOpen={openTrip} onStatus={setArchived} remoteArchived={archived} loading={trips.loading} onMore={trips.more} />;
+    content = autoSelect && !trips.error && (trips.loading || onlyTrip || trips.items.length < 2 && trips.more)
+      ? <p className="empty" role="status">Đang mở chuyến đi…</p>
+      : <Trips state={tripsState} onOpen={openTrip} onStatus={value => { replaceRoute('chuyen-di?list=1'); setArchived(value); }}
+        remoteArchived={archived} loading={trips.loading} onMore={trips.more} onRefresh={refresh} />;
   } else if (route === 'tao-chuyen') {
     content = <CreateTrip remote profile={{ name: session.user.displayName, email: session.user.email }} onCreate={(trip, ownerName) =>
       mutation.run(() => api.write<{ id: string }>('/trips', { ...tripBody(trip), ownerName }), result => openTrip(result.id))} />;
@@ -383,16 +413,21 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
       } catch { setStorageError(true); }
     }} />;
   } else if (route === 'tro-giup') {
+    const from = readWorkspaceRoute(query.get('from') ?? '');
+    const helpBack = from.route === 'chuyen-di' ? '#chuyen-di?list=1' : from.tripId && ['chi-tieu', 'cai-dat'].includes(from.route)
+      ? '#' + tripRoute(from.tripId, from.route) : query.get('from') === 'chi-tieu' && selected ? '#' + tripRoute(selected, 'chi-tieu') : undefined;
     content = <HelpDesk api={api} epoch={epoch} segment={id} contextTrip={id === 'chuyen' && data ? { id: selected, name: data.trip.name } : undefined}
-      loadingContext={id === 'chuyen' && overview.loading} run={mutation.run} busy={mutation.busy} onReload={refresh} />;
+      loadingContext={id === 'chuyen' && overview.loading} run={mutation.run} busy={mutation.busy} onReload={refresh}
+      backHref={helpBack} />;
   } else if (route === 'tham-gia') {
     if (!hasToken || invitation.error) content = <div className="form-page">
       <PageTitle title="Lời mời tham gia" back="#chuyen-di" />
-      <section className="card field-card">
+      <Card asChild ><section className="card field-card">
         <p>{invitation.error ?? 'Liên kết không còn sử dụng được.'}</p>
-        <a className="secondary-button" href="#chuyen-di">Xem chuyến đi của tôi</a>
-      </section>
+        <Button asChild variant="outline" ><a className="secondary-button" href="#chuyen-di">Xem chuyến đi của tôi</a></Button>
+      </section></Card>
     </div>;
+    else if (phone && invitation.data?.alreadyMember && !invitation.error) content = <p className="empty" role="status">Đang mở chuyến đi…</p>;
     else if (invitation.data) content = <JoinPreview preview={invitation.data} onJoin={() => {
       if (invitation.data?.alreadyMember) openTrip(invitation.data.trip.id, true);
       else mutation.run(() => api.write<{ tripId: string }>('/invites/accept', { token: id }), result => openTrip(result.tripId, true));
@@ -402,10 +437,10 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
     content = selected && overview.loading ? <p className="empty" role="status">Đang tải thông tin chuyến đi…</p>
       : selected && networkUnavailable ? <div className="form-page">
         <PageTitle title="Chưa có dữ liệu ngoại tuyến cho chuyến đi" back="#chuyen-di" />
-        <section className="card field-card">
+        <Card asChild ><section className="card field-card">
           <p>Kết nối mạng rồi mở lại chuyến đi để tải dữ liệu mới. Bật Tin cậy thiết bị này trong Tài khoản để lưu dữ liệu dùng khi mất mạng.</p>
-          <button type="button" className="secondary-button" onClick={refresh}>Thử kết nối lại</button>
-        </section>
+          <Button variant="outline" type="button" className="secondary-button" onClick={refresh}>Thử kết nối lại</Button>
+        </section></Card>
       </div>
       : <PageTitle title="Mở một chuyến đi để tiếp tục" back="#chuyen-di" />;
   } else if (offlineCache && !['tong-quan', 'them-khoan-chi', 'so-du'].includes(route)) {
@@ -414,7 +449,7 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
     switch (route) {
       case 'tong-quan':
         moneyLayout = true;
-        content = <Overview data={data} loadingExpenses={expenseList.loading} loadingTransfers={transfers.loading} />;
+        content = phone ? <p role="status">Đang mở chi tiêu…</p> : <Overview data={data} loadingExpenses={expenseList.loading} loadingTransfers={transfers.loading} />;
         break;
       case 'chi-tieu':
         moneyLayout = true;
@@ -483,15 +518,17 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
     {!mutation.busy && updating && <div className="inline-note workspace-notice" role="status">Đang cập nhật dữ liệu…</div>}
     {(mutation.error || readError || staleSuggestions) && <div className="inline-note error workspace-notice" role="alert">
       <span>{mutation.error || readError || 'Số dư vừa thay đổi. Tải lại để xem gợi ý mới.'}</span>
-      <button type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button>
+      <Button variant="ghost" type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</Button>
     </div>}
     {notice && <p className="inline-note workspace-notice" role="status">{notice}</p>}
-    {data && !financialSnapshot(data).complete && <p className="inline-note error" role="alert"><span>Chưa đủ dữ liệu số dư để kết luận số tiền cần trả hoặc chốt chuyến. Tải lại dữ liệu để kiểm tra.</span><button type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</button></p>}
+    {data && !financialSnapshot(data).complete && <p className="inline-note error" role="alert"><span>Chưa đủ dữ liệu số dư để kết luận số tiền cần trả hoặc chốt chuyến. Tải lại dữ liệu để kiểm tra.</span><Button variant="ghost" type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</Button></p>}
     {storageError && <p className="inline-note error" role="status">Thiết bị gặp lỗi khi lưu hoặc xóa dữ liệu ngoại tuyến.</p>}
     {data && networkUnavailable && (offlineCache || overview.loadedAt) && <p className="inline-note" role="status">
       Dữ liệu đã tải trước đó lúc {new Date(offlineCache?.at ?? overview.loadedAt!).toLocaleString('vi-VN')}.
       {' Bạn có thể soạn nháp khoản chi trên thiết bị tin cậy.'}
     </p>}
+    {data && networkUnavailable && device && !data.trip.closed && !data.remote?.suspended && route !== 'them-khoan-chi' &&
+      <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'them-khoan-chi')}>Soạn khoản chi (nháp)</a></Button>}
     {data?.remote?.suspended && <p className="inline-note" role="status">Chuyến đang tạm khóa. Bạn vẫn có thể xem lịch sử.</p>}
     <PendingOperations api={api} busy={mutation.busy} />
   </>;

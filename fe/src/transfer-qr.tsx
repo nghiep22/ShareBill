@@ -1,4 +1,6 @@
 'use client';
+import { Card } from './components/ui/card';
+import { Button } from './components/ui/button';
 
 import { useEffect, useState } from 'react';
 import type { Receipt } from './model';
@@ -50,15 +52,15 @@ export function TransferQr({ receipt, actions, amount, label }: { receipt: Recei
   }, [receipt.id, receipt.src, source, actions, amount, attempt]);
   // Never show a previous recipient's QR while the current image/amount is loading.
   const active = result?.source === source && result.amount === amount ? result : undefined;
-  if (active?.failed) return <div className="field-card">
+  if (active?.failed) return <Card className="field-card">
     <p role="status">Chưa tạo được QR có sẵn số tiền từ ảnh này. QR gốc chưa kèm số tiền cần chuyển.</p>
     <PaymentImage receipt={receipt} actions={actions} label={label} />
-    <button type="button" className="text-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</button>
-  </div>;
+    <Button variant="ghost" type="button" className="text-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</Button>
+  </Card>;
   return <div className="payment-image transfer-qr">
     {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : <>
         <img src={active.src} alt={label} width={512} height={512} />
-        <a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a>
+        <Button asChild variant="default" ><a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a></Button>
       </>}
   </div>;
 }
