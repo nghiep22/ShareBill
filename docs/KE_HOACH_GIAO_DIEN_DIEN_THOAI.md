@@ -22,7 +22,7 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 
 #### Logo và thông tin ngân hàng dưới QR
 
-- Thêm dải VietQR/NAPAS từ ảnh đã cung cấp dưới các QR ngân hàng; ảnh xuất cũng có dải nhận diện.
+- Thêm logo VietQR và NAPAS 247 gốc từ website NAPAS dưới các QR ngân hàng; ảnh xuất cũng có dải nhận diện.
 - Hiện tên ngân hàng/người nhận, STK và nội dung thực có trong QR; giữ nguyên tài khoản, số tiền và nội dung mã hóa. QR cá nhân cuối màn Số dư tiếp tục thu gọn mặc định.
 - Bảng chọn ngân hàng dùng logo ứng dụng từ API VietQR, có chữ viết tắt dự phòng khi ảnh lỗi. Giữ tìm kiếm, deeplink và quay lại xác nhận.
 

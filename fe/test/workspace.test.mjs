@@ -2280,7 +2280,8 @@ test('shares the same downloadable payment QR with the payable amount and its li
   await dialog.getByText('VIB · An', { exact: true }).waitFor();
   await dialog.getByText('STK: 660704060000129', { exact: true }).waitFor();
   assert.equal(await dialog.locator('.qr-scheme-brand').count(), 1);
-  assert.equal(await dialog.locator('.qr-scheme-brand').evaluate(image => image.complete && image.naturalWidth > 0), true);
+  assert.equal(await dialog.locator('.qr-scheme-brand img').count(), 2);
+  assert.equal(await dialog.locator('.qr-scheme-brand img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), true);
   const paymentUrl = await dialog.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href');
   const linkToken = paymentUrl.split('/#p/')[1];
   assert.match(linkToken, /^[A-Za-z0-9_-]{22}$/);

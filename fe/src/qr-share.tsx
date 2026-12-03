@@ -21,7 +21,7 @@ export function bankQrDetails(payload: string, recipient: string): string[] {
 }
 
 export function QrBankDetails({ lines }: { lines: string[] }) {
-  return <div className="qr-payment-details"><img className="qr-scheme-brand" src="/images/vietqr-napas.png" alt="" aria-hidden width={243} height={35} /><div className="qr-bank-details">{lines.map((line, index) => index === 0 ? <strong key={index}>{line}</strong> : <span key={index}>{line}</span>)}</div></div>;
+  return <div className="qr-payment-details"><div className="qr-scheme-brand" aria-hidden><img src="/images/vietqr-logo.png" alt="" width={112} height={39} /><img src="/images/napas247-logo.png" alt="" width={436} height={90} /></div><div className="qr-bank-details">{lines.map((line, index) => index === 0 ? <strong key={index}>{line}</strong> : <span key={index}>{line}</span>)}</div></div>;
 }
 
 /** Keep a full quiet zone around the bank/invite QR, including in the titled export. */
@@ -66,8 +66,15 @@ async function prepareCard(payload: string, url: string, filename: string, card:
   context.drawImage(code, 128, y); y += 532;
   if (!card.invite) {
     try {
-      const brand = new Image(); brand.src = '/images/vietqr-napas.png'; await brand.decode();
-      context.drawImage(brand, 141, y, 486, 70); y += 88;
+      const brands = await Promise.all(['/images/vietqr-logo.png', '/images/napas247-logo.png'].map(async src => {
+        const image = new Image(); image.src = src; await image.decode(); return image;
+      }));
+      brands.forEach((brand, index) => {
+        const scale = Math.min(220 / brand.naturalWidth, 72 / brand.naturalHeight);
+        const width = brand.naturalWidth * scale, height = brand.naturalHeight * scale;
+        context.drawImage(brand, 144 + index * 260 + (220 - width) / 2, y + (72 - height) / 2, width, height);
+      });
+      y += 90;
     } catch { /* A missing decorative asset must not prevent sharing the bank QR. */ }
   }
   const metadataHeight = card.metadata.reduce((sum, value, index) => sum + lines(value, 21, !card.invite && index === 0 ? 700 : 500).length * 31, 0) + 28;

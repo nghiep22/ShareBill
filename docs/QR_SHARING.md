@@ -51,7 +51,7 @@ Chỉ khối **QR nhận tiền của bạn ở cuối màn Số dư** thu gọn
 
 ## Nhận diện ngân hàng và thông tin dưới QR (03/12/2026)
 
-- QR nhận tiền cá nhân, QR trong Chuyển khoản, QR chia sẻ và trang thanh toán hiện dải VietQR/NAPAS từ ảnh người dùng cung cấp. Ảnh chia sẻ/tải xuống cũng có dải này. Không đặt logo lên các ô QR hoặc khoảng trắng an toàn.
+- QR nhận tiền cá nhân, QR trong Chuyển khoản, QR chia sẻ và trang thanh toán hiện logo VietQR/NAPAS 247 gốc tải trực tiếp từ website NAPAS. Ảnh chia sẻ/tải xuống cũng có dải này. Không đặt logo lên các ô QR hoặc khoảng trắng an toàn.
 - Dòng ngân hàng/người nhận, số tài khoản và nội dung chuyển tiền lấy từ VietQR. Tên người nhận dùng tên thành viên khi QR không chứa trường tên chủ tài khoản; không sao chép thông tin minh họa trong ảnh mẫu. Không thay đổi nội dung, tài khoản hay số tiền được mã hóa chỉ để trang trí.
 - `fe/src/bank-names.ts` đóng gói 76 tên ngân hàng theo BIN từ [API Banks](https://www.vietqr.io/api-bank), lấy ngày 03/12/2026, để hiển thị được cả khi thiếu mạng; BIN chưa biết vẫn hiện mã. Cần cập nhật danh sách khi nhà cung cấp đổi tên/bổ sung ngân hàng.
 - Bảng chọn ngân hàng dùng `appLogo` trong danh sách deeplink VietQR hiện có. Ảnh hỏng hoặc thiếu logo quay về chữ viết tắt, giữ nguyên nút chọn, tìm kiếm và đường dẫn chuyển tiền. Logo không được gửi kèm token thanh toán.
