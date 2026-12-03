@@ -8,6 +8,8 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
+Đã phát hành phần người dùng của đợt 1 và đợt 2 lên [ShareBill](https://sharebill-nghiep22.vercel.app) ngày 03/12/2026. Mã giao diện phát hành: `2a52fc9930f713e1ab951e14ca08b52f6af5e427`, nhánh `codex/mobile-shadcn-release-20261203`. Đã kiểm tra bản chờ phát hành và đường dẫn chính: nhận diện bản phát hành, giao diện xác thực 320–390 px, tự mở chuyến duy nhất, thông tin chuyến dạng hộp thoại, form thêm khoản chi, chi tiết lịch trình và cơ chế cập nhật PWA. Các luồng có đăng nhập dùng dữ liệu giả lập cục bộ qua trình duyệt; chưa nghiệm thu điện thoại vật lý. API và dữ liệu cloud giữ nguyên. [Biên bản phát hành](reports/2026-12-03-mobile-shadcn-release.json)
+
 Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và kết hợp với các hạng mục bên dưới. Ưu tiên hoàn thiện các màn người dùng trước, sau đó tới quản trị. Bộ component dùng Radix, Tailwind CSS và màu xanh ngọc hiện có của ShareBill. Đã chuyển các màn người dùng sang Button, Input, Textarea, NativeSelect, Label, Checkbox, RadioGroup, Card, Badge, Avatar và Dialog. Các hộp thoại tiếp tục khóa thao tác khi đang lưu và ngăn cập nhật PWA khi đang mở. [Mã nguồn shadcn/ui](https://github.com/shadcn-ui/ui)
 
 ### Đợt 2 cho người dùng

@@ -1,0 +1,69 @@
+{
+  "commit": "2a52fc9930f713e1ab951e14ca08b52f6af5e427",
+  "branch": "codex/mobile-shadcn-release-20261203",
+  "releasedOn": "2026-12-03",
+  "timezone": "Asia/Saigon",
+  "web": "https://sharebill-nghiep22.vercel.app",
+  "api": "https://sharebill-api-staging.vercel.app",
+  "deployment": {
+    "web": "dpl_ABLNxbFwcJA6Cj3aiDD5MjcYkR9P",
+    "api": "dpl_22eSUPcJ3nTY1vop9eXEN5gJrTEh"
+  },
+  "rollback": {
+    "web": "dpl_5GWkhyzHAHZsMhkmTUB9MJNNbiQT"
+  },
+  "apiCommit": "a296e4568878a09c45dfd7fb5b6fc6d09cf57c49",
+  "scope": "Frontend release: mobile navigation and user-facing shadcn/ui migration, phases 1 and 2 of the mobile plan. Full admin migration and phase 3 API search/filter remain pending.",
+  "localValidation": {
+    "frontendTypecheck": true,
+    "frontendProductionBuild": true,
+    "cloudBuild": true,
+    "browserCasesVerified": 43,
+    "browserCasesSkipped": 1,
+    "browserRunDetail": "42 passed in full run; one admin resize timing assertion fixed and passed in an isolated rerun. S18 skipped on dev server.",
+    "pwaCasesPassed": 5
+  },
+  "candidate": {
+    "commit": "2a52fc9930f713e1ab951e14ca08b52f6af5e427",
+    "checkedAt": "2026-12-03T06:58:48.633Z",
+    "origin": "https://rapid-beryl-0zof6jg-laobinoen-xuannghiepp205-2139s-projects.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 8,
+    "temporaryBypassRevoked": true
+  },
+  "canonical": {
+    "commit": "2a52fc9930f713e1ab951e14ca08b52f6af5e427",
+    "checkedAt": "2026-12-03T06:59:17.282Z",
+    "origin": "https://sharebill-nghiep22.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 8,
+    "temporaryBypassRevoked": true
+  },
+  "limitations": [
+    "Cloud verification uses deployed web assets with local emulator fixture API forwarding for authenticated screens; no cloud financial or account writes.",
+    "Chromium phone emulation at 320 and 390 px; physical iOS/Android phones, camera, keyboard and native banking apps not verified."
+  ],
+  "finishedAt": "2026-12-03T07:00:02.909Z"
+}
