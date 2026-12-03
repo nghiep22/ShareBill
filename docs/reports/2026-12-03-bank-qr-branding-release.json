@@ -1,0 +1,133 @@
+{
+  "releasedAt": "2026-12-03T09:33:11.131Z",
+  "branch": "codex/bank-qr-branding-20261203",
+  "sourceCommit": "a44f18ff726a90def2df885981b5bf6fa03192f6",
+  "frontend": {
+    "id": "dpl_8zZatxBWs5s7hB5zpbtqjaBkBPaK",
+    "url": "https://rapid-beryl-0zof6jg-lrcuj69va-xuannghiepp205-2139s-projects.vercel.app",
+    "commit": "a44f18ff726a90def2df885981b5bf6fa03192f6",
+    "state": "READY",
+    "createdAt": 1796290050831,
+    "canonical": "https://sharebill-nghiep22.vercel.app",
+    "rollbackDeploymentId": "dpl_23mQbAmVRf1kf69GbkFWjPnBwimK",
+    "previousCommit": "5ab7017fbbff6ded1c7834b7152017ec457f7352"
+  },
+  "api": {
+    "commit": "a296e4568878a09c45dfd7fb5b6fc6d09cf57c49",
+    "deploymentId": "dpl_22eSUPcJ3nTY1vop9eXEN5gJrTEh",
+    "changed": false
+  },
+  "changes": [
+    "Original VietQR and NAPAS 247 transparent logo files downloaded from the official NAPAS website; reference screenshot excluded from final assets",
+    "Bank names, account/name and existing memo are displayed below personal, transfer, share and public-payment QR codes",
+    "Bank application picker renders the VietQR appLogo field with a text fallback; search/deeplink/return behavior preserved",
+    "Native share/download PNG includes the same original scheme logos; decoded bank account and capped payable amount preserved"
+  ],
+  "local": {
+    "checkedAt": "2026-12-03T09:29:17.817Z",
+    "typecheck": true,
+    "productionBuild": true,
+    "browser": {
+      "featureRun": {
+        "passed": 4,
+        "failed": 0,
+        "coverage": [
+          "collapsed mobile receiving QR",
+          "native QR share/download/decoding and clipboard fallbacks",
+          "bank app logos including a broken-image fallback, search, bank return and sign-in",
+          "two accounts upload, report, confirm and archive"
+        ]
+      },
+      "finalOriginalLogoRun": {
+        "passed": 2,
+        "failed": 0,
+        "coverage": [
+          "Export QR remains decodable with original logos",
+          "Bank selection and return remain functional with original logos"
+        ]
+      }
+    },
+    "assets": [
+      {
+        "name": "vietqr-logo.png",
+        "sha256": "8e1edb417bddda076bdf5e4efdc682a476f07d1915a29d8d0073a96fe70d1099"
+      },
+      {
+        "name": "napas247-logo.png",
+        "sha256": "dbda03c5942da0fc5f6b8bc116daa0c693a31188430aad6c3e53adb258f16d96"
+      }
+    ],
+    "source": "https://napas.com.vn/",
+    "sourceRecord": "fe/public/images/README.md",
+    "bankIconSource": "VietQR platform app-deeplink API appLogo fields",
+    "limits": [
+      "Chrome mobile emulation, not physical bank apps or Zalo on a phone",
+      "No actual money transferred"
+    ]
+  },
+  "candidate": {
+    "commit": "a44f18ff726a90def2df885981b5bf6fa03192f6",
+    "checkedAt": "2026-12-03T09:31:33.599Z",
+    "origin": "https://rapid-beryl-0zof6jg-lrcuj69va-xuannghiepp205-2139s-projects.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "paymentBrandAsset": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "collapsedPersonalQrAndDirectSuggestionShare": true,
+      "balanceNaturalScrollAndDetails": true,
+      "titledInviteCardAndThreeActions": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "publicBankQrShareCard": true,
+      "bankAppLogoLoaded": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 45,
+    "temporaryBypassRevoked": true
+  },
+  "canonical": {
+    "commit": "a44f18ff726a90def2df885981b5bf6fa03192f6",
+    "checkedAt": "2026-12-03T09:32:13.393Z",
+    "origin": "https://sharebill-nghiep22.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "paymentBrandAsset": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "collapsedPersonalQrAndDirectSuggestionShare": true,
+      "balanceNaturalScrollAndDetails": true,
+      "titledInviteCardAndThreeActions": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "publicBankQrShareCard": true,
+      "bankAppLogoLoaded": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 45,
+    "temporaryBypassRevoked": true
+  },
+  "verificationNotes": [
+    "Final checks wait for logo image decoding; protected deployment checks were retried after bypass propagation. All final checks passed and temporary bypass secrets were revoked."
+  ],
+  "sourceAttribution": "fe/public/images/README.md",
+  "screenshots": [
+    "2026-12-03-stitch-mobile/bank-details-original-logos.png",
+    "2026-12-03-stitch-mobile/bank-picker-original-icons.png",
+    "2026-12-03-stitch-mobile/repayment-original-logos.png"
+  ]
+}

@@ -8,7 +8,9 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
-**Bản mới nhất:** đã thu gọn khối QR cá nhân cuối trang Số dư, thêm Chia sẻ QR trên từng gợi ý và xuất thẻ QR có tiêu đề theo mẫu. Đã phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `5ab7017fbbff6ded1c7834b7152017ec457f7352`, nhánh `codex/mobile-qr-cards-20261203`. [Biên bản QR theo mẫu](reports/2026-12-03-mobile-qr-cards-release.json).
+**Bản mới nhất:** đã thêm logo VietQR và NAPAS 247 gốc từ website NAPAS dưới QR, thông tin ngân hàng/tài khoản và logo ứng dụng trong bảng chọn ngân hàng. Đã phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `a44f18ff726a90def2df885981b5bf6fa03192f6`, nhánh `codex/bank-qr-branding-20261203`. [Biên bản logo ngân hàng](reports/2026-12-03-bank-qr-branding-release.json).
+
+Trước đó đã thu gọn khối QR cá nhân cuối trang Số dư, thêm Chia sẻ QR trên từng gợi ý và xuất thẻ QR có tiêu đề theo mẫu. Đã phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `5ab7017fbbff6ded1c7834b7152017ec457f7352`, nhánh `codex/mobile-qr-cards-20261203`. [Biên bản QR theo mẫu](reports/2026-12-03-mobile-qr-cards-release.json).
 
 Trước đó đã thiết kế lại màn Số dư trên điện thoại và phát hành lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `e22de6d616a8dc2d56c5c95612f68d46850ba66d`, nhánh `codex/mobile-balance-layout-20261203`. Đã kiểm tra cuộn toàn trang và chi tiết thu gọn trên bản Vercel trước/sau khi chuyển địa chỉ chính. [Biên bản phát hành màn Số dư](reports/2026-12-03-mobile-balance-release.json).
 
@@ -25,6 +27,9 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 - Thêm logo VietQR và NAPAS 247 gốc từ website NAPAS dưới các QR ngân hàng; ảnh xuất cũng có dải nhận diện.
 - Hiện tên ngân hàng/người nhận, STK và nội dung thực có trong QR; giữ nguyên tài khoản, số tiền và nội dung mã hóa. QR cá nhân cuối màn Số dư tiếp tục thu gọn mặc định.
 - Bảng chọn ngân hàng dùng logo ứng dụng từ API VietQR, có chữ viết tắt dự phòng khi ảnh lỗi. Giữ tìm kiếm, deeplink và quay lại xác nhận.
+
+- TypeScript/build đạt; 4 ca luồng QR/chuyển tiền đạt, 2 ca chia sẻ và quay lại ngân hàng chạy lại sau thay logo gốc đạt. Vercel đạt 18 kiểm tra ở cả bản ứng viên và địa chỉ chính; đối chiếu hash hai file logo và tải logo ngân hàng thật. API và lịch bảo trì giữ nguyên.
+- [QR với logo gốc](reports/2026-12-03-stitch-mobile/bank-details-original-logos.png) · [Logo ứng dụng ngân hàng](reports/2026-12-03-stitch-mobile/bank-picker-original-icons.png).
 
 #### QR theo mẫu bổ sung
 
