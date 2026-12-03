@@ -431,6 +431,10 @@
 .qr-short-link { justify-content: center; border: 0; }
 .qr-short-link > a { flex: none; text-align: center; }
 .qr-bank-details { display: grid; gap: 5px; padding: 12px; border-radius: 8px; background: #f0f5f3; color: #25434a; text-align: center; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; width: 100%; }
+.qr-payment-details { display: grid; gap: 10px; justify-items: center; width: 100%; min-width: 0; }
+.payment-image .qr-scheme-brand { display: block; width: min(243px, 100%); height: auto; max-height: 35px; padding: 0; border: 0; border-radius: 5px; object-fit: contain; background: transparent; }
+.qr-bank-details > strong { font-size: 13px; font-weight: 700; color: #173e50; }
+.bank-app-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; background: white; }
 .repayment-qr-card { display: grid; gap: 16px; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; padding-bottom: 12px; }
 .repayment-qr-card .payment-preview-heading { display: grid; gap: 4px; padding: 16px; background: #e4f5f1; color: #005d56; text-align: left; }
 .repayment-qr-card .payment-preview-heading > span, .repayment-qr-card .payment-preview-heading > small { font-size: 12px; }
@@ -438,6 +442,7 @@
 .repayment-qr-card > img { width: min(256px, calc(100% - 32px)); height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
 .repayment-qr-card .payment-amount { margin: 0 12px; padding: 0; background: transparent; }
 .repayment-qr-card > .qr-bank-details { margin: 0 12px; width: auto; }
+.repayment-qr-card > .qr-payment-details { margin: 0 12px; width: auto; }
 @media (max-width: 959px) {
   .workspace:not(.workspace-form):has(.balance-page),
   .workspace:not(.workspace-form):has(.balance-page) .app { height: auto; min-height: 100dvh; }
@@ -503,6 +508,7 @@
   .qr-share-actions > img { order: initial; width: min(256px, 100%); }
   .qr-share-actions .qr-file-actions > * { min-height: 44px; font-size: 11px; }
   .qr-share-actions .qr-short-link { border: 0; }
+  .bank-picker-sheet .bank-app-mark { width: 36px; height: 36px; padding: 2px; background: white; border: 1px solid var(--line); border-radius: 8px; }
   .balance-receiving-qr summary:focus-visible,
   .balance-personal-details summary:focus-visible,
   .balance-member-disclosure summary:focus-visible { outline: 3px solid #3a9b90; outline-offset: -3px; border-radius: 8px; }

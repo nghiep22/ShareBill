@@ -8,8 +8,21 @@ import { Amount, Dialog } from './ui';
 import { vietQrTransfer } from './vietqr';
 import { PaymentReturnError, rememberPaymentReturn } from './payment-return';
 
-type BankApp = { appId: string; appName: string };
+type BankApp = { appId: string; appName: string; appLogo?: string };
 type Bank = { bin: string; code: string; shortName: string };
+
+function BankAppLogo({ app }: { app: BankApp }) {
+  const [failed, setFailed] = useState(false);
+  let logo: string | undefined;
+  try {
+    const url = new URL(app.appLogo ?? '');
+    if (url.protocol === 'https:' && !url.username && !url.password &&
+      (['cdn.vietqr.io', 'api.vietqr.io', 'play-lh.googleusercontent.com'].includes(url.hostname) || /(^|\.)mzstatic\.com$/.test(url.hostname))) logo = url.href;
+  } catch { /* Older API responses may not include a logo. */ }
+  return <span className="bank-app-mark" aria-hidden>{logo && !failed
+    ? <img src={logo} alt="" width={36} height={36} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    : app.appName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase()}</span>;
+}
 
 export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
   payload: string; amount: number; token: string; expiresAt: string; onClose: () => void;
@@ -54,7 +67,7 @@ export function BankPicker({ payload, amount, token, expiresAt, onClose }: {
         const query = new URLSearchParams({ app: app.appId, ba: transfer.accountNumber + '@' + result.bank.code.toLowerCase(),
           am: String(amount), tn: transfer.content || 'ShareBill', url: result.returnUrl });
         if (transfer.accountName) query.set('bn', transfer.accountName);
-        return <Button asChild variant="outline" key={app.appId}><a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} rel="noreferrer"><span className="bank-app-mark" aria-hidden>{app.appName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase()}</span><span>{app.appName}</span></a></Button>;
+        return <Button asChild variant="outline" key={app.appId}><a key={app.appId} className="secondary-button" href={'https://dl.vietqr.io/pay?' + query} rel="noreferrer"><BankAppLogo key={app.appLogo} app={app} /><span>{app.appName}</span></a></Button>;
       })}</div>
     </>}
     {!result && !error && <p role="status">Đang tải danh sách ngân hàng…</p>}

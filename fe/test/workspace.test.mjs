@@ -2277,6 +2277,10 @@ test('shares the same downloadable payment QR with the payable amount and its li
   assert.ok(decoded.data.includes('0115660704060000129'), 'The recipient account is preserved');
   await dialog.getByText('Thanh toán chuyến đi', { exact: true }).waitFor();
   await dialog.getByText(trip.name, { exact: true }).waitFor();
+  await dialog.getByText('VIB · An', { exact: true }).waitFor();
+  await dialog.getByText('STK: 660704060000129', { exact: true }).waitFor();
+  assert.equal(await dialog.locator('.qr-scheme-brand').count(), 1);
+  assert.equal(await dialog.locator('.qr-scheme-brand').evaluate(image => image.complete && image.naturalWidth > 0), true);
   const paymentUrl = await dialog.getByRole('link', { name: 'Mở liên kết QR', exact: true }).getAttribute('href');
   const linkToken = paymentUrl.split('/#p/')[1];
   assert.match(linkToken, /^[A-Za-z0-9_-]{22}$/);
@@ -2403,11 +2407,19 @@ test('a shared payment page returns from the bank to the right payment and asks 
   t.after(() => anonymous.close());
   const proof = await paymentImageTransport(anonymous, root, payer, bankQr);
   await anonymous.route('https://api.vietqr.io/v2/banks', route => route.fulfill({ json: { data: [{ bin: '970441', code: 'VIB', shortName: 'VIB' }] } }));
-  await anonymous.route('https://api.vietqr.io/v2/android-app-deeplinks', route => route.fulfill({ json: { apps: [{ appId: 'mb', appName: 'MB Bank' }, { appId: 'vib', appName: 'VIB Bank' }] } }));
+  await anonymous.route('https://api.vietqr.io/v2/android-app-deeplinks', route => route.fulfill({ json: { apps: [
+    { appId: 'mb', appName: 'MB Bank', appLogo: 'https://cdn.vietqr.io/bank-app-icon/mb-android.webp' },
+    { appId: 'vib', appName: 'VIB Bank', appLogo: 'https://cdn.vietqr.io/bank-app-icon/unavailable-test.webp' },
+  ] } }));
+  await anonymous.route('https://cdn.vietqr.io/bank-app-icon/mb-android.webp', route => route.fulfill({ contentType: 'image/png', path: new URL('../public/icons/icon-192.png', import.meta.url).pathname.replace(/^\/(\w:)/, '$1') }));
+  await anonymous.route('https://cdn.vietqr.io/bank-app-icon/unavailable-test.webp', route => route.fulfill({ status: 404, body: '' }));
   const publicPage = await anonymous.newPage();
   await publicPage.goto(url);
   await heading(publicPage, 'Thanh toán ShareBill');
   await publicPage.getByAltText('QR nhận tiền của An', { exact: true }).waitFor();
+  await publicPage.getByText('VIB · An', { exact: true }).waitFor();
+  await publicPage.getByText('STK: 660704060000129', { exact: true }).waitFor();
+  assert.equal(await publicPage.locator('.qr-scheme-brand').count(), 1);
   await publicPage.getByRole('region', { name: 'Thông tin khoản chuyển', exact: true }).getByText('120.000đ', { exact: true }).waitFor();
   for (const width of [320, 390, 1280]) {
     await publicPage.setViewportSize({ width, height: 844 });
@@ -2427,11 +2439,15 @@ test('a shared payment page returns from the bank to the right payment and asks 
   const picker = publicPage.getByRole('dialog', { name: 'Chọn ngân hàng chuyển tiền', exact: true });
   const bank = picker.getByRole('link', { name: 'MB Bank', exact: true });
   await bank.waitFor();
+  await bank.locator('img').waitFor();
+  await bank.locator('img').evaluate(image => image.decode());
+  assert.equal(await bank.locator('img').getAttribute('src'), 'https://cdn.vietqr.io/bank-app-icon/mb-android.webp');
   const bankBounds = await picker.boundingBox();
   assert.ok(bankBounds.y >= 0 && Math.abs(bankBounds.y + bankBounds.height - publicPage.viewportSize().height) < 1, 'The bank picker stays inside the viewport and against the bottom edge');
   await picker.getByLabel('Tìm ngân hàng', { exact: true }).fill('vib');
   assert.equal(await bank.count(), 0);
   await picker.getByRole('link', { name: 'VIB Bank', exact: true }).waitFor();
+  await picker.getByRole('link', { name: 'VIB Bank', exact: true }).locator('.bank-app-mark').getByText('VI', { exact: true }).waitFor();
   await picker.getByLabel('Tìm ngân hàng', { exact: true }).fill('khong tim thay');
   await picker.getByText('Chưa tìm thấy ngân hàng phù hợp.', { exact: true }).waitFor();
   await picker.getByLabel('Tìm ngân hàng', { exact: true }).fill('mb');

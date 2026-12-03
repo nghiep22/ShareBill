@@ -6,6 +6,7 @@ import { Input } from './components/ui/input';
 import { Copy, Download, Share2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { vietQrTransfer } from './vietqr';
+import { bankNames } from './bank-names';
 
 export type QrShareInfo = { group: string; from: string; to: string; expenseTitle?: string; dates?: string };
 export type InviteQrInfo = { group: string; dates?: string; inviter?: string; expires: string; remaining: number; maxUses: number };
@@ -15,12 +16,12 @@ export type PreparedQrShare = {
 
 export function bankQrDetails(payload: string, recipient: string): string[] {
   const bank = vietQrTransfer(payload);
-  return [bank.accountName || recipient, 'STK: ' + bank.accountNumber + ' · Ngân hàng: ' + bank.bankBin,
+  return [(bankNames[bank.bankBin] || 'Ngân hàng ' + bank.bankBin) + ' · ' + (bank.accountName || recipient), 'STK: ' + bank.accountNumber,
     ...(bank.content ? ['Nội dung: ' + bank.content] : [])];
 }
 
 export function QrBankDetails({ lines }: { lines: string[] }) {
-  return <div className="qr-bank-details">{lines.map((line, index) => <span key={index}>{line}</span>)}</div>;
+  return <div className="qr-payment-details"><img className="qr-scheme-brand" src="/images/vietqr-napas.png" alt="" aria-hidden width={243} height={35} /><div className="qr-bank-details">{lines.map((line, index) => index === 0 ? <strong key={index}>{line}</strong> : <span key={index}>{line}</span>)}</div></div>;
 }
 
 /** Keep a full quiet zone around the bank/invite QR, including in the titled export. */
@@ -63,10 +64,16 @@ async function prepareCard(payload: string, url: string, filename: string, card:
   if (card.amount !== undefined) y = text(new Intl.NumberFormat('vi-VN').format(card.amount) + 'đ', y + 8, 48, '#00766b', 700, true);
   y += 20;
   context.drawImage(code, 128, y); y += 532;
-  const metadataHeight = card.metadata.reduce((sum, value) => sum + lines(value, 21).length * 31, 0) + 28;
+  if (!card.invite) {
+    try {
+      const brand = new Image(); brand.src = '/images/vietqr-napas.png'; await brand.decode();
+      context.drawImage(brand, 141, y, 486, 70); y += 88;
+    } catch { /* A missing decorative asset must not prevent sharing the bank QR. */ }
+  }
+  const metadataHeight = card.metadata.reduce((sum, value, index) => sum + lines(value, 21, !card.invite && index === 0 ? 700 : 500).length * 31, 0) + 28;
   context.fillStyle = '#f0f5f3'; context.fillRect(32, y, 704, metadataHeight);
   let metadataY = y + 14;
-  for (const value of card.metadata) metadataY = text(value, metadataY, 21, '#25434a', 500, true);
+  for (const [index, value] of card.metadata.entries()) metadataY = text(value, metadataY, 21, '#25434a', !card.invite && index === 0 ? 700 : 500, true);
   y += metadataHeight + 30;
   const output = document.createElement('canvas'); output.width = 768; output.height = y;
   output.getContext('2d')!.drawImage(canvas, 0, 0);
@@ -80,7 +87,7 @@ export function prepareQrShare(url: string, info: QrShareInfo, amount: number, p
   const safeName = info.from.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'thanh-vien';
   return prepareCard(payload, url, 'sharebill-' + safeName + '-' + amount + '.png', {
     title: 'Thanh toán chuyến đi', group: info.group, dates: info.dates,
-    subtitle: info.from + ' chuyển cho ' + info.to, amount, metadata: [...(info.expenseTitle ? [info.expenseTitle] : []), ...metadata],
+    subtitle: info.from + ' chuyển cho ' + info.to, amount, metadata: [...metadata, ...(info.expenseTitle ? ['Khoản chi: ' + info.expenseTitle] : [])],
   });
 }
 

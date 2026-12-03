@@ -7,24 +7,38 @@ import { Input } from './components/ui/input';
 import { useEffect, useRef, useState } from 'react';
 import { canWrite, memberFor, viewerOf, type Demo, type Receipt } from './model';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
+import { readQr } from './qr-reader';
+import { bankQrDetails, QrBankDetails } from './qr-share';
 
-export function PaymentImage({ receipt, actions, label, onOpen }: { receipt: Receipt; actions?: ReceiptActions; label: string; onOpen?: () => void }) {
-  const [image, setImage] = useState<{ src?: string; error?: string }>({});
+export function PaymentImage({ receipt, actions, label, onOpen, qrRecipient }: { receipt: Receipt; actions?: ReceiptActions; label: string; onOpen?: () => void; qrRecipient?: string }) {
+  const [image, setImage] = useState<{ src?: string; error?: string; metadata?: string[] }>({});
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let current = true;
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 20_000);
     setImage({});
-    if (receipt.src) setImage({ src: receipt.src });
-    else if (actions) actions.view(receipt.id).then(src => { if (current) setImage({ src }); }, cause => {
+    async function load() {
+      const src = receipt.src ?? await actions?.view(receipt.id);
+      if (!src) throw new Error('Cần kết nối mạng để xem ảnh.');
+      if (!current) return;
+      setImage({ src });
+      if (qrRecipient) {
+        try {
+          const metadata = bankQrDetails(await readQr(src, controller.signal), qrRecipient);
+          if (current) setImage(previous => previous.src === src ? { ...previous, metadata } : previous);
+        } catch { /* Keep the original receipt visible if it is not a supported bank QR. */ }
+      }
+    }
+    void load().catch(cause => {
       if (current) setImage({ error: cause instanceof Error ? cause.message : 'Chưa mở được ảnh.' });
-    });
-    else setImage({ error: 'Cần kết nối mạng để xem ảnh.' });
-    return () => { current = false; };
-  }, [receipt.id, receipt.src, actions, attempt]);
+    }).finally(() => clearTimeout(timeout));
+    return () => { current = false; controller.abort(); clearTimeout(timeout); };
+  }, [receipt.id, receipt.src, actions, attempt, qrRecipient]);
   return <div className="payment-image">
     {image.src && <>{onOpen ? <Button variant="ghost" type="button" className="receipt-thumb" aria-label={'Xem ảnh ' + label} onClick={onOpen}>
       <img src={image.src} alt={label} referrerPolicy="no-referrer" onError={() => setImage({ error: 'Ảnh đã hết hạn hoặc chưa tải được. Bấm thử lại để mở ảnh mới.' })} />
     </Button> : <><img src={image.src} alt={label} referrerPolicy="no-referrer" onError={() => setImage({ error: 'Ảnh đã hết hạn hoặc chưa tải được. Bấm thử lại để mở ảnh mới.' })} />
+      {image.metadata && <QrBankDetails lines={image.metadata} />}
       <Button asChild variant="ghost" ><a className="text-button" href={image.src} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Mở ảnh để lưu hoặc phóng to</a></Button></>}</>}
     {!image.src && !image.error && <p role="status">Đang tải {label.toLocaleLowerCase('vi')}…</p>}
     {image.error && <><p className="error" role="alert">{image.error}</p><Button variant="outline" type="button" className="secondary-button" onClick={() => retry(value => value + 1)}>Thử mở ảnh lại</Button></>}
@@ -82,7 +96,7 @@ export function PaymentQrCard({ data, update, actions, disabled }: { data: Demo;
   const writable = canWrite(data) && member.uid === data.remote.actorUid && actions;
   return <Card asChild ><section className="card field-card" aria-label="QR nhận tiền của bạn">
     <h2>QR nhận tiền của bạn</h2>
-    {member.paymentQrReceiptId && !editing && <PaymentImage receipt={{ id: member.paymentQrReceiptId, name: 'QR nhận tiền' }} actions={actions} label="QR nhận tiền của bạn" />}
+    {member.paymentQrReceiptId && !editing && <PaymentImage receipt={{ id: member.paymentQrReceiptId, name: 'QR nhận tiền' }} actions={actions} label="QR nhận tiền của bạn" qrRecipient={member.name} />}
     {!member.paymentQrReceiptId && !editing && <p>Bạn chưa thêm QR nhận tiền.</p>}
     {writable && !editing && <Button variant="outline" className="secondary-button" disabled={disabled} onClick={() => setEditing(true)}>{member.paymentQrReceiptId ? 'Đổi QR nhận tiền' : 'Thêm QR nhận tiền'}</Button>}
     {writable && editing && <>

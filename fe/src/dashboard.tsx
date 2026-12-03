@@ -407,7 +407,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
         </section></Card> : <>
         {ownPayment && transfer && <Card asChild ><section className="field-card payment-qr-section">
           <h3>QR nhận tiền của {nameOf(data, transfer.to)}</h3>
-          {memberFor(data, transfer.to)?.paymentQrReceiptId ? <TransferQr receipt={{ id: memberFor(data, transfer.to)!.paymentQrReceiptId!, name: 'QR người nhận' }} actions={receiptActions} amount={transfer.amount} label={'QR nhận tiền của ' + nameOf(data, transfer.to)} />
+          {memberFor(data, transfer.to)?.paymentQrReceiptId ? <TransferQr receipt={{ id: memberFor(data, transfer.to)!.paymentQrReceiptId!, name: 'QR người nhận' }} actions={receiptActions} amount={transfer.amount} recipient={nameOf(data, transfer.to)} label={'QR nhận tiền của ' + nameOf(data, transfer.to)} />
             : <p>Người nhận chưa thêm QR.</p>}
         </section></Card>}
         {transfer && <Label>Số tiền đã chuyển (VND)<Input key={transfer.from + '/' + transfer.to} inputMode="numeric" name="amount" defaultValue={new Intl.NumberFormat('vi-VN').format(transfer.amount)} onChange={() => setError('')} required /></Label>}
