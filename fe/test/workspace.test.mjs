@@ -280,8 +280,8 @@ test('responsive screens keep primary actions and navigation reachable while scr
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Screen overflow: ' + route);
   }
   await page.goto(screen('so-du'));
-  await page.getByRole('button', { name: 'Theo thành viên', exact: true }).click();
-  assert.equal(await page.getByRole('heading', { name: 'Số tiền của từng thành viên' }).evaluate(heading => document.activeElement === heading), true);
+  await page.getByRole('button', { name: 'QR nhận tiền', exact: true }).click();
+  assert.equal(await page.locator('#balance-payment-qr').evaluate(element => document.activeElement === element), true);
   await page.goto(screen('thanh-vien'));
   await heading(page, 'Thành viên & phân quyền');
   const members = await page.getByRole('heading', { name: 'Danh sách thành viên' }).boundingBox();
@@ -1372,6 +1372,44 @@ test('a stalled private store warns about drafts but never traps a saved expense
   assert.deepEqual(errors, []);
 });
 
+test('mobile balances use page scrolling and reveal financial details only when requested', async t => {
+  const { page, trip, session, screen, expenses } = await fixture(t);
+  const peers = [];
+  for (const displayName of ['Bình', 'Chi', 'Dũng']) peers.push(await call('trips/' + trip.id + '/participants', session, { method: 'POST', body: { displayName } }));
+  await call(expenses, session, { method: 'POST', body: { title: 'Khoản chi kiểm tra số dư', category: 'stay', amountMinor: 3600000,
+    payerParticipantId: trip.ownerParticipantId, occurredOn: '2026-12-03', splitMethod: 'equal', split: { participantIds: [trip.ownerParticipantId, ...peers.map(p => p.id)] } } });
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(screen('so-du'));
+    await page.getByRole('button', { name: 'Ghi nhận thay', exact: true }).first().waitFor();
+    const hero = page.locator('.balance-hero');
+    assert.ok((await hero.boundingBox()).height < 190, 'Collapsed summary leaves room for transfers at ' + width);
+    assert.equal(await page.locator('.balance-personal-details').evaluate(e => e.open), false);
+    assert.equal(await hero.locator('.personal-ledger').isVisible(), false);
+    await hero.getByText('Chi tiết số dư', { exact: true }).click();
+    await hero.locator('.personal-ledger').getByText('3.600.000đ', { exact: true }).waitFor();
+    await hero.getByText('Chi tiết số dư', { exact: true }).click();
+    const member = page.getByRole('region', { name: 'Số dư của Bình', exact: true });
+    assert.equal(await member.locator('details').evaluate(e => e.open), false);
+    await member.locator('summary').focus(); await page.keyboard.press('Enter');
+    await member.locator('.balance-breakdown').getByText('900.000đ', { exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    assert.equal(await member.locator('details').evaluate(e => e.open), false);
+    assert.equal(await page.locator('.balance-page .money-scroll').evaluate(e => getComputedStyle(e).overflowY), 'visible');
+    await page.getByRole('button', { name: 'QR nhận tiền', exact: true }).click();
+    assert.ok(await page.evaluate(() => scrollY > 0), 'The page scrolls to QR settings');
+    assert.equal(await page.locator('#balance-payment-qr').evaluate(e => document.activeElement === e), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.getByRole('link', { name: 'Lịch sử', exact: true }).click();
+    await heading(page, 'Lịch sử chuyển tiền');
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(screen('so-du'));
+  await heading(page, 'Số dư & quyết toán');
+  assert.equal(await page.locator('.balance-member-disclosure').count(), 0);
+  assert.equal(await page.getByRole('region', { name: 'Số dư của Bình', exact: true }).locator('.balance-breakdown').isVisible(), true);
+});
+
 test('money screens keep equal shares, remaining debt, partial payments and reversals consistent', { timeout: 90000 }, async t => {
   const { page, session, trip, screen } = await fixture(t);
   const root = 'trips/' + trip.id;
@@ -1383,6 +1421,8 @@ test('money screens keep equal shares, remaining debt, partial payments and reve
     const snapshot = await overview(), row = snapshot.balances.find(row => row.participantId === id);
     const card = page.getByRole('region', { name: 'Số dư của ' + name, exact: true });
     await card.getByText(format(Math.abs(row.netMinor)), { exact: true }).first().waitFor();
+    const disclosure = card.locator('details');
+    if (await disclosure.count() && !await disclosure.evaluate(element => element.open)) await disclosure.locator('summary').click();
     for (const [label, value] of [['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]]) {
       const cell = card.locator('dl > div').filter({ hasText: label });
       await cell.getByText(format(value), { exact: true }).waitFor();
@@ -1795,6 +1835,8 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await memberPage.locator('.balance-hero > strong').getByText('500.000đ', { exact: true }).waitFor();
   const aaa = page.getByRole('region', { name: 'Số dư của aaa', exact: true });
   await page.goto(screen('so-du'));
+  await aaa.locator('.balance-breakdown').waitFor({ state: 'attached' });
+  if (await aaa.locator('details').count()) await aaa.locator('summary').click();
   await aaa.locator('dl > div').filter({ hasText: 'Phải chịu' }).getByText('800.000đ', { exact: true }).waitFor();
   await aaa.locator('dl > div').filter({ hasText: 'Đã ứng' }).getByText('300.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

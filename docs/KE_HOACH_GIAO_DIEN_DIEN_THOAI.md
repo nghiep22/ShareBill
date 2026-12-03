@@ -16,6 +16,16 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 
 ### Giao diện theo mẫu Stitch
 
+#### Điều chỉnh màn Số dư sau phản hồi
+
+- Màn Số dư trên điện thoại cuộn dọc theo trang, bỏ khung nội dung cuộn nhỏ bên dưới phần tóm tắt cố định.
+- Thẻ số dư chỉ hiện trạng thái và số tiền; mở **Chi tiết số dư** khi cần xem đã ứng, phải chịu, đã chuyển và đã nhận.
+- Tách hàng **Lịch sử / QR nhận tiền** khỏi tiêu đề, đưa **Chuyển trả** về phần khoản cần chuyển, đặt chia sẻ QR sau các khoản chuyển.
+- Các thành viên hiện gọn tên, trạng thái và số dư; bấm từng dòng để mở phần phân tích. Giữ toàn bộ cách tính, quyền chuyển tiền, ảnh chứng minh và xác nhận như trước. Máy tính giữ bố cục hiện có.
+- [Ảnh màn Số dư mới](reports/2026-12-03-stitch-mobile/balance-redesign.png) · [Chi tiết thành viên](reports/2026-12-03-stitch-mobile/balance-member-details.png).
+
+#### Bộ giao diện các màn hình
+
 - Đã đọc 11 mẫu HTML trong `stitch_sharebill_mobile_app_redesign.zip` và dựng thành ảnh để đối chiếu. File đính kèm được dùng làm mẫu thiết kế; chức năng, dữ liệu và phân quyền tiếp tục theo ứng dụng hiện tại.
 - Đã áp dụng nền `#F7FAF8`, thẻ trắng viền nhẹ, màu xanh ngọc, font Commissioner cho nội dung và Red Hat Display cho tiêu đề/số tiền; font được đóng gói cùng ứng dụng. Phần CSS mới chỉ áp dụng dưới 960 px.
 - Đã chỉnh thẻ chuyến, tiêu đề có tên chuyến bấm được, tóm tắt chi tiêu hai cột, từng thẻ khoản chi, form người trả dạng ô và 6 danh mục có icon, thẻ lịch trình, số dư cá nhân kèm phân tích, thẻ thành viên, QR mời, trang thanh toán và bảng chọn ngân hàng từ đáy.

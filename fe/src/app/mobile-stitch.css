@@ -423,3 +423,53 @@
     .bank-transfer-summary > div { flex-wrap: wrap; }
   }
 }
+
+/* Balances use the page scroll: a compact summary must not pin most of the screen. */
+@media (max-width: 959px) {
+  .workspace:not(.workspace-form):has(.balance-page),
+  .workspace:not(.workspace-form):has(.balance-page) .app { height: auto; min-height: 100dvh; }
+  .workspace:not(.workspace-form) .main:has(> .balance-page) { display: grid; min-height: auto; padding-top: calc(24px + env(safe-area-inset-top, 0px)); padding-bottom: calc(160px + var(--safe-bottom)); gap: 20px; }
+  .workspace .main > .balance-page { display: grid; grid-template-rows: auto; gap: 24px; min-height: auto; }
+  .workspace:not(.workspace-form) .balance-page .money-scroll { overflow: visible; min-height: auto; margin: 0; padding: 0; gap: 24px; }
+  .balance-page .money-fixed { gap: 16px; }
+  .balance-page .balance-hero { padding: 20px; gap: 10px; justify-items: stretch; }
+  .balance-page .balance-hero > strong { font-size: clamp(30px, 8.5vw, 36px); line-height: 1.2; }
+  .balance-page .balance-hero .summary-label { font-size: 14px; }
+  .balance-personal-details { margin-top: 4px; border-top: 1px solid var(--line); }
+  .balance-personal-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-top: 4px; color: var(--muted); font-size: 13px; cursor: pointer; list-style: none; }
+  .balance-personal-details > summary::-webkit-details-marker,
+  .balance-member-disclosure > summary::-webkit-details-marker { display: none; }
+  .balance-personal-details[open] > summary svg,
+  .balance-member-disclosure[open] .balance-expand-icon { rotate: 180deg; }
+  .balance-personal-details .personal-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 12px; gap: 16px; border: 0; }
+  .balance-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .balance-quick-actions > :only-child { grid-column: 1 / -1; }
+  .balance-quick-actions .secondary-button { min-width: 0; gap: 8px; min-height: 48px; padding-inline: 8px; font-size: 14px; background: white; }
+  .balance-page .section-heading { min-height: 44px; gap: 12px; margin-bottom: 12px; }
+  .balance-page .section-heading h2 { font-size: 17px; }
+  .balance-page .section-heading .secondary-button { flex: none; padding-inline: 12px; font-size: 13px; }
+  .balance-page .transfer-grid { gap: 14px; }
+  .balance-page .transfer-card { margin: 0; }
+  .balance-page .transfer-card .list-row { padding: 16px; gap: 10px; min-height: 76px; }
+  .balance-page .transfer-card .row-text > strong { font-size: 15px; line-height: 1.5; }
+  .balance-page .transfer-card .row-end { font-size: 17px; }
+  .balance-page .transfer-button { min-height: 46px; font-size: 14px; }
+  .balance-share-action { margin-top: 12px; }
+  .balance-share-action > button { width: 100%; min-height: 46px; font-size: 14px; background: white; }
+  .balance-page .balance-member { color: var(--ink); background: white; }
+  .balance-page .balance-member + .balance-member { border-top: 1px solid var(--line); }
+  .balance-member-disclosure > summary { min-height: 80px; padding: 14px; gap: 10px; cursor: pointer; list-style: none; }
+  .balance-member-disclosure > summary .avatar { width: 34px; height: 34px; font-size: 13px; }
+  .balance-member-disclosure > summary .row-text > strong { font-size: 14px; line-height: 1.4; }
+  .balance-member-disclosure > summary .row-text > span { color: var(--state-ink); font-size: 12px; }
+  .balance-member-disclosure > summary .row-end { font-size: 16px; }
+  .balance-expand-icon { color: #64748b; }
+  .balance-member-disclosure .balance-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 14px 14px; padding: 14px; gap: 14px; border-radius: 8px; color: var(--ink); background: #f7faf8; }
+  .balance-member-disclosure .balance-breakdown dt { color: var(--muted); font-size: 12px; }
+  .balance-member-disclosure .balance-breakdown dd { font-size: 14px; }
+  .balance-payment-qr { scroll-margin-top: 20px; }
+  .balance-payment-qr:empty { display: none; }
+  .balance-payment-qr .field-card { padding: 20px 16px; gap: 14px; }
+  .balance-personal-details summary:focus-visible,
+  .balance-member-disclosure summary:focus-visible { outline: 3px solid #3a9b90; outline-offset: -3px; border-radius: 8px; }
+}

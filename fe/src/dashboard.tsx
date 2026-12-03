@@ -7,8 +7,8 @@ import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { Badge } from './components/ui/badge';
 
 import {
-  ArrowDownLeft, ArrowDownUp, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight,
-  CircleCheck, History, MapPin, Plus, ReceiptText, Search, Settings2, SlidersHorizontal, UserPlus, Wallet, X,
+  ArrowDownLeft, ArrowDownUp, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight,
+  CircleCheck, History, MapPin, Plus, QrCode, ReceiptText, Search, Settings2, SlidersHorizontal, UserPlus, Wallet, X,
 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
@@ -299,20 +299,26 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     update(record({ ...data, settlements: [entry, ...data.settlements] }, 'Ghi nhận chuyển tiền', nameOf(data, entry.from) + ' → ' + nameOf(data, entry.to) + ' · ' + money(amount), '#quyet-toan'),
       { type: 'record-settlement', transfer: entry, receipts: entry.receipts, ledgerVersion: selected.ledgerVersion }, () => { setSelected(undefined); setProof(undefined); window.location.hash = tripHref(data, 'quyet-toan'); });
   }
-  return <MoneyScreen label="Gợi ý chuyển tiền và số dư thành viên" header={<>
+  const canRecord = complete && canWrite(data) && debtors.length > 0 && creditors.length > 0;
+  return <MoneyScreen className="balance-page" label="Gợi ý chuyển tiền và số dư thành viên" header={<>
     <PageTitle title="Số dư & quyết toán">
-      <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a></Button>
+      {!phone && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a></Button>}
     </PageTitle>
     <Card className={'summary-card money-summary balance-hero ' + balanceTone(hasPersonal ? net : undefined, noPersonalCost)}>
       <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
       <strong>{hasPersonal ? <Amount value={Math.abs(net)} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
-      {phone && hasPersonal && <dl className="personal-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor], ['Đã chuyển', finance.lines[me].sentMinor], ['Đã nhận', finance.lines[me].receivedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>}
+      {phone && hasPersonal && <details className="balance-personal-details"><summary>Chi tiết số dư<ChevronDown size={16} aria-hidden /></summary><dl className="personal-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor], ['Đã chuyển', finance.lines[me].sentMinor], ['Đã nhận', finance.lines[me].receivedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details>}
     </Card>
-    <div className="balance-actions">
+    {phone ? <div className="balance-quick-actions">
+      <Button asChild variant="outline"><a className="secondary-button" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden />Lịch sử</a></Button>
+      {data.remote && memberFor(data, me) && <Button variant="outline" className="secondary-button" onClick={() => {
+        const target = document.getElementById('balance-payment-qr'); target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: 'start' });
+      }}><QrCode size={18} aria-hidden />QR nhận tiền</Button>}
+    </div> : <div className="balance-actions">
       <SectionLinks sections={[{ id: 'balance-transfers', label: 'Cần chuyển' }, { id: 'balance-members', label: 'Theo thành viên' }]} />
-      {complete && canWrite(data) && debtors.length > 0 && creditors.length > 0 &&
+      {canRecord &&
         <Button variant="default" className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}
-    </div>
+    </div>}
   </>}>
     {noPersonalCost && <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a></Button>}
     {!me && <Card className="card field-card">
@@ -321,7 +327,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     </Card>}
     {pending > 0 && <Button asChild variant="ghost" ><a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a></Button>}
     <section aria-label="Số tiền cần chuyển">
-      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1}>Số tiền cần chuyển</h2></div>
+      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1}>Số tiền cần chuyển</h2>{phone && canRecord && <Button variant="outline" className="secondary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}</div>
       {loading && <p role="status">Đang tải gợi ý chuyển tiền…</p>}
       {!loading && !transfers.length && <Card className="card field-card transfer-empty">
         <h3>{allSettled && !withoutCosts.size ? <CircleCheck size={23} aria-hidden /> : <Wallet size={23} aria-hidden />}{emptyTransferTitle}</h3>
@@ -338,13 +344,14 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
           {allSettled && !singleParticipant && isOwner(data) && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'cai-dat')}>Chốt chuyến đi</a></Button>}
         </div>}
       </Card>}
-      {complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
+      {!phone && complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
       <div className="transfer-grid">{!loading && complete && transfers.map(suggestion => <Card className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
         <div className="list-row"><TransferRow data={data} transfer={suggestion} /></div>
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && (isPending(suggestion)
           ? <Button asChild variant="secondary" ><a className="soft-button transfer-button" href={pendingHref}><History size={16} aria-hidden /> Xem khoản đang chờ</a></Button>
           : <Button variant="secondary" className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</Button>)}
       </Card>)}</div>
+      {phone && complete && transfers.length > 0 && <div className="balance-share-action"><ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} /></div>}
     </section>
     <section>
       <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
@@ -354,16 +361,20 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
         if (total === undefined) return <div className="list-row" key={member.id}><Avatar member={member} />
           <div className="row-text"><strong>{member.name}</strong><span>Chưa có dữ liệu số dư</span></div></div>;
         return <section className={'balance-member ' + balanceTone(total, withoutCosts.has(member.id))} aria-label={'Số dư của ' + nameOf(data, member.id)} key={member.id}>
-          <div className="list-row"><Avatar member={member} />
+          {phone ? <details className="balance-member-disclosure"><summary className="list-row"><Avatar member={member} />
+            <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>
+            <strong className={'row-end ' + (total < 0 ? 'negative' : total > 0 ? 'positive' : '')}><Amount value={Math.abs(total)} /></strong><ChevronDown className="balance-expand-icon" size={16} aria-hidden />
+          </summary><dl className="balance-breakdown">{[['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]].map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details> : <><div className="list-row"><Avatar member={member} />
             <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>
             <strong className={'row-end ' + (total < 0 ? 'negative' : total > 0 ? 'positive' : '')}><Amount value={Math.abs(total)} /></strong>
           </div>
           <dl className="balance-breakdown">{[['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]].map(([label, value]) =>
-            <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>
+            <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></>}
         </section>;
       })}</Card>
     </section>
-    <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
+    <div id="balance-payment-qr" className="balance-payment-qr" tabIndex={-1}><PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} /></div>
     {selected && <Dialog title={ownPayment ? 'Chuyển khoản trả thành viên' : 'Ghi nhận đã chuyển tiền'} onClose={() => { if (!uploading) setSelected(undefined); }} summary={transfer && <section className="payment-amount" aria-label="Số tiền cần chuyển cho người nhận">
       <span>Số tiền cần chuyển</span>
       <strong><Amount value={transfer.amount} /></strong>
