@@ -8,7 +8,9 @@ Trước triển khai, bộ kiểm thử trình duyệt có 38 ca đạt và 1 c
 
 ## Tiến độ triển khai ngày 03/12/2026
 
-Đã phát hành phần người dùng của đợt 1 và đợt 2 lên [ShareBill](https://sharebill-nghiep22.vercel.app) ngày 03/12/2026. Mã giao diện phát hành: `2a52fc9930f713e1ab951e14ca08b52f6af5e427`, nhánh `codex/mobile-shadcn-release-20261203`. Đã kiểm tra bản chờ phát hành và đường dẫn chính: nhận diện bản phát hành, giao diện xác thực 320–390 px, tự mở chuyến duy nhất, thông tin chuyến dạng hộp thoại, form thêm khoản chi, chi tiết lịch trình và cơ chế cập nhật PWA. Các luồng có đăng nhập dùng dữ liệu giả lập cục bộ qua trình duyệt; chưa nghiệm thu điện thoại vật lý. API và dữ liệu cloud giữ nguyên. [Biên bản phát hành](reports/2026-12-03-mobile-shadcn-release.json)
+**Bản mới nhất:** đã phát hành toàn bộ giao diện mobile người dùng và quản trị theo Stitch lên [ShareBill](https://sharebill-nghiep22.vercel.app), mã `bb34ad3210d1ead2b52a1528245789dcf3e9a606`, nhánh `codex/stitch-all-mobile-release-20261203`. Đã kiểm tra bản chờ phát hành và đường dẫn chính, gồm các màn phụ và vị trí/nền hộp ngân hàng ở 320–390 px. API và dữ liệu cloud giữ nguyên. [Biên bản kiểm tra và phát hành](reports/2026-12-03-stitch-all-mobile-release.json).
+
+Bản trước đó đã phát hành phần người dùng của đợt 1 và đợt 2 với mã `2a52fc9930f713e1ab951e14ca08b52f6af5e427`, nhánh `codex/mobile-shadcn-release-20261203`. [Biên bản đợt trước](reports/2026-12-03-mobile-shadcn-release.json).
 
 Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và kết hợp với các hạng mục bên dưới. Ưu tiên hoàn thiện các màn người dùng trước, sau đó tới quản trị. Bộ component dùng Radix, Tailwind CSS và màu xanh ngọc hiện có của ShareBill. Đã chuyển các màn người dùng sang Button, Input, Textarea, NativeSelect, Label, Checkbox, RadioGroup, Card, Badge, Avatar và Dialog. Các hộp thoại tiếp tục khóa thao tác khi đang lưu và ngăn cập nhật PWA khi đang mở. [Mã nguồn shadcn/ui](https://github.com/shadcn-ui/ui)
 
@@ -23,7 +25,7 @@ Theo yêu cầu bổ sung, chuyển toàn bộ giao diện sang shadcn/ui và k�
 - Đã chuyển đầy đủ giao diện quản trị sang shadcn/ui: đăng nhập, Tổng quan quản trị, Người dùng, Chuyến đi, Báo lỗi, Nhật ký và Hệ thống; gồm danh sách, chi tiết, bộ lọc, phân trang và hộp xác nhận. Bảng nhiều cột thành thẻ dọc trên điện thoại, giữ chức năng và quyền hiện có.
 - Kiểm tra TypeScript và build production đạt. Lượt tổng có 45 ca trình duyệt đạt, 0 lỗi và 1 ca smoke bỏ qua trên máy chủ dev; 5 ca cập nhật PWA đạt. Đã kiểm tra luồng khóa/mở tài khoản (gửi tác vụ đồng bộ như cũ), tạm khóa/mở chuyến và xử lý báo lỗi quản trị. Vị trí bảng lọc/ngân hàng sát đáy đã có kiểm tra riêng để tránh lỗi chồng lớp.
 - Đã xem 40 trạng thái người dùng và 6 mục quản trị, kiểm tra bổ sung ở 320/390/430/768/1280 px, không có tràn ngang. Chưa kiểm trên điện thoại vật lý. Tìm kiếm toàn bộ API tiếp tục là hạng mục đợt 3; phạm vi lần này là hoàn thiện giao diện và giữ chức năng hiện có.
-- Ảnh đối chiếu: [giao diện người dùng](reports/2026-12-03-stitch-mobile/preview.png) · [quản trị](reports/2026-12-03-stitch-mobile/admin-preview.png). Bản Stitch đã hoàn thành kiểm tra local và đang được phát hành lên Vercel.
+- Ảnh đối chiếu: [giao diện người dùng](reports/2026-12-03-stitch-mobile/preview.png) · [quản trị](reports/2026-12-03-stitch-mobile/admin-preview.png). Bản Stitch đã lên Vercel; địa chỉ chính trả đúng mã phát hành và đã qua kiểm tra sau khi chuyển.
 
 ### Đợt 2 cho người dùng
 

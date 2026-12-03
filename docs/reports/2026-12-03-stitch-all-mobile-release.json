@@ -1,0 +1,509 @@
+{
+  "releasedOn": "2026-12-03",
+  "timezone": "Asia/Saigon",
+  "commit": "bb34ad3210d1ead2b52a1528245789dcf3e9a606",
+  "branch": "codex/stitch-all-mobile-release-20261203",
+  "web": "https://sharebill-nghiep22.vercel.app",
+  "api": "https://sharebill-api-staging.vercel.app",
+  "deployment": {
+    "web": "dpl_EWcpzUxVNkfiAzcvtpAXWwM75R3M",
+    "api": "dpl_22eSUPcJ3nTY1vop9eXEN5gJrTEh"
+  },
+  "previous": {
+    "web": "dpl_ABLNxbFwcJA6Cj3aiDD5MjcYkR9P",
+    "webCommit": "2a52fc9930f713e1ab951e14ca08b52f6af5e427"
+  },
+  "apiCommit": "a296e4568878a09c45dfd7fb5b6fc6d09cf57c49",
+  "scope": "Complete mobile presentation of current user and admin screens using the supplied Stitch references. Frontend-only release, current functions and API retained.",
+  "localValidation": {
+    "checkedAt": "2026-12-03T08:14:58.817Z",
+    "frontendTypecheck": true,
+    "frontendProductionBuild": true,
+    "browser": {
+      "total": 46,
+      "passed": 45,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "S18 requires an explicitly configured deployment smoke run; the full suite uses the local dev server.",
+      "cases": [
+        "✔ legacy overview opens mobile expenses with trip information and preserves the desktop overview",
+        "✔ mobile Stitch filters apply explicitly and category tiles save the chosen category",
+        "✔ responsive screens keep primary actions and navigation reachable while scrolling",
+        "✔ mobile trip entry checks every page and explicit trip switching keeps the list open",
+        "✔ mobile screens remove the header and keep public exits, trip creation and invite return reachable",
+        "✔ mobile floating expense button separates dragging from tapping and remembers a safe position",
+        "✔ mobile itinerary opens actions inside details, keeps the day and gives members a read view",
+        "✔ mobile cached expenses open balances and still allow a new offline draft",
+        "✔ itinerary day links survive reload and support undated trips, long ranges and invalid dates",
+        "✔ itinerary edits survive competing changes and deletion requires reviewing the latest activity",
+        "✔ itinerary keeps the schedule visible but locks writes while refreshing or retrying an error",
+        "✔ password recovery sends one request, keeps account identity and prevents duplicate login submissions",
+        "✔ a temporary refresh outage keeps the session and recovers when the user retries",
+        "✔ switching accounts ignores an old overview and never upgrades the old trip using the new login",
+        "✔ blocked browser storage still allows login and retries an uncertain expense without duplication",
+        "✔ authentication has no demo entry point and PWA retires cached preview pages",
+        "✔ K01 keeps edits across refresh and applies only the explicitly retained changes",
+        "✔ K02 recovers a committed request after refresh and reuses its key on identical retry",
+        "✔ K04 and K05 preserve filters after detail, reload and a fresh tab",
+        "✔ trusted devices recover an offline draft and clear private data on sign out",
+        "✔ offline group drafts retain equal sharing and use current membership after reconnecting",
+        "✔ offline snapshots without a sharing mode require a fresh connection instead of guessing the split",
+        "✔ corrupt or expired private snapshots are discarded and recover after reconnecting",
+        "✔ a corrupt saved draft cannot break the expense form or prevent a new draft",
+        "✔ a stalled private store warns about drafts but never traps a saved expense in the saving state",
+        "✔ money screens keep equal shares, remaining debt, partial payments and reversals consistent",
+        "✔ single-person and unlinked balances guide users to add people, resplit old expenses and link accounts",
+        "✔ linked users with zero assigned costs are distinguished from settled users and duplicate names stay separate",
+        "✔ group expenses select their own people and bill QR uses 350000 instead of total debt 775000",
+        "✔ a removed person remains visible in a new draft until explicitly deselected",
+        "✔ clearing all expense shares also clears historical members and reselects only current people",
+        "✔ joining keeps legacy sharing and links people for selection in new expenses",
+        "✔ group expense edits preserve financial history after a payer leaves and restoring access redistributes the total",
+        "✔ existing groups automatically upgrade old costs and hide unused manual duplicate names",
+        "✔ incomplete financial snapshots never show a zero debt or enable archive",
+        "✔ expense detail always shows invoices and can add an invoice to an existing group expense",
+        "✔ expense invoices are visible on create and shared with members outside the expense split",
+        "✔ invitation QR opens the right trip and supports native sharing, clipboard and Zalo fallbacks",
+        "✔ shares the same downloadable payment QR with the payable amount and its link",
+        "✔ payment return links explain missing, expired, corrupt or blocked browser storage without opening another payment",
+        "✔ a shared payment page returns from the bank to the right payment and asks the payer to sign in before reporting a transfer",
+        "✔ two accounts upload QR and transfer evidence, confirm repayment and archive a balanced trip",
+        "✔ manual transfer recording stays locked after refresh and in another tab until the pending record is cancelled",
+        "✔ mobile admin cards preserve filtering, account controls, trip moderation and every section",
+        "✔ a Google operator processes a user ticket through the admin screens"
+      ]
+    },
+    "pwa": {
+      "passed": 5,
+      "failed": 0
+    },
+    "screenAudit": {
+      "userStates": 40,
+      "adminSections": 6,
+      "horizontalOverflow": 0,
+      "phoneHeaderRemoved": true,
+      "additionalWidths": [
+        320,
+        390,
+        430,
+        768,
+        1280
+      ],
+      "screens": [
+        {
+          "name": "01-login",
+          "headers": [
+            "Đăng nhập"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "02-register",
+          "headers": [
+            "Tạo tài khoản"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "03-recover",
+          "headers": [
+            "Quên mật khẩu"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "04-payment-return",
+          "headers": [
+            "Quay lại thanh toán"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "05-payment-invalid",
+          "headers": [
+            "Thanh toán ShareBill"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "06-live-login",
+          "headers": [
+            "Đăng nhập"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "07-trips-empty",
+          "headers": [
+            "Chuyến đi của tôi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "08-trips-one",
+          "headers": [
+            "Chuyến đi của tôi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "09-trips-many",
+          "headers": [
+            "Chuyến đi của tôi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "10-trips-archived",
+          "headers": [
+            "Chuyến đi của tôi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "11-create-trip",
+          "headers": [
+            "Tạo chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "12-overview",
+          "headers": [
+            "Chi tiêu"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "13-expenses",
+          "headers": [
+            "Chi tiêu"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "14-expense-add",
+          "headers": [
+            "Thêm khoản chi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "15-expense-detail",
+          "headers": [
+            "Chi tiết khoản chi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "16-expense-edit",
+          "headers": [
+            "Sửa khoản chi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "17-balance-positive",
+          "headers": [
+            "Số dư & quyết toán"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "18-settlement-history",
+          "headers": [
+            "Lịch sử chuyển tiền"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "19-members",
+          "headers": [
+            "Thành viên & phân quyền"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "20-member-accounts",
+          "headers": [
+            "Thành viên & phân quyền"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "21-itinerary-owner",
+          "headers": [
+            "Lịch trình chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "22-activity",
+          "headers": [
+            "Hoạt động chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "23-settings",
+          "headers": [
+            "Cài đặt chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "24-account",
+          "headers": [
+            "Tài khoản"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "25-support",
+          "headers": [
+            "Trợ giúp"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "26-support-trip",
+          "headers": [
+            "Trợ giúp"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "27-support-detail",
+          "headers": [
+            "Chi tiết báo lỗi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "28-invite-manager",
+          "headers": [
+            "Mời bạn vào chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "29-invite-qr",
+          "headers": [
+            "Mời bạn vào chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "30-invite-guest",
+          "headers": [
+            "Lời mời tham gia"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "31-invite-new-member",
+          "headers": [
+            "Lời mời tham gia"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "32-invite-already-member",
+          "headers": [
+            "Chi tiêu"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "33-balance-negative",
+          "headers": [
+            "Số dư & quyết toán"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "34-itinerary-member",
+          "headers": [
+            "Lịch trình chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "35-nav-more",
+          "headers": [
+            "Lịch trình chuyến đi",
+            "Mục khác trong chuyến đi"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "36-balance-zero",
+          "headers": [
+            "Số dư & quyết toán"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "37-expenses-320",
+          "headers": [
+            "Chi tiêu"
+          ],
+          "width": 320,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "38-itinerary-320",
+          "headers": [
+            "Lịch trình chuyến đi"
+          ],
+          "width": 320,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "39-login-320",
+          "headers": [
+            "Đăng nhập"
+          ],
+          "width": 320,
+          "overflow": 0,
+          "appHeader": false
+        },
+        {
+          "name": "40-admin-login",
+          "headers": [
+            "Đăng nhập quản trị"
+          ],
+          "width": 390,
+          "overflow": 0,
+          "appHeader": false
+        }
+      ]
+    },
+    "scope": "Local Firebase emulators, synthetic accounts, native bank return simulated; no real money transfer, external message or cloud data writes.",
+    "limitations": [
+      "No physical iOS or Android device checks.",
+      "Search across the full API dataset remains a separately planned phase; existing API filters and local search are preserved."
+    ]
+  },
+  "candidate": {
+    "commit": "bb34ad3210d1ead2b52a1528245789dcf3e9a606",
+    "checkedAt": "2026-12-03T08:15:15.803Z",
+    "origin": "https://rapid-beryl-0zof6jg-k9eeb0dts-xuannghiepp205-2139s-projects.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 39,
+    "temporaryBypassRevoked": true
+  },
+  "canonical": {
+    "commit": "bb34ad3210d1ead2b52a1528245789dcf3e9a606",
+    "checkedAt": "2026-12-03T08:16:11.223Z",
+    "origin": "https://sharebill-nghiep22.vercel.app",
+    "checks": {
+      "releaseIdentity": true,
+      "shellAndPwa": true,
+      "apiHealthAndAuthGuards": true,
+      "mobileAuthShadcnAndNoHeader": true,
+      "singleTripExpenseAndInformationDialog": true,
+      "expenseFormAndFloatingButton": true,
+      "itineraryDetails": true,
+      "allSecondaryMobileScreens": true,
+      "adminLogin": true,
+      "paymentAndBankSheet": true,
+      "noJavascriptErrors": true,
+      "apiDeploymentAndMaintenanceUnchanged": true
+    },
+    "scope": "Deployed web assets; local emulator fixtures forwarded in-browser, no cloud account or ledger writes. Chromium mobile emulation, not physical phones.",
+    "fixtureApiRequests": 39,
+    "temporaryBypassRevoked": true
+  },
+  "protectionUnchanged": true,
+  "maintenanceCronUnchanged": true,
+  "finishedAt": "2026-12-03T08:17:32.536Z"
+}
