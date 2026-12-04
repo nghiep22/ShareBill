@@ -2,7 +2,7 @@ import { Button } from './components/ui/button';
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
 import { Building2, CarFront, ChevronDown, ChevronLeft, CircleEllipsis, Compass, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { categories, dateRange, type Category, type Demo, type Member, money } from './model';
+import { categories, type Category, type Demo, type Member, money } from './model';
 import { Avatar as AvatarRoot, AvatarFallback } from './components/ui/avatar';
 import { Dialog as DialogRoot, DialogContent, DialogTitle } from './components/ui/dialog';
 
@@ -34,16 +34,13 @@ export function PageTitle({ title, description, back, children }: {
   const trip = useContext(TripPageContext);
   const backHref = trip && back?.includes('/tong-quan') ? trip.home : back;
   const tripHome = trip && ['Chi tiêu', 'Số dư & quyết toán', 'Lịch trình chuyến đi', 'Thành viên & phân quyền'].includes(title);
-  const status = trip?.data.remote?.suspended ? 'suspended' : trip?.data.trip.closed ? 'archived' : 'active';
-  const statusLabel = status === 'suspended' ? 'Tạm khóa' : status === 'archived' ? 'Đã chốt' : 'Đang mở';
   if (tripHome) return <div className="page-title page-title-trip">
     <div className="trip-title-content">
       <Button variant="ghost" type="button" className="trip-title-button" onClick={trip.openInfo} aria-label="Thông tin chuyến đi">
         <span>{trip.data.trip.name}</span><ChevronDown size={18} aria-hidden />
       </Button>
-      <div className="trip-screen-caption"><h1>{title}</h1>{title === 'Chi tiêu' && <span> · {dateRange(trip.data.trip)}</span>}</div>
+      <div className="trip-screen-caption"><h1>{title}</h1></div>
     </div>
-    {title === 'Chi tiêu' && <span className="trip-state-badge" data-status={status}>{statusLabel}</span>}
     {children}
   </div>;
   return <div className="page-title">

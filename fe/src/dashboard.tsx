@@ -207,7 +207,6 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
     </PageTitle>
     {phone ? <div className="expense-mobile-summary">
       <section className="expense-trip-total" aria-label="Tổng chi tiêu của chuyến">
-        <span>Tổng chi tiêu · {dateRange(data.trip)}</span>
         <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
         <div className="expense-member-preview">
           <a className="avatar-stack" href={tripHref(data, 'thanh-vien')} aria-label="Xem thành viên chuyến đi">
