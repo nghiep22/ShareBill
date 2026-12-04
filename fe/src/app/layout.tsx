@@ -1,7 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/commissioner';
-import '@fontsource-variable/red-hat-display';
 import './globals.css';
 import './mobile-stitch.css';
 
@@ -17,7 +14,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f5f8fb',
+  themeColor: '#fafafa',
 };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {

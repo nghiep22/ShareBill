@@ -4,7 +4,7 @@ import { Card } from './components/ui/card';
 import { Label } from './components/ui/label';
 import { Input } from './components/ui/input';
 
-import { Link2, Settings2, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { EllipsisVertical, Link2, QrCode, Settings2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { balances, canWrite, isOwner, nameOf, newId, ownerOf, record, viewerOf, type Demo, type Member } from './model';
 import { Amount, Avatar, balanceTone, Dialog, Empty, PageTitle } from './ui';
@@ -12,8 +12,10 @@ import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { PaymentQrCard } from './payments';
 import { tripHref } from './workspace-route';
 import type { ReactNode } from 'react';
+import { usePhoneLayout } from './responsive';
 
 export function Members({ data, update, accounts, view, receiptActions, disabled }: { data: Demo; update: UpdateTrip; accounts?: ReactNode; view?: string; receiptActions?: ReceiptActions; disabled?: boolean }) {
+  const phone = usePhoneLayout();
   const groupEqual = data.remote?.sharingMode === 'group-equal';
   const [filter, setFilter] = useState<'all' | 'linked'>(view === 'tai-khoan' ? 'linked' : 'all');
   const [editing, setEditing] = useState<Member | 'new' | null>(!groupEqual && view === 'them-nguoi' && isOwner(data) && canWrite(data) ? 'new' : null);
@@ -58,11 +60,22 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
     setEditing(member);
   }
 
-  return <>
+  return <div className="members-page">
     <PageTitle title="Thành viên & phân quyền" description={data.trip.name}>
       {canEdit && <Button asChild variant="default" ><a className="primary-button compact" href={tripHref(data, 'loi-moi')}><UserPlus size={18} aria-hidden /> Mời bạn</a></Button>}
     </PageTitle>
-    <div className="section-heading"><h2><Users size={20} aria-hidden /> Danh sách thành viên</h2>
+    {phone && <div className="member-preview-strip" aria-label="Thành viên chuyến đi">{data.members.filter(member => !member.inactive).map(member => <a key={member.id} href={'#member-' + member.id} onClick={event => {
+      event.preventDefault();
+      const target = document.getElementById('member-' + member.id);
+      target?.scrollIntoView({ block: 'center' }); target?.focus({ preventScroll: true });
+    }}><Avatar member={member} /><span>{nameOf(data, member.id)}</span></a>)}</div>}
+    <section className="members-sheet">
+    <div className="section-heading"><h2><Users size={20} aria-hidden /> {phone ? `Thành viên (${members.length})` : 'Danh sách thành viên'}</h2>
+      {phone && <a className="text-button" href="#member-payment-qr" onClick={event => {
+        event.preventDefault();
+        const target = document.getElementById('member-payment-qr');
+        if (target instanceof HTMLDetailsElement) { target.open = true; target.scrollIntoView({ block: 'start' }); }
+      }}><QrCode size={15} aria-hidden />Quản lý QR</a>}
       {canEdit && !groupEqual && <Button variant="outline" className="secondary-button" onClick={() => edit('new')}><UserPlus size={17} aria-hidden /> Thêm người</Button>}</div>
     {!groupEqual && <div className="segmented compact-segments" aria-label="Loại thành viên">
       <Button variant="ghost" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Người chia tiền</Button>
@@ -73,7 +86,7 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
       {members.map(member => {
         const id = member.id;
         const net = totals[id];
-        return <div className="list-row member-row" key={id}>
+        return <div className="list-row member-row" id={'member-' + id} tabIndex={-1} key={id}>
           <Avatar member={member} />
           <div className="row-text"><strong>{nameOf(data, id)}{id === viewerOf(data) ? ' (bạn)' : ''}</strong>
             <span>{member.inactive ? 'Ngừng sử dụng' : id === ownerOf(data) ? 'Chủ chuyến' : member.linked ? 'Đã liên kết tài khoản' : 'Chưa có tài khoản'}</span>
@@ -82,15 +95,20 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
             <small>{net < 0 ? 'Cần trả' : net > 0 ? 'Được nhận' : 'Đã cân bằng'}</small>
             <strong className={net > 0 ? 'positive' : net < 0 ? 'negative' : 'muted'}><Amount value={Math.abs(net)} /></strong>
           </>}</span>
-          {(data.remote ? canEdit : owner) && <Button variant="ghost" className="icon-button member-settings" aria-label={'Quản lý ' + nameOf(data, id)} onClick={() => edit(member)}><Settings2 size={18} aria-hidden /></Button>}
+          {member.paymentQrReceiptId && <span className="member-qr-badge">Đã có QR</span>}
+          {(data.remote ? canEdit : owner) && <Button variant="ghost" className="icon-button member-settings" aria-label={'Quản lý ' + nameOf(data, id)} onClick={() => edit(member)}>{phone ? <EllipsisVertical size={18} aria-hidden /> : <Settings2 size={18} aria-hidden />}</Button>}
         </div>;
       })}
     </Card>}
+    </section>
+    <details className="member-qr-settings" id="member-payment-qr" open={!phone}>
+      <summary><QrCode size={18} aria-hidden />QR nhận tiền và quyền trong chuyến</summary>
     <PaymentQrCard data={data} update={update} actions={receiptActions} disabled={disabled} />
     <Card asChild ><section className="card field-card">
       <h2><ShieldCheck size={20} aria-hidden /> Quyền trong chuyến</h2>
       <p>Chủ chuyến: <strong>{data.remote && !data.ownerId ? 'Chủ chuyến' : nameOf(data, ownerOf(data))}</strong></p>
     </section></Card>
+    </details>
     {editing && !confirm && <Dialog title={selected ? 'Quản lý ' + nameOf(data, selected.id) : 'Thêm người chia tiền'} onClose={() => setEditing(null)}>
       {canEdit && <form className="field-card dialog-fields" onSubmit={save}>
         <Label>Tên hiển thị<Input name="name" defaultValue={selected?.name} maxLength={80} required /></Label>
@@ -113,5 +131,5 @@ export function Members({ data, update, accounts, view, receiptActions, disabled
         : selected.name + ' sẽ không xuất hiện khi tạo khoản chi mới. Chi phí và số dư hiện tại được giữ lại.'}</p>
       <div className="button-pair"><Button variant="outline" className="secondary-button" onClick={() => setConfirm(null)}>Quay lại</Button><Button variant="destructive" className="danger-button" onClick={() => apply(confirm)}>Xác nhận</Button></div>
     </Dialog>}
-  </>;
+  </div>;
 }

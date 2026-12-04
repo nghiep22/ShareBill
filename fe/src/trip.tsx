@@ -7,7 +7,7 @@ import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { Badge } from './components/ui/badge';
 import { Textarea } from './components/ui/textarea';
 
-import { CalendarDays, Check, ChevronLeft, ChevronRight, History, Link2, LockKeyhole, MapPin, Pencil, Plus, RotateCcw, Send, Smartphone, Trash2, Users } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, History, Lightbulb, Link2, LockKeyhole, MapPin, Pencil, Plus, RotateCcw, Send, Smartphone, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   canWrite, dateLabel, dateRange, isOwner, nameOf, newId, ownerOf, record,
@@ -31,6 +31,7 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   const day = selectedDay ?? localDay;
   const selectDay = onDayChange ?? setLocalDay;
   const dayStrip = useRef<HTMLDivElement>(null);
+  const suggestionsPanel = useRef<HTMLDetailsElement>(null);
   const [editing, setEditing] = useState<(Partial<Plan> & { ideaId?: string; version?: number }) | null>(null);
   const [remove, setRemove] = useState<(Plan & { version?: number }) | null>(null);
   const [viewingId, setViewingId] = useState<string>();
@@ -57,6 +58,8 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
   const dayIndex = dayOptions.indexOf(day);
   const plans = data.plans.filter(plan => plan.day === day).sort((a, b) => a.time.localeCompare(b.time));
   const scheduledDays = [...new Set(data.plans.map(plan => plan.day))].sort();
+  const tripDays = data.trip.start && data.trip.end ? Math.round((Date.parse(data.trip.end) - Date.parse(data.trip.start)) / 86400000) + 1 : undefined;
+  const tripDay = Math.round((Date.parse(day) - Date.parse(first)) / 86400000) + 1;
 
   function stepDay(direction: number) {
     const date = new Date(day + 'T00:00:00Z');
@@ -107,9 +110,10 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
       () => { form.reset(); setNotice('Đã lưu đề xuất.'); });
   }
 
-  return <>
+  return <div className="itinerary-page">
     <PageTitle title="Lịch trình chuyến đi" description={data.trip.name} back={tripHref(data, 'tong-quan')}>
-      {managing && <Button variant="default" className="primary-button compact" disabled={locked} onClick={() => { setError(''); setEditing({ version }); }}><Plus size={18} aria-hidden /> Thêm hoạt động</Button>}
+      {phone && tripDays && tripDays > 0 && <Badge className="trip-duration">{tripDays} ngày</Badge>}
+      {!phone && managing && <Button variant="default" className="primary-button compact" disabled={locked} onClick={() => { setError(''); setEditing({ version }); }}><Plus size={18} aria-hidden /> Thêm hoạt động</Button>}
     </PageTitle>
     {isOwner(data) && !data.remote && <div className="segmented compact-segments" aria-label="Góc nhìn lịch trình">
       <Button variant="ghost" aria-pressed={!memberView} onClick={() => { setMemberView(false); setNotice(''); }}>Chủ chuyến</Button>
@@ -123,19 +127,25 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
       {phone ? <>
         <div className="itinerary-date-row" role="group" aria-label="Chuyển ngày lịch trình">
           <Button variant="secondary" type="button" className="icon-button" aria-label="Ngày trước" disabled={saving} onClick={() => stepDay(-1)}><ChevronLeft size={18} aria-hidden /></Button>
-          <Label className="itinerary-current-date"><CalendarDays size={17} aria-hidden /><span aria-hidden>{dateLabel(day)}</span><Input type="date" aria-label="Ngày xem lịch trình" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} /></Label>
+          <Label className="itinerary-current-date"><CalendarDays size={17} aria-hidden /><span aria-hidden>{dateLabel(day)}{tripDay > 0 && ` · Ngày ${tripDay}`}</span><Input type="date" aria-label="Ngày xem lịch trình" data-pwa-view-control disabled={saving} value={day} onChange={event => { if (event.target.value) selectDay(event.target.value); }} /></Label>
           <Button variant="secondary" type="button" className="icon-button" aria-label="Ngày sau" disabled={saving} onClick={() => stepDay(1)}><ChevronRight size={18} aria-hidden /></Button>
         </div>
-        {scheduledDays.length > 0 && <Label className="itinerary-scheduled-picker">Ngày có hoạt động<NativeSelect data-pwa-view-control aria-label="Ngày có hoạt động" value={scheduledDays.includes(day) ? day : ''} disabled={saving}
+        {scheduledDays.length > 0 && <div className="itinerary-scheduled-days"><span>Ngày có lịch</span><div className="itinerary-day-chips">{scheduledDays.map(date => <Button variant="ghost" key={date} type="button" aria-pressed={date === day} disabled={saving} onClick={() => selectDay(date)}>{dateLabel(date).slice(0, 5)}</Button>)}</div><Label className="itinerary-scheduled-picker"><span className="visually-hidden">Ngày có hoạt động</span><NativeSelect data-pwa-view-control aria-label="Ngày có hoạt động" value={scheduledDays.includes(day) ? day : ''} disabled={saving}
           onChange={event => { if (event.target.value) selectDay(event.target.value); }}>
           <NativeSelectOption value="" disabled>Chọn ngày có lịch</NativeSelectOption>{scheduledDays.map(date => <NativeSelectOption key={date} value={date}>{dateLabel(date)}</NativeSelectOption>)}
-        </NativeSelect></Label>}
+        </NativeSelect></Label></div>}
       </> : <div className="filters itinerary-days" role="group" aria-label="Ngày trong lịch trình" ref={dayStrip}>
         {dayOptions.map(date => <Button variant="ghost" className="pill" key={date} disabled={saving} aria-pressed={date === day} onClick={() => selectDay(date)}><CalendarDays size={15} aria-hidden /> {dateLabel(date)}</Button>)}
       </div>}
     </section></Card>
-    <section>
-      <div className="section-heading"><h2>Lộ trình ngày {dateLabel(day)}</h2><Badge className="tag">{plans.length} hoạt động</Badge></div>
+    {phone && <div className="itinerary-actions">
+      {managing && <Button className="primary-button" disabled={locked} onClick={() => { setError(''); setEditing({ version }); }}><Plus size={18} aria-hidden />Thêm hoạt động</Button>}
+      <Button variant="outline" className="secondary-button" onClick={() => {
+        if (suggestionsPanel.current) { suggestionsPanel.current.open = true; suggestionsPanel.current.scrollIntoView({ block: 'start' }); }
+      }}><Lightbulb size={18} aria-hidden />Đề xuất</Button>
+    </div>}
+    <section className="itinerary-sheet">
+      <div className="section-heading"><h2>{phone ? 'Hoạt động trong ngày' : `Lộ trình ngày ${dateLabel(day)}`}</h2><Badge className="tag">{plans.length} {phone ? 'điểm đến' : 'hoạt động'}</Badge></div>
       <div className="timeline">
         {plans.map(plan => <article className="timeline-event" key={plan.id}>
           <time dateTime={plan.time}>{plan.time}</time><span className="timeline-dot" />
@@ -150,6 +160,8 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
         {!plans.length && <Card className="card"><Empty>Chưa có hoạt động cho ngày này.</Empty></Card>}
       </div>
     </section>
+    <details className="itinerary-proposals" open={!phone} ref={suggestionsPanel}>
+    <summary><Lightbulb size={18} aria-hidden />Đề xuất điểm đến</summary>
     <Card asChild ><section className="card field-card itinerary-suggestions">
       <h2>Đề xuất điểm đến</h2>
       {!ownerView && writable && (!memberView || data.members.some(member => member.id !== ownerOf(data) && !member.inactive && member.linked)) &&
@@ -164,6 +176,7 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
         {managing && !idea.declined && !idea.scheduled && <Button variant="secondary" className="soft-button" disabled={locked} onClick={() => { setError(''); setEditing({ ideaId: idea.id, title: idea.title, note: 'Đề xuất của ' + (idea.author ?? nameOf(data, idea.by)), version }); }}>Lên lịch</Button>}
       </div>)}
     </section></Card>
+    </details>
     {viewingId && <Dialog title="Chi tiết hoạt động" onClose={() => setViewingId(undefined)}>
       {viewing ? <>
         <h3>{viewing.title}</h3><p>{dateLabel(viewing.day)} · {viewing.time}</p>
@@ -213,7 +226,7 @@ export function Itinerary({ data, update, loading, disabled, saving, readError, 
         { type: 'itinerary', change: { action: 'remove-activity', id: remove.id }, version: remove.version }, () => setRemove(null));
       }}>Xóa hoạt động</Button>
     </Dialog>}
-  </>;
+  </div>;
 }
 
 export function Settings({ data, update, disabled }: { data: Demo; update: UpdateTrip; disabled?: boolean }) {

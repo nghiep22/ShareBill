@@ -6,7 +6,7 @@ import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { Checkbox } from './components/ui/checkbox';
 
-import { CircleHelp, Link2, LogOut, RefreshCw, Settings2, UserPlus } from 'lucide-react';
+import { CircleHelp, EllipsisVertical, Link2, LogOut, RefreshCw, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Session, ShareBillApi } from './api-client';
 import type { InviteDto, InvitePreview, Membership } from './api-data';
@@ -134,12 +134,13 @@ export function MemberAccounts({ data, accounts, tripId, api, run }: {
   return <>
     <Card className="card rows member-account-list">
       {!accounts.length && <Empty>Chưa có tài khoản trong chuyến.</Empty>}
-      {accounts.map(account => <div className="list-row member-row" key={account.uid}>
+      {accounts.map(account => <div className="list-row member-row" id={'member-' + (account.participantId ?? account.uid)} tabIndex={-1} key={account.uid}>
         <Avatar member={account.participantId ? memberFor(data, account.participantId) : { id: account.uid, tone: 1, name: label(account) }} />
-        <div className="row-text"><strong>{label(account)}{ownUid === account.uid && ' (bạn)'}</strong>
+        <div className="row-text"><strong>{label(account)}{ownUid === account.uid && <span className="member-self-badge"> (bạn)</span>}</strong>
           <span>{account.status === 'removed' ? 'Đã gỡ quyền' : account.role === 'owner' ? 'Chủ chuyến' : 'Thành viên'}{data.remote?.sharingMode !== 'group-equal' && <> · {account.participantId ? 'Chia tiền với tên ' + nameOf(data, account.participantId) : 'Chưa liên kết người chia tiền'}</>}</span>
         </div>
-        {owner && account.role !== 'owner' && <Button variant="ghost" className="icon-button member-settings" aria-label={'Quản lý tài khoản ' + label(account)} onClick={() => setChosen({ ...account, tripVersion: version })}><Settings2 size={18} aria-hidden /></Button>}
+        {account.participantId && memberFor(data, account.participantId)?.paymentQrReceiptId && <span className="member-qr-badge">Đã có QR</span>}
+        {owner && account.role !== 'owner' && <Button variant="ghost" className="icon-button member-settings" aria-label={'Quản lý tài khoản ' + label(account)} onClick={() => setChosen({ ...account, tripVersion: version })}><EllipsisVertical size={18} aria-hidden /></Button>}
       </div>)}
     </Card>
     {chosen && !action && <Dialog title={'Quản lý ' + label(chosen)} onClose={close}>

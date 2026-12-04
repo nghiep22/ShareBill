@@ -2,7 +2,7 @@
 import { Button } from './components/ui/button';
 
 import {
-  CalendarDays, ChevronDown, ChevronRight, CircleHelp, Ellipsis, History, LayoutGrid, Luggage,
+  CalendarDays, ChevronDown, ChevronRight, CircleHelp, History, LayoutGrid, Luggage,
   ReceiptText, RefreshCw, Scale, Settings2, UserRound, Users, WalletCards, WifiOff,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -60,16 +60,12 @@ function Brand({ target }: { target: string }) {
   </a>;
 }
 
-function Navigation({ desktop, active, data, onMore, moreOpen }: { desktop?: boolean; active: string; data: Demo; onMore?: () => void; moreOpen?: boolean }) {
+function Navigation({ desktop, active, data }: { desktop?: boolean; active: string; data: Demo }) {
   return <nav className={desktop ? 'side-nav' : 'bottom-nav'} aria-label={desktop ? 'Điều hướng chuyến đi' : 'Điều hướng chính'}>
     {(desktop ? [...tabs, ...extra] : phoneTabs).map(({ id, label, Icon }) =>
       <a key={id} href={tripHref(data, id)} aria-current={active === id ? 'page' : undefined}>
         <span className="nav-icon"><Icon size={20} strokeWidth={active === id ? 2.3 : 1.8} aria-hidden /></span><span>{label}</span>
       </a>)}
-    {!desktop && <Button variant="ghost" type="button" aria-label="Thêm mục điều hướng" aria-haspopup="dialog" aria-expanded={moreOpen}
-      className={extra.some(item => item.id !== 'lich-trinh' && item.id === active) ? 'nav-current' : undefined} onClick={onMore}>
-      <span className="nav-icon"><Ellipsis size={21} aria-hidden /></span><span>Khác</span>
-    </Button>}
   </nav>;
 }
 
@@ -86,7 +82,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
   const [moreOpen, setMoreOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [expensePosition, setExpensePosition] = useState(defaultExpensePosition);
-  const showExpenseButton = phone && data && canWrite(data) && ['chi-tieu', 'so-du', 'thanh-vien'].includes(route) && !readWorkspaceRoute(hash).id;
+  const showExpenseButton = phone && data && canWrite(data) && ['chi-tieu', 'so-du', 'thanh-vien', 'lich-trinh'].includes(route) && !readWorkspaceRoute(hash).id;
   const main = useRef<HTMLElement>(null);
   const lastHash = useRef(hash);
   const home = data ? tripHref(data, phone ? 'chi-tieu' : 'tong-quan') : publicPage ? '#dang-nhap' : '#chuyen-di';
@@ -119,7 +115,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
     main.current?.focus({ preventScroll: true });
   }, [hash]);
 
-  return <div className={'workspace' + (form ? ' workspace-form' : '') + (publicPage ? ' workspace-public' : '') + (showExpenseButton ? ' has-expense-button' : '')} data-pwa-busy={updateBusy || undefined}>
+  return <div className={'workspace' + (form ? ' workspace-form' : '') + (publicPage ? ' workspace-public' : '') + (showExpenseButton ? ' has-expense-button' : '')} data-screen={route} data-pwa-busy={updateBusy || undefined}>
     {!publicPage && <aside className="sidebar">
       <Brand target={home} />
       <a className="trip-switcher" href="#chuyen-di?list=1" aria-current={route === 'chuyen-di' ? 'page' : undefined}>
@@ -149,7 +145,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
       <main className={'main' + (active === 'tong-quan' && data ? ' main-overview' : '')} tabIndex={-1} ref={main}>
         <MoneyNotices.Provider value={moneyLayout ? { messages, error: noticeError } : {}}>
           {!moneyLayout && messages}
-          <TripPageContext.Provider value={phone && data ? { data, openInfo: () => setInfoOpen(true), home } : undefined}>
+          <TripPageContext.Provider value={phone && data ? { data, openInfo: () => setInfoOpen(true), openMore: () => setMoreOpen(true), moreOpen, home } : undefined}>
             {children}
           </TripPageContext.Provider>
           {phone && ['thanh-toan', 'quay-lai-thanh-toan', 'tham-gia'].includes(route) && <Button asChild variant="ghost" ><a className="text-button public-exit" href={publicPage ? '#dang-nhap' : '#chuyen-di?list=1'}>
@@ -158,7 +154,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
         </MoneyNotices.Provider>
       </main>
     </div>
-    {!publicPage && !form && data && <Navigation active={active} data={data} onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />}
+    {!publicPage && !form && data && <Navigation active={active} data={data} />}
     {showExpenseButton && !moreOpen && !infoOpen && <FloatingExpense href={tripHref(data, 'them-khoan-chi')} position={expensePosition} onMove={moveExpenseButton} />}
     {moreOpen && data && <Dialog title="Mục khác trong chuyến đi" className="mobile-sheet more-menu-sheet" onClose={() => setMoreOpen(false)}>
       <nav className="more-nav" aria-label="Các mục khác">
@@ -174,7 +170,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
         {phone && canWrite(data) && <fieldset className="expense-button-settings">
           <legend>Vị trí nút thêm khoản chi</legend>
           <Button variant="ghost" type="button" onClick={() => moveExpenseButton({ x: 0, y: 1 })}>Bên trái</Button>
-          <Button variant="ghost" type="button" onClick={() => moveExpenseButton(defaultExpensePosition)}>Đặt lại bên phải</Button>
+          <Button variant="ghost" type="button" onClick={() => moveExpenseButton(defaultExpensePosition)}>Đặt lại ở giữa</Button>
         </fieldset>}
       </nav>
     </Dialog>}

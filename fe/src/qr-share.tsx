@@ -30,6 +30,10 @@ async function prepareCard(payload: string, url: string, filename: string, card:
 }): Promise<PreparedQrShare> {
   const { default: qr } = await import('qrcode');
   await document.fonts.ready;
+  const theme = getComputedStyle(document.documentElement);
+  const primary = theme.getPropertyValue('--primary').trim();
+  const primarySoft = theme.getPropertyValue('--primary-soft').trim();
+  const muted = theme.getPropertyValue('--muted').trim();
   const code = document.createElement('canvas');
   await qr.toCanvas(code, payload, { width: 512, margin: 4, errorCorrectionLevel: 'M' });
   const canvas = document.createElement('canvas');
@@ -56,12 +60,14 @@ async function prepareCard(payload: string, url: string, filename: string, card:
     return y;
   }
   const headingHeight = 36 + lines(card.title, 22, 600).length * 32 + lines(card.group, 34, 700).length * 50 + (card.dates ? 38 : 0);
-  context.fillStyle = card.invite ? '#00766b' : '#e4f5f1'; context.fillRect(0, 0, 768, headingHeight);
-  let y = text(card.title, 24, 22, card.invite ? '#ffffff' : '#005d56', 600);
-  y = text(card.group, y + 2, 34, card.invite ? '#ffffff' : '#005d56', 700);
-  if (card.dates) text(card.dates, y + 2, 20, card.invite ? '#ffffff' : '#49676a');
-  y = text(card.subtitle, headingHeight + 30, 24, '#25434a', 500, true);
-  if (card.amount !== undefined) y = text(new Intl.NumberFormat('vi-VN').format(card.amount) + 'đ', y + 8, 48, '#00766b', 700, true);
+  const headingColor = card.invite ? '#ffffff' : primary;
+  context.fillStyle = card.invite ? primary : primarySoft;
+  context.fillRect(0, 0, 768, headingHeight);
+  let y = text(card.title, 24, 22, headingColor, 600);
+  y = text(card.group, y + 2, 34, headingColor, 700);
+  if (card.dates) text(card.dates, y + 2, 20, card.invite ? headingColor : muted);
+  y = text(card.subtitle, headingHeight + 30, 24, primary, 500, true);
+  if (card.amount !== undefined) y = text(new Intl.NumberFormat('vi-VN').format(card.amount) + 'đ', y + 8, 48, primary, 700, true);
   y += 20;
   context.drawImage(code, 128, y); y += 532;
   if (!card.invite) {
@@ -78,9 +84,10 @@ async function prepareCard(payload: string, url: string, filename: string, card:
     } catch { /* A missing decorative asset must not prevent sharing the bank QR. */ }
   }
   const metadataHeight = card.metadata.reduce((sum, value, index) => sum + lines(value, 21, !card.invite && index === 0 ? 700 : 500).length * 31, 0) + 28;
-  context.fillStyle = '#f0f5f3'; context.fillRect(32, y, 704, metadataHeight);
+  context.fillStyle = primarySoft;
+  context.fillRect(32, y, 704, metadataHeight);
   let metadataY = y + 14;
-  for (const [index, value] of card.metadata.entries()) metadataY = text(value, metadataY, 21, '#25434a', !card.invite && index === 0 ? 700 : 500, true);
+  for (const [index, value] of card.metadata.entries()) metadataY = text(value, metadataY, 21, primary, !card.invite && index === 0 ? 700 : 500, true);
   y += metadataHeight + 30;
   const output = document.createElement('canvas'); output.width = 768; output.height = y;
   output.getContext('2d')!.drawImage(canvas, 0, 0);

@@ -29,15 +29,17 @@ import { StartGuide } from './start-guide';
 const sortExpenses = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
 
 function ExpenseRow({ expense, data }: { expense: Expense; data: Demo }) {
+  const phone = usePhoneLayout();
   const me = viewerOf(data);
   const share = expense.shares[me] ?? 0;
+  const people = data.remote?.sharingMode === 'group-equal' && expense.sharingScope !== 'selected' ? sharingMembers(data).length : Object.keys(expense.shares).length;
   return <a className={'list-row expense-row' + (expense.voided ? ' voided' : '')} href={tripHref(data, 'khoan-chi', expense.id)}>
     <CategoryIcon category={expense.category} />
     <div className="row-text"><strong>{expense.title}</strong>
-      <span>{expense.voided ? 'Đã hủy' : nameOf(data, expense.payer) + ' đã trả'} <span aria-hidden>·</span> {categories[expense.category]}</span>
+      <span>{expense.voided ? 'Đã hủy' : nameOf(data, expense.payer) + ' trả'} <span aria-hidden>·</span> {phone ? 'Chia ' + people + ' người' : categories[expense.category]}</span>
     </div>
     <div className="row-end expense-money"><strong><Amount value={expense.amount} /></strong>
-      {!expense.voided && me && <small>{data.remote?.sharingMode === 'group-equal' ? 'Chi chung của nhóm' : <>Phần của bạn: <Amount value={share} /></>}</small>}
+      {!expense.voided && me && <small>{data.remote?.sharingMode === 'group-equal' && expense.sharingScope !== 'selected' ? 'Chi chung của nhóm' : <><span className="expense-share-label">Phần của bạn </span><Amount value={share} /><span className="expense-share-suffix">/ng</span></>}</small>}
     </div>
     <ChevronRight className="row-chevron" size={16} aria-hidden />
   </a>;
@@ -179,19 +181,7 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
       </div>
     </>;
   }
-  return <MoneyScreen label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
-    <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
-      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
-    </PageTitle>
-    {phone ? <Card className="card expense-overview">
-      <section aria-label="Tổng chi tiêu của chuyến"><span>Tổng chi tiêu</span><strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong><small>{data.remote?.expenseCount ?? activeExpenses(data).length} khoản chi</small></section>
-      <section aria-label="Phần chi của bạn"><span>Phần chi của bạn</span><strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>{personal && <small className={personal.netMinor < 0 ? 'negative' : 'positive'}>{personal.netMinor === 0 ? 'Đã cân bằng' : <>{personal.netMinor < 0 ? 'Cần trả ' : 'Nhận '}<Amount value={Math.abs(personal.netMinor)} /></>}</small>}</section>
-    </Card> : <Card asChild ><section className="card money-summary" aria-label="Tổng chi tiêu của chuyến">
-      <span>Tổng chi tiêu của chuyến</span>
-      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-    </section></Card>}
-  </>}>
-    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
+  const filterPanel = <>
     {phone ? <section className="expense-filter-bar" aria-label="Tìm và lọc khoản chi">
       <div className="expense-filter-tools">
         {onFilter ? <Button variant="outline" className="expense-filter-preview" onClick={openFilters}><Search size={18} aria-hidden /><span>Danh mục, người trả...</span></Button>
@@ -210,11 +200,49 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
       {!onFilter && <Label className="search expense-search"><Search size={19} aria-hidden /><Input type="search" placeholder="Tìm khoản chi hoặc người trả" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
       {filterFields({ status, category, payer }, changeFilters)}
     </section></Card>}
+  </>;
+  return <MoneyScreen className="expenses-page" label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
+    <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
+      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
+    </PageTitle>
+    {phone ? <div className="expense-mobile-summary">
+      <section className="expense-trip-total" aria-label="Tổng chi tiêu của chuyến">
+        <span>Tổng chi tiêu · {dateRange(data.trip)}</span>
+        <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+        <div className="expense-member-preview">
+          <a className="avatar-stack" href={tripHref(data, 'thanh-vien')} aria-label="Xem thành viên chuyến đi">
+            {sharingMembers(data).slice(0, 5).map(member => <Avatar key={member.id} member={member} />)}
+            {sharingMembers(data).length > 5 && <span className="avatar">+{sharingMembers(data).length - 5}</span>}
+          </a>
+          {canWrite(data) && isOwner(data) && <Button asChild variant="ghost"><a className="invite-member-button" href={tripHref(data, 'loi-moi')} aria-label="Mời bạn vào chuyến"><Plus size={20} aria-hidden /></a></Button>}
+        </div>
+      </section>
+      <div className="expense-personal-cards">
+        <Card asChild><section className="card" aria-label="Phần chi của bạn">
+          <span>Phần chi của bạn</span>
+          <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
+          <small>{data.remote?.sharingMode === 'group-equal' && !Object.values(finance.lines).some(line => line.allocatedOwedMinor) ? `Chia đều ${sharingMembers(data).length} người` : 'Theo phần chia từng khoản'}</small>
+        </section></Card>
+        <Card asChild><a href={tripHref(data, 'so-du')} aria-label="Xem số dư của bạn" className={'card ' + balanceTone(personal?.netMinor)}>
+          <span>Số dư của bạn</span>
+          <strong>{personal ? <Amount value={personal.netMinor} signed /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
+          <small>{personal ? netLabel(personal.netMinor) : 'Xem chi tiết số dư'}</small>
+        </a></Card>
+      </div>
+    </div> : <Card asChild ><section className="card money-summary expense-overview" aria-label="Tổng chi tiêu của chuyến">
+      <span>Tổng chi tiêu của chuyến</span>
+      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+    </section></Card>}
+    {phone && filterPanel}
+  </>}>
+    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
+    {!phone && filterPanel}
+    {phone && <div className="section-heading expense-recent-heading"><h2>Khoản chi gần đây</h2><span>{data.remote?.expenseCount ?? activeExpenses(data).length} khoản</span></div>}
     {dates.map(date => {
       const group = page.filter(expense => expense.date === date);
       const total = visible.filter(expense => expense.date === date && !expense.voided).reduce((sum, expense) => sum + expense.amount, 0);
       return <section className="expense-group" key={date}>
-        <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!onFilter && <Badge className="tag">{money(total)}</Badge>}</div>
+        <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!phone && !onFilter && <Badge className="tag">{money(total)}</Badge>}</div>
         <Card className="card rows">{group.map(expense => <ExpenseRow key={expense.id} expense={expense} data={data} />)}</Card>
       </section>;
     })}
@@ -304,10 +332,11 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   return <MoneyScreen className="balance-page" label="Gợi ý chuyển tiền và số dư thành viên" header={<>
     <PageTitle title="Số dư & quyết toán">
       {!phone && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a></Button>}
+      {phone && hasPersonal && !noPersonalCost && <span className={'balance-state-badge ' + balanceTone(net)}>{netLabel(net)}</span>}
     </PageTitle>
     <Card className={'summary-card money-summary balance-hero ' + balanceTone(hasPersonal ? net : undefined, noPersonalCost)}>
-      <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
-      <strong>{hasPersonal ? <Amount value={Math.abs(net)} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
+      <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : phone && hasPersonal ? `Số dư của bạn (${nameOf(data, me)})` : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
+      <strong>{hasPersonal ? <Amount value={phone ? net : Math.abs(net)} signed={phone} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
       {phone && hasPersonal && <details className="balance-personal-details"><summary>Chi tiết số dư<ChevronDown size={16} aria-hidden /></summary><dl className="personal-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor], ['Đã chuyển', finance.lines[me].sentMinor], ['Đã nhận', finance.lines[me].receivedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details>}
     </Card>
     {phone ? <div className="balance-quick-actions">
@@ -321,6 +350,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       {canRecord &&
         <Button variant="default" className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}
     </div>}
+    {phone && hasPersonal && <dl className="balance-mini-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>}
   </>}>
     {noPersonalCost && <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a></Button>}
     {!me && <Card className="card field-card">
@@ -329,7 +359,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
     </Card>}
     {pending > 0 && <Button asChild variant="ghost" ><a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a></Button>}
     <section aria-label="Số tiền cần chuyển">
-      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1}>Số tiền cần chuyển</h2>{phone && canRecord && <Button variant="outline" className="secondary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}</div>
+      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1} aria-label="Số tiền cần chuyển">{phone ? 'Gợi ý chuyển tiền' : 'Số tiền cần chuyển'}</h2>{phone && canRecord && <Button variant="outline" className="secondary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}</div>
       {loading && <p role="status">Đang tải gợi ý chuyển tiền…</p>}
       {!loading && !transfers.length && <Card className="card field-card transfer-empty">
         <h3>{allSettled && !withoutCosts.size ? <CircleCheck size={23} aria-hidden /> : <Wallet size={23} aria-hidden />}{emptyTransferTitle}</h3>
@@ -348,6 +378,7 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       </Card>}
       {!phone && complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
       <div className={phone ? 'balance-suggestion-list' : 'transfer-grid'}>{!loading && complete && transfers.map(suggestion => phone ? <Card className="balance-suggestion-row" key={suggestion.from + '-' + suggestion.to}>
+        <Avatar member={memberFor(data, suggestion.from)} />
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && !isPending(suggestion) ? <Button variant="ghost" className="balance-suggestion-info" disabled={disabled} aria-label={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} title={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} onClick={() => open(suggestion)}>
           <span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong><ChevronRight size={16} aria-hidden />
         </Button> : <div className="balance-suggestion-info"><span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong></div>}
@@ -360,16 +391,16 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       </Card>)}</div>
     </section>
     <section>
-      <div className="section-heading"><h2 id="balance-members" tabIndex={-1}>Số tiền của từng thành viên</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
+      <div className="section-heading"><h2 id="balance-members" tabIndex={-1} aria-label="Số tiền của từng thành viên">{phone ? 'Số dư từng người' : 'Số tiền của từng thành viên'}</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
       <Card className="card rows">{visibleMembers.map(member => {
         const total = totals[member.id];
         const row = finance.lines[member.id];
         if (total === undefined) return <div className="list-row" key={member.id}><Avatar member={member} />
           <div className="row-text"><strong>{member.name}</strong><span>Chưa có dữ liệu số dư</span></div></div>;
         return <section className={'balance-member ' + balanceTone(total, withoutCosts.has(member.id))} aria-label={'Số dư của ' + nameOf(data, member.id)} key={member.id}>
-          {phone ? <details className="balance-member-disclosure"><summary className="list-row"><Avatar member={member} />
-            <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>
-            <strong className={'row-end ' + (total < 0 ? 'negative' : total > 0 ? 'positive' : '')}><Amount value={Math.abs(total)} /></strong><ChevronDown className="balance-expand-icon" size={16} aria-hidden />
+          {phone ? <details className="balance-member-disclosure"><summary className="list-row">
+            <strong className="balance-member-name">{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong>
+            <span className="balance-member-status">{total > 0 ? 'Được nhận ' : total < 0 ? 'Cần trả ' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}{total !== 0 && <Amount value={Math.abs(total)} />}</span><ChevronDown className="balance-expand-icon" size={16} aria-hidden />
           </summary><dl className="balance-breakdown">{[['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details> : <><div className="list-row"><Avatar member={member} />
             <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>

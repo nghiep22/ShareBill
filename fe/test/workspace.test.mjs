@@ -284,7 +284,10 @@ test('responsive screens keep primary actions and navigation reachable while scr
   assert.equal(await page.locator('#balance-payment-qr').evaluate(element => document.activeElement === element), true);
   await page.goto(screen('thanh-vien'));
   await heading(page, 'Thành viên & phân quyền');
-  const members = await page.getByRole('heading', { name: 'Danh sách thành viên' }).boundingBox();
+  const memberList = page.getByRole('heading', { name: /^Thành viên \(\d+\)$/ });
+  await memberList.waitFor();
+  await page.getByRole('link', { name: 'Quản lý QR', exact: true }).click();
+  const members = await memberList.boundingBox();
   const qr = await page.getByRole('region', { name: 'QR nhận tiền của bạn', exact: true }).boundingBox();
   assert.ok(members.y < qr.y, 'Member list comes before QR settings');
   await page.goto(screen('chi-tieu'));
@@ -314,13 +317,11 @@ test('responsive screens keep primary actions and navigation reachable while scr
   await heading(page, 'Lịch trình chuyến đi');
   await menu.waitFor({ state: 'detached' });
   assert.equal(await more.getAttribute('aria-expanded'), 'false', 'Back closes the navigation dialog');
-  await more.focus();
-  await page.keyboard.press('Enter');
+  await more.press('Enter');
   await menu.waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  await more.focus();
-  await page.keyboard.press('Enter');
+  await more.press('Enter');
   await menu.getByRole('link', { name: 'Tài khoản', exact: true }).click();
   await heading(page, 'Tài khoản');
   await menu.waitFor({ state: 'detached' });
@@ -1627,8 +1628,8 @@ test('single-person and unlinked balances guide users to add people, resplit old
   await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await page.getByText('Thành viên · Chia tiền với tên Bình', { exact: true }).waitFor();
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero > strong').getByText('775.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-state-badge').getByText('Bạn cần trả', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('-775.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.getByRole('link', { name: 'Xem tài khoản trong chuyến', exact: true }).count(), 0);
   await memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByRole('button', { name: 'Chuyển khoản', exact: true }).waitFor();
 });
@@ -1678,8 +1679,8 @@ test('linked users with zero assigned costs are distinguished from settled users
   assert.deepEqual(saved.shares.map(row => row.participantId).sort(), [trip.ownerParticipantId, aaa.id].sort());
   assert.ok(saved.shares.every(row => row.amountMinor === 1050000));
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero > strong').getByText('1.050.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-state-badge').getByText('Bạn cần trả', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('-1.050.000đ', { exact: true }).waitFor();
   const transfer = memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true });
   await transfer.getByText('1.050.000đ', { exact: true }).waitFor();
   assert.match(await transfer.locator('.transfer-names, .balance-suggestion-info > span').innerText(), new RegExp('^aaa\\s+(?:→\\s+)?An · ' + trip.ownerParticipantId.slice(-4) + '$'));
@@ -1815,8 +1816,8 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await memberPage.getByRole('button', { name: 'Tham gia chuyến đi', exact: true }).click();
   await heading(memberPage, 'Chi tiêu');
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero').getByText('Bạn cần trả', { exact: true }).waitFor();
-  await memberPage.locator('.balance-hero > strong').getByText('1.050.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-state-badge').getByText('Bạn cần trả', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('-1.050.000đ', { exact: true }).waitFor();
   await memberPage.getByRole('heading', { name: 'Số dư & quyết toán', exact: true }).waitFor();
   await memberPage.getByRole('region', { name: 'Số tiền cần chuyển', exact: true }).getByText('1.050.000đ', { exact: true }).waitFor();
   assert.equal(await memberPage.getByText('Chưa liên kết', { exact: true }).count(), 0);
@@ -1829,7 +1830,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   } });
   await call('invites/accept', third, { method: 'POST', body: { token: invite.token } });
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero > strong').getByText('700.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('-700.000đ', { exact: true }).waitFor();
   await memberPage.goto(screen('them-khoan-chi'));
   await heading(memberPage, 'Thêm khoản chi');
   await memberPage.getByLabel('Tên khoản chi').fill('aaa ứng thêm');
@@ -1837,7 +1838,7 @@ test('joining keeps legacy sharing and links people for selection in new expense
   await memberPage.getByRole('button', { name: /Lưu khoản chi/ }).click();
   await heading(memberPage, 'aaa ứng thêm');
   await memberPage.getByRole('link', { name: 'Xem số tiền còn cần trả / được nhận', exact: true }).click();
-  await memberPage.locator('.balance-hero > strong').getByText('500.000đ', { exact: true }).waitFor();
+  await memberPage.locator('.balance-hero > strong').getByText('-500.000đ', { exact: true }).waitFor();
   const aaa = page.getByRole('region', { name: 'Số dư của aaa', exact: true });
   await page.goto(screen('so-du'));
   await aaa.locator('.balance-breakdown').waitFor({ state: 'attached' });
@@ -2233,6 +2234,7 @@ test('shares the same downloadable payment QR with the payable amount and its li
   const qrPayload = '00020101021238590010A0000007270129000697044101156607040600001290208QRIBFTTA5204999953037045405100005802VN62180814SHAREBILL TEST630403F2';
   const qrImage = await paymentImageTransport(context, root, session, qrPayload);
   await page.goto(screen('thanh-vien'));
+  await page.getByRole('link', { name: 'Quản lý QR', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm QR nhận tiền', exact: true }).click();
   await page.getByLabel('Ảnh QR nhận tiền', { exact: true }).setInputFiles(qrImage);
   await page.getByRole('button', { name: 'Lưu QR nhận tiền', exact: true }).click();
@@ -2678,8 +2680,9 @@ test('two accounts upload QR and transfer evidence, confirm repayment and archiv
   const confirmed = await call(root + '/overview', session);
   assert.ok(confirmed.balances.every(row => row.netMinor === 0));
   await memberPage.goto(screen('so-du'));
-  await memberPage.locator('.balance-hero').getByText('Đã cân bằng', { exact: true }).waitFor();
-  assert.equal(await memberPage.locator('.balance-hero').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(241, 245, 249)');
+  const balanceBadge = memberPage.locator('.balance-state-badge');
+  await balanceBadge.getByText('Đã cân bằng', { exact: true }).waitFor();
+  assert.equal(await balanceBadge.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(246, 246, 246)');
   assert.equal(await memberPage.getByText('Bạn chưa có chi phí phải chịu', { exact: true }).count(), 0);
   await page.goto(screen('cai-dat'));
   await page.getByRole('button', { name: 'Chốt chuyến đi', exact: true }).click();

@@ -296,18 +296,18 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
       header={<>
         <PageTitle title={expense ? 'Sửa khoản chi' : 'Thêm khoản chi'} description={data.trip.name} back={back} />
         <Card className="card expense-total-field" id="expense-total" tabIndex={-1}>
-          <Label htmlFor="expense-amount">Số tiền đã trả</Label>
+          <Label htmlFor="expense-amount">Số tiền (VND)</Label>
           <div className="money-field">
-            <Input id="expense-amount" placeholder="0" inputMode="numeric" value={amount} required aria-invalid={invalid.includes('amount') || error?.section === 'total'}
+            <Input id="expense-amount" aria-label="Số tiền đã trả" placeholder="0" inputMode="numeric" value={amount} required aria-invalid={invalid.includes('amount') || error?.section === 'total'}
               onChange={event => enterMoney('amount', event.target.value, setAmount)} />
-            <span>VND</span>
+            <span>đ</span>
           </div>
           {error?.section === 'total' ? errorIn('total') : invalid.includes('amount') && <p className="inline-note error" role="alert">Nhập số nguyên, ví dụ 150.000.</p>}
           {phone && <div className="expense-title-field" id="expense-details" tabIndex={-1}>{errorIn('details')}<Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label></div>}
         </Card>
       </>}
       footer={<div className="form-action"><Button variant="default" type="submit" className="primary-button" disabled={reading || disabled || conflict}>
-        <Check size={19} aria-hidden /> Lưu khoản chi{total > 0 && ' · ' + money(total)}
+        <Check size={19} aria-hidden /> Lưu khoản chi{total > 0 && <span className="save-expense-amount"> · {money(total)}</span>}
       </Button></div>}>
     {device && savedDraft && <Card asChild ><section className="card field-card">
       <h2>Bản nháp trên thiết bị</h2>
@@ -354,7 +354,8 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
             <Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label>
           </Card>}
           <Card asChild ><fieldset className="card field-card" id="expense-payer" tabIndex={-1}>
-            <legend>Ai đã trả tiền?</legend>
+            <legend aria-label="Ai đã trả tiền?">{phone ? 'Người đã trả' : 'Ai đã trả tiền?'}</legend>
+            {phone && <p className="payer-help">Người trả là người đã ứng tiền cho khoản này</p>}
             {errorIn('payer')}
             <RadioGroup className="payer-options" name="payer" value={payer} onValueChange={setPayer} aria-label="Người trả">
               {eligible.filter(member => active.some(person => person.id === member.id) || member.id === expense?.payer).map(member => <Label className="payer-option" key={member.id}>
@@ -370,7 +371,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
           <Button variant="outline" type="button" className="secondary-button" onClick={() => { setSelected(active.map(member => member.id)); setMode('equal'); setCustomSplit(true); }}>Chọn người cho khoản này</Button>
           <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền của từng người</a></Button>
         </section></Card> : <Card asChild ><fieldset className="card field-card" id="expense-split" tabIndex={-1}>
-          <legend>Chia cho ai?</legend>
+          <legend aria-label="Chia cho ai?">{phone ? 'Người cùng chia' : 'Chia cho ai?'}</legend>
           {errorIn('split')}
           <div className="split-heading"><span>{ids.length} người được chia</span>
             <Button variant="ghost" type="button" className="text-button" onClick={() => setSelected(active.every(member => selected.includes(member.id)) ? [] : [...new Set([...selected, ...active.map(member => member.id)])])}>
@@ -414,11 +415,11 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
             {Object.entries(categories).filter(([id]) => id !== 'fun').map(([id, label]) => <Label className={'category-choice category-' + id} key={id} htmlFor={'expense-category-' + id}><RadioGroupItem id={'expense-category-' + id} value={id} /><CategoryIcon category={id as Category} /><span>{label}</span></Label>)}
           </RadioGroup></div> : <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>}
         </div>
-        <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
+        <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" placeholder="Thêm ghi chú nếu cần…" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
         </Card>
       </details>
       <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
-        <h2>Ảnh hóa đơn <span className="optional">(tùy chọn)</span></h2>
+        <h2>Ảnh hóa đơn <span className="optional receipt-counter">{receipts.length}/3 ảnh</span></h2>
         {errorIn('receipts')}
         <p>Tối đa 3 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MiB.</p>
         <Input type="file" accept={receiptTypes.join(',')} multiple hidden disabled={reading || disabled} ref={filePicker} onChange={attach} aria-label="Tệp ảnh hóa đơn" />
