@@ -6,6 +6,7 @@ import { Button } from './components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
 import { isOwner, type Demo } from './model';
 import { tripHref } from './workspace-route';
+import { appName } from './brand';
 
 export function StartGuide({ data, alwaysOpen = false }: { data?: Demo; alwaysOpen?: boolean }) {
   const key = 'sharebill-start-guide:' + (data?.remote?.tripId ?? 'trips');
@@ -16,7 +17,7 @@ export function StartGuide({ data, alwaysOpen = false }: { data?: Demo; alwaysOp
   if (dismissed && !alwaysOpen) return null;
   return <Card className="card start-guide">
     <CardHeader>
-      <CardTitle asChild><h2>{data ? 'Bắt đầu chuyến đi' : 'Bắt đầu với ShareBill'}</h2></CardTitle>
+      <CardTitle asChild><h2>{data ? 'Bắt đầu chuyến đi' : `Bắt đầu với ${appName}`}</h2></CardTitle>
       {!alwaysOpen && <Button type="button" variant="ghost" size="icon" aria-label="Đóng hướng dẫn bắt đầu" onClick={() => {
         setDismissed(true);
         try { localStorage.setItem(key, 'hidden'); } catch { /* Keep the choice for this tab. */ }

@@ -116,7 +116,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; padding-block: 5px; min-height: 44px; }
 .brand strong { font-size: 20px; letter-spacing: -.95px; font-weight: 800; }
-.brand strong span { color: var(--primary); }
 .brand-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 11px; color: #fff; background: var(--primary); }
 .header-actions { display: flex; align-items: center; gap: 2px; }
 .app { min-width: 0; }
@@ -479,7 +478,8 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .four-segments { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 545px; }
 .auth-page { max-width: 440px; }
 .auth-page > .field-card { padding: 22px; }
-.auth-page > .field-card > .tile-icon, .join-preview-page .card > .tile-icon { color: var(--accent-peach); background: var(--pastel-peach); }
+.auth-brand { align-self: center; justify-self: center; margin-bottom: 12px; }
+.join-preview-page .card > .tile-icon { color: var(--accent-peach); background: var(--pastel-peach); }
 .auth-page h1 { font-size: 28px; letter-spacing: -.045em; }
 .auth-fields { padding: 0; }
 .password-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 670; }
@@ -888,7 +888,6 @@ body:has(input:focus, textarea:focus, select:focus) .expense-button-area { visib
   .itinerary-suggestions .idea-row { flex-wrap: wrap; }
   .app-header { display: none; }
   .mobile-only { display: inline-flex; }
-  .auth-page > .field-card > .tile-icon { display: none; }
   .workspace-public .main:has(.auth-page) { min-height: 100svh; align-content: center; padding-block: calc(24px + env(safe-area-inset-top, 0px)) calc(24px + var(--safe-bottom)); }
   .auth-page h1 { text-align: center; margin-bottom: 8px; }
   .auth-page input { font-size: 16px; min-height: 46px; }

@@ -15,6 +15,7 @@ import { withVietQrAmount } from './vietqr';
 import { bankQrDetails, prepareQrShare, QrBankDetails, QrShareActions, type PreparedQrShare } from './qr-share';
 import { Amount, Dialog, PageTitle } from './ui';
 import { today, type Receipt } from './model';
+import { appName } from './brand';
 
 type PaymentPreview = {
   tripId: string; group: string; from: { id: string; name: string }; to: { id: string; name: string };
@@ -126,7 +127,7 @@ export function PaymentPage({ token, session, api, onSignIn }: {
   }
 
   return <div className="form-page payment-page">
-    <PageTitle title="Thanh toán ShareBill" description={preview?.group} />
+    <PageTitle title={`Thanh toán ${appName}`} description={preview?.group} />
     {preview ? <Card asChild ><section className="card field-card payment-preview-card">
       <div className="payment-preview-heading"><span>Thanh toán chuyến đi</span><strong>{preview.group}</strong></div>
       <section className="payment-amount" aria-label="Thông tin khoản chuyển">

@@ -6,6 +6,8 @@ import { ApiError } from './api-client';
 import { useHash } from './workspace-shell';
 import { Dialog, PageTitle } from './ui';
 import { usePhoneLayout } from './responsive';
+import { appName } from './brand';
+import { AppWordmark } from './app-wordmark';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { Input } from './components/ui/input';
@@ -100,7 +102,7 @@ export function AdminWorkspace() {
     finally { setBusy(false); }
   }
   return <div className="admin-workspace">
-    {!phone && <header className="app-header"><a className="brand" href="/admin/">ShareBill · Quản trị</a>
+    {!phone && <header className="app-header"><a className="brand" href="/admin/"><AppWordmark /> · Quản trị</a>
       {authenticated && <Button variant="outline" className="secondary-button compact" disabled={busy} onClick={() => void logout()}>Đăng xuất</Button>}
     </header>}
     {authenticated && <nav className="admin-nav" aria-label="Quản trị">
@@ -112,7 +114,7 @@ export function AdminWorkspace() {
       {!authenticated ? <Card asChild><section className="card field-card admin-login">
         <span className="admin-login-icon"><ShieldCheck size={26} aria-hidden /></span>
         <h1>Đăng nhập quản trị</h1>
-        <p>Dùng tài khoản Google đã được cấp quyền quản trị ShareBill.</p>
+        <p>Dùng tài khoản Google đã được cấp quyền quản trị {appName}.</p>
         <Button className="primary-button" disabled={busy} onClick={() => void login()}>{busy ? 'Đang xác thực…' : 'Đăng nhập với Google'}</Button>
         <a className="text-button" href="/">Về ứng dụng</a>
       </section></Card> : <AdminContent key={hash + ':' + epoch} api={api} hash={hash || 'dashboard'} epoch={epoch}

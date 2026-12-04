@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
+import { appName } from '../brand';
 import './globals.css';
 import './mobile-stitch.css';
 
 export const metadata: Metadata = {
-  title: 'ShareBill · Chi tiêu chuyến đi',
+  title: `${appName} · Chi tiêu chuyến đi`,
   description: 'Theo dõi chi tiêu, chia tiền và quyết toán chuyến đi cùng bạn bè.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch.png' },
-  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'ShareBill' },
+  icons: { icon: '/icons/icon-192.png?v=my-travel', apple: '/icons/apple-touch.png?v=my-travel' },
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: appName },
 };
 
 export const viewport: Viewport = {

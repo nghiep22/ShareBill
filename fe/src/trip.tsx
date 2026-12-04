@@ -19,6 +19,7 @@ import { usePhoneLayout } from './responsive';
 import type { ItineraryChange, UpdateTrip } from './trip-command';
 import { tripHref } from './workspace-route';
 import { financialSnapshot } from './finance-view';
+import { appName } from './brand';
 
 export function Itinerary({ data, update, loading, disabled, saving, readError, selectedDay, onDayChange }: {
   data: Demo; update: UpdateTrip; loading?: boolean; disabled?: boolean; saving?: boolean;
@@ -306,7 +307,7 @@ export function Settings({ data, update, disabled }: { data: Demo; update: Updat
         : <Button asChild variant="outline" ><a className="secondary-button" href={tripHref(data, 'so-du')}>Xem số dư</a></Button>}
     </section></Card>}
     <Card asChild ><section className="card field-card">
-      <h2><Smartphone size={18} aria-hidden /> Cài ShareBill</h2>
+      <h2><Smartphone size={18} aria-hidden /> Cài {appName}</h2>
       <p>Chọn <strong>Cài đặt ứng dụng</strong> trong menu trình duyệt. Trên iPhone, trong Safari chọn <strong>Chia sẻ</strong> rồi chọn <strong>Thêm vào màn hình chính</strong>.</p>
     </section></Card>
     {confirmation && <Dialog title={confirmation.closing ? 'Chốt chuyến đi?' : 'Mở lại chuyến đi?'} onClose={() => setConfirmation(undefined)}>

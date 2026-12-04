@@ -3,7 +3,7 @@ import { Button } from './components/ui/button';
 
 import {
   CalendarDays, ChevronDown, ChevronRight, CircleHelp, Ellipsis, History, LayoutGrid, Luggage,
-  ReceiptText, RefreshCw, Scale, Settings2, UserRound, Users, WalletCards, WifiOff,
+  ReceiptText, RefreshCw, Scale, Settings2, UserRound, Users, WifiOff,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { canWrite, dateRange, isOwner, memberFor, sharingMembers, viewerOf, type Demo } from './model';
@@ -12,6 +12,8 @@ import { usePhoneLayout } from './responsive';
 import { readWorkspaceRoute, tripHref } from './workspace-route';
 import { watchPwaUpdates } from './pwa-update';
 import { defaultExpensePosition, expensePositionKey, FloatingExpense, type ExpenseButtonPosition } from './floating-expense';
+import { appName } from './brand';
+import { AppWordmark } from './app-wordmark';
 
 const tabs = [
   { id: 'tong-quan', label: 'Tổng quan', Icon: LayoutGrid },
@@ -55,8 +57,8 @@ export function useServiceWorker() {
 }
 
 function Brand({ target }: { target: string }) {
-  return <a className="brand" href={target} aria-label="ShareBill, về trang chính">
-    <span className="brand-icon"><WalletCards size={23} strokeWidth={2.1} aria-hidden /></span><strong>Share<span>Bill</span></strong>
+  return <a className="brand" href={target} aria-label={`${appName}, về trang chính`}>
+    <AppWordmark />
   </a>;
 }
 
@@ -155,7 +157,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
             {children}
           </TripPageContext.Provider>
           {phone && ['thanh-toan', 'quay-lai-thanh-toan', 'tham-gia'].includes(route) && <Button asChild variant="ghost" ><a className="text-button public-exit" href={publicPage ? '#dang-nhap' : '#chuyen-di?list=1'}>
-            {publicPage ? 'Về ShareBill · Đăng nhập' : 'Danh sách chuyến đi'}
+            {publicPage ? `Về ${appName} · Đăng nhập` : 'Danh sách chuyến đi'}
           </a></Button>}
         </MoneyNotices.Provider>
       </main>

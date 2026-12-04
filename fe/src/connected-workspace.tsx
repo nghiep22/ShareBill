@@ -26,6 +26,7 @@ import { PendingOperations } from './operation-recovery';
 import { financialSnapshot } from './finance-view';
 import { PaymentPage } from './payment-page';
 import { paymentReturnToken } from './payment-return';
+import { appName } from './brand';
 import { inviteTokenPattern, paymentRoute, paymentTokenPattern } from './share-links';
 import { clearDeviceData, clearExpenseDraft, getTripSnapshot, preferenceKey, saveTripSnapshot, setTrustedDevice, trustedDevice } from './private-device';
 
@@ -147,7 +148,7 @@ export function ConnectedWorkspace() {
 
   let content;
   if (!ready) {
-    content = <p className="empty" role="status">Đang mở ShareBill…</p>;
+    content = <p className="empty" role="status">Đang mở {appName}…</p>;
   } else if (route === 'tham-gia') {
     const valid = token && invitePattern.test(token);
     content = <div className="form-page">

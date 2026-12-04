@@ -6,13 +6,15 @@ import { Input } from './components/ui/input';
 import { Textarea } from './components/ui/textarea';
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
 
-import { ArrowRight, CalendarDays, ChevronRight, CircleHelp, Eye, EyeOff, History, Luggage, MapPin, Plus, RefreshCw, UserRound, WalletCards } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, CircleHelp, Eye, EyeOff, History, Luggage, MapPin, Plus, RefreshCw, UserRound } from 'lucide-react';
 import { useContext, useId, useState, type FormEvent } from 'react';
 import type { LocalWorkspace, Profile } from './local-workspace';
 import { activeExpenses, dateRange, defaultTimezone, nameOf, type Demo, type Trip } from './model';
 import { Amount, Empty, MutationFeedback, PageTitle } from './ui';
 import { usePhoneLayout } from './responsive';
 import { authRoute, tripHref } from './workspace-route';
+import { appName } from './brand';
+import { AppWordmark } from './app-wordmark';
 
 function compactDates(trip: Trip) {
   const label = dateRange(trip);
@@ -140,7 +142,7 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
   }
   return <div className="form-page auth-page">
     <Card className="card field-card">
-      <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
+      <div className="brand auth-brand"><AppWordmark /></div>
       <h1>{registering ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
       <p className="auth-intro">Quản lý chi tiêu và lịch trình cùng nhóm du lịch của bạn.</p>
       <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
@@ -174,10 +176,10 @@ export function PasswordReset({ busy, onSubmit, invite, payment }: { busy: boole
   }
   return <div className="form-page auth-page">
     <Card className="card field-card">
-      <span className="tile-icon"><WalletCards size={23} aria-hidden /></span>
+      <div className="brand auth-brand"><AppWordmark /></div>
       <h1>Quên mật khẩu</h1>
       {sent ? <p role="status">Nếu email này đã được đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả thư rác.</p> : <>
-        <p>Nhập email dùng cho tài khoản ShareBill để nhận hướng dẫn đặt lại mật khẩu.</p>
+        <p>Nhập email dùng cho tài khoản {appName} để nhận hướng dẫn đặt lại mật khẩu.</p>
         <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
           <Label>Email đăng ký<Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></Label>
           <Button variant="default" className="primary-button" disabled={busy}>{busy ? 'Đang gửi yêu cầu…' : 'Gửi hướng dẫn'} <ArrowRight size={17} aria-hidden /></Button>

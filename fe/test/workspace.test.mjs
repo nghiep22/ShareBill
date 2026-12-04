@@ -447,12 +447,12 @@ test('mobile screens remove the header and keep public exits, trip creation and 
   t.after(() => anonymous.close());
   const guest = await anonymous.newPage();
   for (const [route, title] of [['dang-nhap', 'Đăng nhập'], ['dang-ky', 'Tạo tài khoản'], ['quen-mat-khau', 'Quên mật khẩu'],
-    ['i/invalid', 'Lời mời tham gia'], ['p/invalid', 'Thanh toán ShareBill'], ['quay-lai-thanh-toan/missing', 'Quay lại thanh toán']]) {
+    ['i/invalid', 'Lời mời tham gia'], ['p/invalid', 'Thanh toán My Travel'], ['quay-lai-thanh-toan/missing', 'Quay lại thanh toán']]) {
     await guest.goto(web + '/#' + route);
     await heading(guest, title);
     assert.equal(await guest.locator('.app-header').count(), 0, route);
     assert.equal(await guest.locator('.auth-page .tile-icon').isVisible(), false, route);
-    if (route.includes('/')) await guest.getByRole('link', { name: 'Về ShareBill · Đăng nhập', exact: true }).waitFor();
+    if (route.includes('/')) await guest.getByRole('link', { name: 'Về My Travel · Đăng nhập', exact: true }).waitFor();
   }
   await guest.goto(web + '/admin/');
   await heading(guest, 'Đăng nhập quản trị');
@@ -2468,7 +2468,7 @@ test('a shared payment page returns from the bank to the right payment and asks 
   await anonymous.route('https://cdn.vietqr.io/bank-app-icon/unavailable-test.webp', route => route.fulfill({ status: 404, body: '' }));
   const publicPage = await anonymous.newPage();
   await publicPage.goto(url);
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   await publicPage.getByAltText('QR nhận tiền của An', { exact: true }).waitFor();
   await publicPage.getByText('VIB · An', { exact: true }).waitFor();
   await publicPage.getByText('STK: 660704060000129', { exact: true }).waitFor();
@@ -2522,24 +2522,24 @@ test('a shared payment page returns from the bank to the right payment and asks 
   });
   await bank.click();
   await publicPage.getByRole('link', { name: 'Quay lại App trước', exact: true }).click();
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   assert.equal(publicPage.url(), url);
   assert.equal(await publicPage.getByRole('dialog').count(), 0);
   await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).waitFor();
   await publicPage.reload();
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   assert.equal(publicPage.url(), url);
 
   // A different tab can recover from localStorage without relying on an opener or sessionStorage.
   const returnedTab = await anonymous.newPage();
   await returnedTab.goto(returnUrl);
-  await heading(returnedTab, 'Thanh toán ShareBill');
+  await heading(returnedTab, 'Thanh toán My Travel');
   assert.equal(returnedTab.url(), url);
   await returnedTab.close();
   const legacyTab = await anonymous.newPage();
   const legacyUrl = web + '/#thanh-toan/' + link.token;
   await legacyTab.goto(legacyUrl);
-  await heading(legacyTab, 'Thanh toán ShareBill');
+  await heading(legacyTab, 'Thanh toán My Travel');
   await legacyTab.getByAltText('QR nhận tiền của An', { exact: true }).waitFor();
   assert.equal(legacyTab.url(), legacyUrl, 'Existing signed payment links still work');
   await legacyTab.close();
@@ -2556,31 +2556,31 @@ test('a shared payment page returns from the bank to the right payment and asks 
   assert.notEqual(secondReturn, returnUrl);
   assert.equal(new URL(secondReturn).pathname, '/live');
   await publicPage.goto(returnUrl);
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   assert.equal(publicPage.url(), url);
   await publicPage.goto(secondReturn);
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   assert.equal(publicPage.url(), secondUrl);
   assert.equal((await call(root + '/settlements?status=pending', session)).items.length, 0, 'Returning does not record a transfer');
   await publicPage.goto(returnUrl);
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   await publicPage.evaluate(() => Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('storage blocked'); } }));
   await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
   await picker.getByRole('alert').filter({ hasText: 'Chưa lưu được trang để quay lại' }).waitFor();
   assert.equal(await bank.count(), 0, 'Do not launch a bank with a return URL that cannot be restored');
   await publicPage.reload();
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
   await heading(publicPage, 'Đăng nhập');
   await publicPage.reload();
   await publicPage.getByLabel('Email', { exact: true }).fill(payer.user.email);
   await publicPage.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await publicPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   await publicPage.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
   await bank.click();
   await publicPage.getByRole('link', { name: 'Quay lại App trước', exact: true }).click();
-  await heading(publicPage, 'Thanh toán ShareBill');
+  await heading(publicPage, 'Thanh toán My Travel');
   await publicPage.getByRole('button', { name: 'Xác nhận đã chuyển', exact: true }).click();
   const confirmation = publicPage.getByRole('dialog', { name: 'Xác nhận đã chuyển', exact: true });
   const submit = confirmation.getByRole('button', { name: 'Gửi xác nhận đã chuyển', exact: true });
