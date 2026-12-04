@@ -6,7 +6,7 @@
 .admin-status-pending { color: #855100; background: #fff4d8; }
 .admin-status-danger { color: #991b1b; background: #fee2e2; }
 .admin-status-neutral { color: var(--muted); background: var(--surface-subtle); }
-.admin-login-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--primary); background: var(--pastel-blue); }
+.admin-login-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--accent-violet); background: var(--pastel-lilac); }
 .admin-metrics a > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .admin-release { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
 .admin-release code { overflow-wrap: anywhere; min-width: 0; }
@@ -417,10 +417,10 @@
 .bank-app-mark { display: grid; place-items: center; flex: none; width: 28px; height: 30px; background: var(--pastel-blue); color: var(--primary); border-radius: 7px; font-size: 11px; font-weight: 600; }
 .bank-app-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; background: var(--paper); }
 .bank-app-list a:nth-child(3n) .bank-app-mark:not(:has(img)) { background: var(--primary-soft); }
-.bank-app-list a:nth-child(4n) .bank-app-mark:not(:has(img)) { background: var(--pastel-mint); }
+.bank-app-list a:nth-child(4n) .bank-app-mark:not(:has(img)) { background: var(--pastel-peach); color: var(--accent-peach); }
 .bank-app-mark:has(img) { background: var(--paper); }
 .repayment-qr-card { display: grid; gap: 16px; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; padding-bottom: 12px; }
-.repayment-qr-card .payment-preview-heading { display: grid; gap: 4px; padding: 16px; background: var(--primary-soft); color: var(--primary); text-align: left; }
+.repayment-qr-card .payment-preview-heading { display: grid; gap: 4px; padding: 16px; background: var(--pastel-lilac); color: var(--accent-violet); text-align: left; }
 .repayment-qr-card .payment-preview-heading > span, .repayment-qr-card .payment-preview-heading > small { font-size: 12px; }
 .repayment-qr-card .payment-preview-heading > strong { font-size: 20px; overflow-wrap: anywhere; }
 .repayment-qr-card > img { width: min(256px, calc(100% - 32px)); height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
@@ -510,7 +510,7 @@
   .page-title-trip .trip-screen-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .trip-state-badge { gap: 5px; padding: 4px 10px; font-size: 12px; }
   .trip-state-badge[data-status='active']::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .trip-state-badge[data-status='active'] { background: var(--primary-soft); color: var(--primary); }
+  .trip-state-badge[data-status='active'] { background: var(--pastel-peach); color: var(--accent-peach); }
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: calc(76px + var(--safe-bottom)); padding: 8px 8px calc(8px + var(--safe-bottom)); }
   .bottom-nav a, .bottom-nav button { font-size: 12px; }
   .expense-button-area { bottom: calc(10px + var(--safe-bottom)); }
@@ -519,10 +519,6 @@
   .has-expense-button .money-scroll { padding-bottom: 24px; }
   .primary-button, .secondary-button, .soft-button { border-radius: 999px; }
   .avatar.tone-0 { background: var(--primary); color: white; }
-  .avatar.tone-1 { color: #c2410c; background: #fff7ed; }
-  .avatar.tone-2 { color: #1d4ed8; background: #eff6ff; }
-  .avatar.tone-3 { color: #7e22ce; background: #faf5ff; }
-  .avatar.tone-4 { color: #be185d; background: #fdf2f8; }
 
   .workspace:not(.workspace-form):has(.expenses-page),
   .workspace:not(.workspace-form):has(.expenses-page) .app { height: auto; min-height: 100dvh; }
@@ -540,6 +536,9 @@
   .invite-member-button[data-slot='button'] { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; min-width: 40px; padding: 0; border: 1px dashed var(--primary); border-radius: 50%; color: var(--primary); }
   .expense-personal-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .expense-personal-cards > * { display: grid; align-content: start; gap: 4px; padding: 12px; border-radius: 18px; background: var(--paper); box-shadow: 0 1px 2px rgb(11 37 62 / 5%); }
+  .expense-personal-cards > section { background: var(--pastel-blue); border-color: var(--pastel-blue); }
+  .expense-personal-cards > a { background: var(--pastel-lilac); border-color: var(--pastel-lilac); }
+  .expense-personal-cards > a.money-state-pay { background: var(--rose); border-color: var(--rose); }
   .expense-personal-cards > * > span, .expense-personal-cards small { color: var(--muted); font-size: 13px; }
   .expense-personal-cards strong { font-size: clamp(19px, 5vw, 24px); line-height: 1.25; overflow-wrap: anywhere; }
   .expense-personal-cards strong .amount { white-space: normal; }
@@ -558,6 +557,8 @@
   .expense-group .expense-row { position: relative; padding: 12px 12px 20px; background: var(--paper); border-radius: 18px; box-shadow: none; min-height: 88px; gap: 10px; flex-wrap: nowrap; }
   .expense-group .expense-row:hover { background: var(--canvas); }
   .expense-row:not(.voided)::after { content: ''; position: absolute; height: 5px; bottom: 10px; left: 12px; right: 12px; border-radius: 999px; background: var(--primary); }
+  .expense-row:not(.voided):has(.category-food)::after { background: #d68a63; }
+  .expense-row:not(.voided):has(.category-tickets, .category-fun)::after { background: var(--accent-violet); }
   .expense-row .row-text strong { font-size: 17px; }
   .expense-row .row-text > span { font-size: 13px; }
   .expense-row .row-end { margin-left: auto; }
@@ -608,6 +609,8 @@
   .balance-state-badge { flex: none; padding: 4px 8px; font-size: 11px; border-radius: 999px; color: var(--state-ink); background: var(--state-bg); }
   .balance-mini-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: white; text-align: left; }
   .balance-mini-ledger > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+  .balance-mini-ledger > div:first-child dd { color: var(--primary); }
+  .balance-mini-ledger > div + div dd { color: var(--accent-violet); }
   .balance-mini-ledger dt { font-size: 12px; color: var(--muted); }
   .balance-mini-ledger dd { font-size: 17px; margin: 2px 0 0; font-weight: 700; }
   .balance-personal-details { border: 0; margin: 0; order: 3; }
@@ -640,7 +643,8 @@
   .members-page, .itinerary-page { gap: 14px; }
   .member-preview-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(66px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
   .member-preview-strip > a { display: grid; flex: 0 0 66px; gap: 5px; justify-items: center; padding: 10px 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; color: var(--primary); font-size: 12px; text-align: center; }
-  .member-preview-strip > a:nth-child(4n+2) { background: var(--pastel-mint); }
+  .member-preview-strip > a:nth-child(4n+1) { background: var(--pastel-lilac); border-color: var(--pastel-lilac); }
+  .member-preview-strip > a:nth-child(4n+2) { background: var(--pastel-peach); border-color: var(--pastel-peach); }
   .member-preview-strip > a:nth-child(4n+3) { background: var(--pastel-blue); }
   .member-preview-strip .avatar { width: 34px; height: 34px; font-size: 14px; }
   .members-sheet, .itinerary-sheet { position: relative; margin-inline: -16px; padding: 26px 14px 20px; border-top: 1px solid var(--line); border-radius: 24px 24px 0 0; background: white; }
@@ -688,7 +692,7 @@
   .itinerary-sheet .tag { color: var(--muted); background: transparent; padding: 0; font-weight: 400; }
   .timeline { gap: 8px; }
   .timeline-event { padding: 12px; gap: 10px; background: var(--paper); border-radius: 16px; box-shadow: none; align-items: center; }
-  .timeline-event > time { font-size: 12px; padding: 4px 7px; border-radius: 999px; }
+  .timeline-event > time { color: var(--accent-violet); background: var(--pastel-lilac); font-size: 12px; padding: 4px 7px; border-radius: 999px; }
   .timeline-event h3 { font-size: 16px; }
   .timeline-event p { font-size: 12px; }
   .timeline-event .timeline-card { display: flex; padding: 0; min-width: 0; gap: 8px; justify-content: space-between; }

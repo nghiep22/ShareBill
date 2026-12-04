@@ -31,21 +31,24 @@
 :root {
   color-scheme: light;
   --font-interface: "Times New Roman", "Liberation Serif", Times, serif;
-  --canvas: #fafafa;
+  --canvas: #ffffff;
   --paper: #ffffff;
   --surface-subtle: #f6f6f6;
-  --ink: #192734;
-  --muted: #52616e;
-  --line: #e6e8eb;
-  --control-line: #cfd6dc;
-  --primary: #0b253e;
-  --primary-dark: #071a2c;
-  --primary-soft: #edf3f8;
-  --primary-tint: #dfe9f2;
-  --primary-line: #b4c4d3;
-  --focus-ring: #47749d;
-  --pastel-mint: #c4e8dc;
-  --pastel-blue: #deefff;
+  --ink: #232d45;
+  --muted: #58657b;
+  --line: #e5e9f2;
+  --control-line: #cfd7e6;
+  --primary: #3557c7;
+  --primary-dark: #2946a6;
+  --primary-soft: #edf2ff;
+  --primary-tint: #dce5ff;
+  --primary-line: #b2c3f2;
+  --focus-ring: #5876d8;
+  --pastel-peach: #ffeadc;
+  --pastel-blue: #e2edff;
+  --pastel-lilac: #f0eaff;
+  --accent-violet: #7052b5;
+  --accent-peach: #a3522e;
   --red: #a6364d;
   --rose: #fff0f2;
   --blue: #1d6492;
@@ -62,6 +65,9 @@
 .admin-login { max-width: 480px; width: 100%; margin: 8vh auto; }
 .admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 .admin-metrics strong { color: var(--primary); font-size: 30px; }
+.admin-metrics > a:nth-child(4n+1) { background: var(--pastel-blue); }
+.admin-metrics > a:nth-child(4n+2) { background: var(--pastel-lilac); }
+.admin-metrics > a:nth-child(4n+3) { background: var(--pastel-peach); }
 .admin-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
 .admin-filters label { flex: 1 1 180px; }
 .admin-table { overflow-x: auto; }
@@ -168,10 +174,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .avatar-stack .avatar { width: 29px; height: 29px; border: 2px solid #fff; font-size: 11px; }
 .avatar-stack .avatar + .avatar { margin-left: -7px; }
-.avatar.tone-1 { color: #205885; background: #deebff; }
-.avatar.tone-2 { color: #65448b; background: #eee3fb; }
-.avatar.tone-3 { color: #8b531a; background: #fbebd5; }
-.avatar.tone-4 { color: #a2365d; background: #fde3ed; }
+.avatar.tone-1 { color: var(--accent-peach); background: var(--pastel-peach); }
+.avatar.tone-2 { color: var(--primary); background: var(--pastel-blue); }
+.avatar.tone-3 { color: var(--accent-violet); background: var(--pastel-lilac); }
+.avatar.tone-4 { color: var(--red); background: var(--rose); }
 
 .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .summary-card { padding: 13px; display: grid; gap: 4px; color: var(--ink); }
@@ -183,9 +189,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .summary-label { color: var(--muted); font-size: 13px; font-weight: 600; }
 .summary-card strong { display: block; color: inherit; font-size: clamp(15px, 4.7vw, 25px); line-height: 1.2; letter-spacing: -.05em; overflow-wrap: anywhere; }
 .summary-card strong .amount { white-space: normal; }
-.summary-card.personal { color: var(--primary); }
-.personal .summary-label, .personal .summary-top { color: var(--primary-dark); }
-.personal .summary-icon { color: var(--primary); background: var(--primary-tint); }
+.overview-summary .summary-total { background: var(--pastel-blue); }
+.summary-card.personal { color: var(--accent-violet); background: var(--pastel-lilac); }
+.personal .summary-label, .personal .summary-top { color: inherit; }
+.personal .summary-icon { color: inherit; background: var(--paper); }
 .summary-card.negative-card { color: var(--red); background: var(--rose); border-color: #f4dce1; }
 .negative-card .summary-icon { color: var(--red); background: #f7dce2; }
 .negative-card .summary-label, .negative-card .summary-top { color: #8c4253; }
@@ -439,7 +446,7 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .bank-app-list > a { overflow-wrap: anywhere; text-align: center; }
 .invite-qr { justify-items: center; }
 .invite-qr > img { width: min(360px, 100%); height: auto; max-height: none; border-radius: 0; }
-.invite-presentation-heading { padding: 12px 16px; border-radius: 8px; background: var(--pastel-mint); color: var(--primary); }
+.invite-presentation-heading { padding: 12px 16px; border-radius: 8px; background: var(--pastel-peach); color: var(--accent-peach); }
 .share-recipient { border: 1px solid var(--line); border-radius: 12px; }
 .share-recipient > .amount { font-size: 21px; font-weight: 750; color: var(--primary-dark); }
 .payment-picker input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
@@ -472,7 +479,7 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .four-segments { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 545px; }
 .auth-page { max-width: 440px; }
 .auth-page > .field-card { padding: 22px; }
-.auth-page > .field-card > .tile-icon, .join-preview-page .card > .tile-icon { color: var(--primary); background: var(--pastel-mint); }
+.auth-page > .field-card > .tile-icon, .join-preview-page .card > .tile-icon { color: var(--accent-peach); background: var(--pastel-peach); }
 .auth-page h1 { font-size: 28px; letter-spacing: -.045em; }
 .auth-fields { padding: 0; }
 .password-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 670; }
@@ -815,7 +822,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .sharebill-dialog { display: flex; flex-direction: column; gap: 12px; width: min(490px, calc(100vw - 28px)); max-width: calc(100vw - 28px); max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - var(--safe-bottom)); padding: 18px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
 .sharebill-dialog > :not(.dialog-scroll) { flex-shrink: 0; }
 .sharebill-dialog h3 { overflow-wrap: anywhere; }
-.money-state-receive { --state-ink: var(--primary); --state-bg: var(--primary-soft); }
+.money-state-receive { --state-ink: var(--accent-violet); --state-bg: var(--pastel-lilac); }
 .money-state-pay { --state-ink: #a6364d; --state-bg: #fff0f2; }
 .money-state-balanced { --state-ink: var(--muted); --state-bg: var(--surface-subtle); }
 .money-state-pending { --state-ink: #855100; --state-bg: #fff4d8; }
