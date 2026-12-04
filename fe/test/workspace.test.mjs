@@ -197,6 +197,13 @@ test('mobile filters apply explicitly and the compact form saves the chosen cate
   await heading(page, 'Thêm khoản chi');
   await page.getByLabel('Tên khoản chi', { exact: true }).fill('Vé tham quan từ ô danh mục');
   await page.getByLabel('Số tiền đã trả', { exact: true }).fill('120000');
+  const amountStyle = await page.locator('.expense-total-field .money-field').evaluate(field => ({
+    borderBottom: getComputedStyle(field).borderBottomWidth,
+    amountSize: getComputedStyle(field.querySelector('input')).fontSize,
+    unitSize: getComputedStyle(field.querySelector('.expense-amount-unit')).fontSize,
+  }));
+  assert.equal(amountStyle.borderBottom, '0px');
+  assert.equal(amountStyle.unitSize, amountStyle.amountSize);
   await page.getByRole('button', { name: '+100k', exact: true }).click();
   await page.getByLabel('Danh mục', { exact: true }).selectOption('tickets');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -743,6 +750,10 @@ test('itinerary keeps the schedule visible but locks writes while refreshing or 
   const gate = new Promise(resolve => { release = resolve; });
   t.after(() => release());
   let writes = 0;
+  await context.route(`**/api/v1/trips/${trip.id}/overview`, async route => {
+    await gate;
+    await route.continue();
+  });
   await context.route('**/api/v1/' + path, async route => {
     if (route.request().method() !== 'GET') { writes++; await route.continue(); return; }
     await gate;
@@ -751,6 +762,7 @@ test('itinerary keeps the schedule visible but locks writes while refreshing or 
   });
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.getByRole('status').filter({ hasText: 'Đang cập nhật lịch trình…' }).waitFor();
+  assert.equal(await page.getByText('Đang cập nhật dữ liệu…', { exact: true }).count(), 0);
   const add = page.getByRole('button', { name: 'Thêm hoạt động', exact: true });
   assert.equal(await add.isDisabled(), true);
   assert.equal(await page.getByRole('heading', { name: 'Lịch trình đã tải', exact: true }).isVisible(), true);
@@ -2198,6 +2210,12 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Invitation overflow at ' + width);
+    const offset = await image.evaluate(qr => {
+      const imageBox = qr.getBoundingClientRect();
+      const card = qr.closest('.invite-presentation').getBoundingClientRect();
+      return Math.abs(imageBox.x + imageBox.width / 2 - (card.x + card.width / 2));
+    });
+    assert.ok(offset < 2, 'The invitation QR is centered at ' + width);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Chia sẻ ảnh', exact: true }).click();

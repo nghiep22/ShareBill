@@ -122,9 +122,6 @@
   .workspace.workspace-form .main:has(> .money-screen) { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
   .workspace-form .money-fixed { gap: 16px; }
   .workspace-form .expense-total-field { display: grid; grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 8px; }
-  .expense-total-field .money-field { background: #f0f3f9; border-color: var(--line); }
-  .expense-total-field .money-field input { min-height: 54px; background: transparent; font: 600 30px var(--font-interface); }
-  .expense-total-field .money-field > span { font-size: 14px; }
   .expense-entry, .expense-basics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .expense-entry .field-card { padding: 16px; gap: 12px; }
   .expense-entry fieldset { position: relative; padding-top: 18px; }
@@ -524,9 +521,6 @@
   .workspace-form .page-title h1 { font-size: 21px; }
   .expense-form-page .trip-context { min-height: 20px; }
   .workspace-form .expense-total-field { grid-template-columns: minmax(0, 1fr); border-radius: 18px; padding: 16px; gap: 8px; }
-  .expense-total-field .money-field { background: var(--canvas); border: 0; border-radius: 12px; }
-  .expense-total-field .money-field input { font-size: 30px; min-height: 54px; letter-spacing: -.03em; }
-  .expense-total-field .money-field > span { color: var(--muted); }
   .expense-entry fieldset legend { font-size: 16px; margin-bottom: 0; }
   .payer-option { border-radius: 14px; min-height: 76px; gap: 5px; }
   .payer-option .avatar { width: 32px; height: 32px; }
@@ -726,10 +720,21 @@
 .expense-amount-steps button { min-height: 34px; height: auto; padding: 3px 10px; border-radius: 999px; font-size: 12px; color: var(--primary-dark); }
 .expense-form-page .expense-total-field { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding: 14px; text-align: center; }
 .expense-form-page .expense-total-field .money-field {
-  display: flex; width: min(100%, 238px); border: 0; border-radius: 0; border-bottom: 2px solid var(--primary);
-  background: transparent;
+  width: min(100%, 360px); justify-content: center; gap: 6px; padding-inline: 10px;
+  border: 0; background: transparent; color: var(--primary);
+  font: 750 clamp(20px, 7.3vw, 30px)/1.2 var(--font-interface);
 }
-.expense-total-field .money-field input { text-align: center; }
+.expense-amount-entry { position: relative; display: grid; align-items: center; min-width: 2ch; min-height: 47px; }
+.expense-amount-entry::before {
+  content: attr(data-amount); visibility: hidden; white-space: nowrap; overflow: hidden;
+  padding-inline: 2px; font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+}
+.expense-form-page .expense-total-field .money-field input {
+  position: absolute; inset: 0; width: 100%; min-height: 47px; padding: 4px 0; border: 0; box-shadow: none;
+  background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em; text-align: center;
+}
+.expense-total-field .money-field > .expense-amount-unit { flex: none; font: inherit; }
 .expense-form-page .expense-split-fields .inline-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .expense-detail-meta, .invite-trip-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .expense-detail-meta dt, .invite-trip-meta dt { color: var(--muted); font-size: 12px; }
@@ -767,7 +772,7 @@
 .invite-hero h2 { color: white; }
 .invite-hero .brand { padding: 0; min-height: 32px; }
 .invite-hero .brand strong { font-size: 17px; }
-.invite-qr-frame { width: min(100%, 220px); justify-self: center; padding: 3px; border: 2px solid var(--primary-line); border-radius: 16px; background: white; }
+.invite-qr-frame { width: min(100%, 220px); margin-inline: auto; padding: 3px; border: 2px solid var(--primary-line); border-radius: 16px; background: white; }
 .invite-qr .invite-qr-frame img { display: block; width: 100%; height: auto; padding: 0; border: 0; }
 .invite-qr-hint { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; }
 .invite-trip-meta { grid-template-columns: 1fr; text-align: left; }
@@ -870,7 +875,6 @@
   .expense-row .row-chevron { display: none; }
   .expense-date-category { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .expense-date-category input, .expense-date-category select { width: 100%; min-width: 0; }
-  .expense-form-page .expense-total-field .money-field input { min-height: 47px; font-size: clamp(20px, 7.3vw, 30px); }
   .expense-entry .expense-basics { gap: 8px; }
   .expense-entry .payer-options { display: flex; overflow-x: auto; padding: 3px 2px 4px; scroll-padding-inline: 4px; }
   .expense-entry .payer-option { flex: none; flex-direction: row; justify-content: flex-start; padding: 4px 8px 4px 4px; min-height: 40px; border-radius: 999px; text-align: left; max-width: 92%; }

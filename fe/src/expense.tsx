@@ -102,6 +102,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
   const ids = (automatic ? active : eligible.filter(member => selected.includes(member.id))).map(member => member.id);
   if (data.remote) ids.sort();
   const total = Number(amount);
+  const amountText = amountEntry ?? (amount ? money(total).slice(0, -1) : '');
   const originalSplit = !automatic && expense && total === expense.amount && mode === expense.mode &&
     ids.length === Object.keys(expense.shares).length && ids.every(id => id in expense.shares);
   const shares = mode === 'exact' ? Object.fromEntries(ids.map(id => [id, Number(exact[id] ?? 0)])) :
@@ -346,13 +347,15 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
       <Card className="card expense-total-field" id="expense-total" tabIndex={-1}>
         <Label htmlFor="expense-amount">Số tiền khoản chi (VND)</Label>
         <div className="money-field">
-          <Input id="expense-amount" aria-label="Số tiền đã trả" placeholder="0" inputMode="numeric" value={amountEntry ?? (amount ? money(total).slice(0, -1) : '')}
-            required aria-invalid={invalid.includes('amount') || error?.section === 'total'} onFocus={event => event.currentTarget.select()} onBlur={() => setAmountEntry(undefined)}
-            onChange={event => {
-              const entry = event.target.value;
-              enterMoney('amount', entry, value => { setAmount(value); setAmountEntry(entry); });
-            }} />
-          <span>đ</span>
+          <div className="expense-amount-entry" data-amount={amountText || '0'}>
+            <Input id="expense-amount" aria-label="Số tiền đã trả" placeholder="0" inputMode="numeric" value={amountText}
+              required aria-invalid={invalid.includes('amount') || error?.section === 'total'} onFocus={event => event.currentTarget.select()} onBlur={() => setAmountEntry(undefined)}
+              onChange={event => {
+                const entry = event.target.value;
+                enterMoney('amount', entry, value => { setAmount(value); setAmountEntry(entry); });
+              }} />
+          </div>
+          <span className="expense-amount-unit" aria-hidden>đ</span>
         </div>
         <div className="expense-amount-steps">{amountSteps.map(([step, label]) => <Button key={step} variant="secondary" type="button" disabled={total + step > maximum}
           onClick={() => { setError(undefined); enterMoney('amount', String(total + step), setAmount); }}>{label}</Button>)}</div>

@@ -516,7 +516,6 @@ function AuthenticatedWorkspace({ session, api, hash, onSignOut }: { session: Se
     ? { label: 'Mở các khoản đang chờ xác nhận', href: tripHref(data, 'quyet-toan') } : undefined;
   const notices = <>
     {mutation.busy && <div className="inline-note workspace-notice" role="status">Đang lưu trên máy chủ…</div>}
-    {!mutation.busy && updating && <div className="inline-note workspace-notice" role="status">Đang cập nhật dữ liệu…</div>}
     {(mutation.error || readError || staleSuggestions) && <div className="inline-note error workspace-notice" role="alert">
       <span>{mutation.error || readError || 'Số dư vừa thay đổi. Tải lại để xem gợi ý mới.'}</span>
       <Button variant="ghost" type="button" className="text-button" disabled={mutation.busy} onClick={refresh}>Tải lại</Button>
