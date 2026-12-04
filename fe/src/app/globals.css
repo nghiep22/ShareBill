@@ -840,7 +840,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .itinerary-stepper { display: flex; gap: 8px; }
 .itinerary-stepper > button { flex: 1; }
 .expense-button-area { position: fixed; z-index: 7; inset: calc(100px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(76px + var(--safe-bottom)) max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; }
-.floating-expense { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: white; background: var(--primary); box-shadow: 0 6px 20px rgb(24 41 79 / 20%); pointer-events: auto; touch-action: none; user-select: none; }
+.floating-expense { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: white; background: var(--primary); box-shadow: 0 6px 20px rgb(24 41 79 / 20%); pointer-events: auto; touch-action: none; user-select: none; transition-property: background-color, box-shadow; }
 body:has([role="dialog"]) .expense-button-area,
 body:has(input:focus, textarea:focus, select:focus) .expense-button-area { visibility: hidden; }
 .expense-button-settings { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }

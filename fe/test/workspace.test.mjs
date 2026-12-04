@@ -209,6 +209,27 @@ test('responsive screens keep primary actions and navigation reachable while scr
   const bills = [];
   for (let index = 0; index < 12; index++) bills.push(await create('Khoản chi ' + index, 'food'));
   async function scrollBelowMoney(control) {
+    if (await page.locator('.expenses-page').count() && await page.evaluate(() => innerWidth < 960)) {
+      const before = await control.boundingBox();
+      const panel = page.locator('.expenses-page .money-scroll');
+      assert.equal(await panel.evaluate(element => getComputedStyle(element).overflowY), 'visible', 'Mobile expenses use the document scroll');
+      const recent = page.getByRole('heading', { name: 'Khoản chi gần đây', exact: true });
+      await recent.evaluate(element => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 16));
+      assert.ok(await page.evaluate(() => window.scrollY > 0), 'Scrolling the expenses moves the page');
+      assert.ok((await control.boundingBox()).y < before.y, 'The summary moves out of the way');
+      const nav = page.getByRole('navigation', { name: 'Điều hướng chính', exact: true });
+      assert.equal(await nav.locator(':scope > a, :scope > button').count(), 5, 'The footer contains five destinations');
+      await nav.getByRole('button', { name: 'Thêm mục điều hướng', exact: true }).waitFor();
+      assert.equal(await page.locator('.page-title').getByRole('button', { name: 'Thêm mục điều hướng', exact: true }).count(), 0);
+      const navTop = (await nav.boundingBox()).y;
+      const visibleRows = await page.locator('.expense-row').evaluateAll((rows, navTop) => rows.filter(row => {
+        const rect = row.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= navTop;
+      }).length, navTop);
+      assert.ok(visibleRows >= 3, 'Recent expenses have room for at least three complete rows');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      return;
+    }
     if (await page.locator('.workspace-form').count() && await page.evaluate(() => innerWidth < 960)) {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const save = await page.getByRole('button', { name: /Lưu khoản chi/ }).boundingBox();
@@ -440,14 +461,25 @@ test('mobile screens remove the header and keep public exits, trip creation and 
 });
 
 test('mobile floating expense button separates dragging from tapping and remembers a safe position', async t => {
-  const { page, screen } = await fixture(t, 'per-expense', { viewport: { width: 390, height: 844 } });
+  const { page, context, screen } = await fixture(t, 'per-expense', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.goto(screen('chi-tieu'));
   await heading(page, 'Chi tiêu');
   const add = page.getByRole('link', { name: 'Thêm khoản chi', exact: true });
   const before = await add.boundingBox();
-  await page.mouse.move(before.x + 28, before.y + 28);
+  const transitions = await add.evaluate(element => getComputedStyle(element).transitionProperty.split(',').map(property => property.trim()));
+  assert.ok(transitions.every(property => !['all', 'left', 'top', 'transform', 'translate'].includes(property)), 'Dragging cannot be delayed by a position transition');
+  const start = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(before.x - 150, before.y - 180, { steps: 12 });
+  for (let step = 1; step <= 8; step++) {
+    const dx = -140 * step / 8, dy = -180 * step / 8;
+    await page.mouse.move(start.x + dx, start.y + dy);
+    const actual = await add.evaluate(element => new Promise(resolve => requestAnimationFrame(() => {
+      const bounds = element.getBoundingClientRect();
+      resolve({ x: bounds.x, y: bounds.y });
+    })));
+    assert.ok(Math.abs(actual.x - before.x - dx) < 2 && Math.abs(actual.y - before.y - dy) < 2, 'The button follows the pointer in the next frame');
+  }
   await page.mouse.up();
   assert.ok(page.url().endsWith('/chi-tieu'), 'Dragging cannot open the form');
   const position = await page.evaluate(() => JSON.parse(localStorage.getItem('sharebill-expense-button-position')));
@@ -459,6 +491,24 @@ test('mobile floating expense button separates dragging from tapping and remembe
     const button = document.querySelector('.floating-expense').getBoundingClientRect();
     return Math.abs(button.left - area.left - saved.x * (area.width - button.width)) < 2;
   }, position);
+  const touch = await context.newCDPSession(page);
+  const touchStart = await add.boundingBox();
+  const point = { x: touchStart.x + touchStart.width / 2, y: touchStart.y + touchStart.height / 2 };
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...point, id: 1 }] });
+  for (let step = 1; step <= 6; step++) {
+    const dx = 90 * step / 6, dy = -60 * step / 6;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + dx, y: point.y + dy, id: 1 }] });
+    const actual = await add.evaluate(element => new Promise(resolve => requestAnimationFrame(() => {
+      const bounds = element.getBoundingClientRect();
+      resolve({ x: bounds.x, y: bounds.y });
+    })));
+    assert.ok(Math.abs(actual.x - touchStart.x - dx) < 2 && Math.abs(actual.y - touchStart.y - dy) < 2,
+      'Touch dragging follows the finger in the next frame ' + JSON.stringify({ actual, expected: { x: touchStart.x + dx, y: touchStart.y + dy } }));
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.ok(page.url().endsWith('/chi-tieu'), 'A touch drag cannot open the form');
+  const touchPosition = await page.evaluate(() => JSON.parse(localStorage.getItem('sharebill-expense-button-position')));
+  assert.ok(touchPosition.x > position.x && touchPosition.y < position.y, 'The final touch position is saved');
   await page.getByRole('button', { name: 'Thêm mục điều hướng', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bên trái', exact: true }).click();
   await page.keyboard.press('Escape');

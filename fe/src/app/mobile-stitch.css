@@ -508,14 +508,11 @@
   .page-title-trip .trip-title-content { flex: 1 1 0 !important; }
   .page-title-trip .trip-title-button[data-slot='button'] { width: auto; font-size: clamp(19px, 5.2vw, 23px); letter-spacing: -.025em; }
   .page-title-trip .trip-screen-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .trip-more-button[data-slot='button'] { flex: none; width: 30px; min-width: 30px; padding: 0; color: var(--muted); }
   .trip-state-badge { gap: 5px; padding: 4px 10px; font-size: 12px; }
   .trip-state-badge[data-status='active']::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .trip-state-badge[data-status='active'] { background: var(--primary-soft); color: var(--primary); }
   .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: calc(76px + var(--safe-bottom)); padding: 8px 8px calc(8px + var(--safe-bottom)); }
-  .bottom-nav > a:nth-child(3) { grid-column: 4; }
-  .bottom-nav > a:nth-child(4) { grid-column: 5; }
-  .bottom-nav a { font-size: 12px; }
+  .bottom-nav a, .bottom-nav button { font-size: 12px; }
   .expense-button-area { bottom: calc(10px + var(--safe-bottom)); }
   .floating-expense[data-slot='button'] { width: 64px; height: 64px; padding: 0; border: 4px solid white; box-sizing: border-box; border-radius: 50%; box-shadow: none; }
   .floating-expense svg { width: 27px; height: 27px; }
@@ -527,6 +524,10 @@
   .avatar.tone-3 { color: #7e22ce; background: #faf5ff; }
   .avatar.tone-4 { color: #be185d; background: #fdf2f8; }
 
+  .workspace:not(.workspace-form):has(.expenses-page),
+  .workspace:not(.workspace-form):has(.expenses-page) .app { height: auto; min-height: 100dvh; }
+  .workspace:not(.workspace-form) .main:has(> .expenses-page) { display: grid; flex: none; padding-bottom: calc(96px + var(--safe-bottom)); }
+  .workspace .main > .expenses-page { flex: none; grid-template-rows: auto auto; }
   .expenses-page .money-fixed { gap: 14px; }
   .expense-mobile-summary { display: grid; gap: 20px; }
   .expense-trip-total { display: grid; justify-items: center; gap: 6px; text-align: center; }
@@ -547,7 +548,7 @@
   .expense-filter-tools .search, .expense-filter-tools .expense-filter-preview { min-height: 48px; border-radius: 999px; background: white; }
   .expense-filter-toggle[data-slot='button'] { min-height: 48px; border-radius: 999px; padding-inline: 14px; }
   .expense-filter-preview[data-slot='button'] { font-size: 16px; }
-  .workspace:not(.workspace-form) .expenses-page .money-scroll { position: relative; margin: 0 -16px; padding: 24px 14px 20px; border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; background: white; gap: 10px; }
+  .workspace:not(.workspace-form) .expenses-page .money-scroll { position: relative; overflow: visible; margin: 0 -16px; padding: 24px 14px 20px; border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; background: white; gap: 10px; }
   .expense-recent-heading { margin: 4px 0 0; }
   .expense-recent-heading h2 { font-size: 19px; }
   .expense-recent-heading > span { color: var(--muted); font-size: 13px; }

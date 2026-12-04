@@ -1,12 +1,12 @@
 import { Button } from './components/ui/button';
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
-import { Building2, CarFront, ChevronDown, ChevronLeft, CircleEllipsis, Compass, Ellipsis, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
+import { Building2, CarFront, ChevronDown, ChevronLeft, CircleEllipsis, Compass, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { categories, dateRange, type Category, type Demo, type Member, money } from './model';
 import { Avatar as AvatarRoot, AvatarFallback } from './components/ui/avatar';
 import { Dialog as DialogRoot, DialogContent, DialogTitle } from './components/ui/dialog';
 
-export const TripPageContext = createContext<{ data: Demo; openInfo: () => void; openMore: () => void; moreOpen: boolean; home: string } | undefined>(undefined);
+export const TripPageContext = createContext<{ data: Demo; openInfo: () => void; home: string } | undefined>(undefined);
 
 export function balanceTone(net: number | undefined, withoutCosts = false) {
   if (net === undefined) return 'money-state-unavailable';
@@ -45,7 +45,6 @@ export function PageTitle({ title, description, back, children }: {
     </div>
     {title === 'Chi tiêu' && <span className="trip-state-badge" data-status={status}>{statusLabel}</span>}
     {children}
-    <Button variant="ghost" className="trip-more-button icon-button" type="button" aria-label="Thêm mục điều hướng" aria-haspopup="dialog" aria-expanded={trip.moreOpen} onClick={trip.openMore}><Ellipsis size={19} aria-hidden /></Button>
   </div>;
   return <div className="page-title">
     {backHref && <Button asChild variant="ghost" ><a className="icon-button back" href={backHref} aria-label="Quay lại"><ChevronLeft size={22} aria-hidden /></a></Button>}
@@ -53,7 +52,6 @@ export function PageTitle({ title, description, back, children }: {
       <span>{trip.data.trip.name}</span><small data-status={trip.data.remote?.suspended ? 'suspended' : trip.data.trip.closed ? 'archived' : 'active'}>{trip.data.remote?.suspended ? 'Tạm khóa' : trip.data.trip.closed ? 'Đã chốt' : 'Đang mở'}</small>
     </Button> : description && <p>{description}</p>}</div>
     {children}
-    {trip && !['Thêm khoản chi', 'Sửa khoản chi'].includes(title) && <Button variant="ghost" className="trip-more-button icon-button" type="button" aria-label="Thêm mục điều hướng" aria-haspopup="dialog" aria-expanded={trip.moreOpen} onClick={trip.openMore}><Ellipsis size={19} aria-hidden /></Button>}
   </div>;
 }
 
