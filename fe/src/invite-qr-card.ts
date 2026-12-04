@@ -3,10 +3,10 @@ import { appName, planePath } from './brand';
 export type InviteQrInfo = { group: string; dates?: string; inviter?: string; expires: string; remaining: number; maxUses: number };
 
 const width = 768;
-const navy = '#142e65';
-const blue = '#3557c7';
-const ink = '#232d45';
-const muted = '#58657b';
+const navy = '#25437d';
+const blue = '#235de5';
+const ink = '#111d32';
+const muted = '#485b75';
 
 export function drawInviteQrCard(code: HTMLCanvasElement, info: InviteQrInfo): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

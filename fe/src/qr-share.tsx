@@ -3,7 +3,7 @@ import { Button } from './components/ui/button';
 import { Label } from './components/ui/label';
 import { Input } from './components/ui/input';
 
-import { Copy, Download, Share2 } from 'lucide-react';
+import { Copy, Download, ExternalLink, Share2 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { vietQrTransfer } from './vietqr';
 import { bankNames } from './bank-names';
@@ -118,8 +118,8 @@ export async function prepareInviteQrShare(url: string, info: InviteQrInfo): Pro
   return exportQrCard(drawInviteQrCard(code, info), code, url, 'my-travel-loi-moi.png');
 }
 
-export function QrShareActions({ prepared, children, downloadLabel = 'Tải ảnh QR' }: {
-  prepared: PreparedQrShare; children?: ReactNode; downloadLabel?: string;
+export function QrShareActions({ prepared, children, downloadLabel = 'Tải ảnh QR', paymentPage = false, openLabel }: {
+  prepared: PreparedQrShare; children?: ReactNode; downloadLabel?: string; paymentPage?: boolean; openLabel?: string;
 }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -143,18 +143,19 @@ export function QrShareActions({ prepared, children, downloadLabel = 'Tải ản
 
   return <div className="qr-share-actions">
     {children}
+    {openLabel && <div className="qr-short-link qr-short-link-primary"><Button asChild><a className="primary-button" href={prepared.message.text} aria-label="Mở liên kết QR"><ExternalLink size={16} aria-hidden />{openLabel}</a></Button></div>}
     <div className="qr-file-actions">
       <Button variant="default" type="button" className="primary-button" disabled={busy} onClick={() => void share()}><Share2 size={15} aria-hidden />Chia sẻ ảnh</Button>
       <Button asChild variant="outline" ><a className="secondary-button" href={prepared.src} download={prepared.file.name} aria-label={downloadLabel}><Download size={15} aria-hidden />{downloadLabel === 'Tải QR ngân hàng' ? 'Tải ảnh' : downloadLabel}</a></Button>
-      <Button variant="outline" type="button" className="secondary-button" aria-label="Sao chép liên kết" onClick={async () => {
+      <Button variant="outline" type="button" className="secondary-button" aria-label={paymentPage ? 'Sao chép liên kết thanh toán' : 'Sao chép liên kết'} onClick={async () => {
         try { await navigator.clipboard.writeText(prepared.message.text); setManualCopy(false); setNotice('Đã sao chép liên kết.'); }
         catch { setManualCopy(true); setNotice('Chọn liên kết bên dưới để sao chép.'); }
       }}><Copy size={15} aria-hidden />Chép link</Button>
     </div>
-    <div className="qr-short-link">
+    {!paymentPage && !openLabel && <div className="qr-short-link">
       <a href={prepared.message.text} aria-label="Mở liên kết QR">Mở liên kết</a>
-    </div>
-    {manualCopy && <Label>Liên kết QR<Input readOnly value={prepared.message.text} onFocus={event => event.currentTarget.select()} /></Label>}
+    </div>}
+    {manualCopy && <Label>{paymentPage ? 'Liên kết thanh toán' : 'Liên kết QR'}<Input readOnly value={prepared.message.text} onFocus={event => event.currentTarget.select()} /></Label>}
     {notice && <p role="status">{notice}</p>}
   </div>;
 }

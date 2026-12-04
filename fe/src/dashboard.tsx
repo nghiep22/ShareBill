@@ -10,12 +10,12 @@ import {
   ArrowDownLeft, ArrowDownUp, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight,
   CircleCheck, History, MapPin, Plus, QrCode, ReceiptText, Search, Settings2, SlidersHorizontal, UserPlus, Wallet, X,
 } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import {
   activeExpenses, balances, canWrite, categories, dateLabel, dateRange, isOwner, memberFor, money, nameOf, netLabel,
   newId, record, settlementStatus, sharingMembers, suggestions, today, viewerOf, type Demo, type Expense, type Receipt, type Settlement, type Transfer,
 } from './model';
-import { Amount, Avatar, balanceTone, CategoryIcon, Dialog, Empty, MoneyScreen, PageTitle, SectionLinks } from './ui';
+import { Amount, Avatar, balanceTone, CategoryIcon, Dialog, Disclosure, Empty, MoneyScreen, PageTitle, SectionLinks } from './ui';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { PaymentImage, PaymentImagePicker, PaymentQrCard } from './payments';
 import { TransferQr } from './transfer-qr';
@@ -25,24 +25,57 @@ import { financialSnapshot, transferLimit } from './finance-view';
 import { maximumMoney, parsePositiveMoney } from './money-input';
 import { usePhoneLayout } from './responsive';
 import { StartGuide } from './start-guide';
+import { expenseShares } from './expense-sharing';
 
 const sortExpenses = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
 
 function ExpenseRow({ expense, data }: { expense: Expense; data: Demo }) {
   const phone = usePhoneLayout();
   const me = viewerOf(data);
-  const share = expense.shares[me] ?? 0;
-  const people = data.remote?.sharingMode === 'group-equal' && expense.sharingScope !== 'selected' ? sharingMembers(data).length : Object.keys(expense.shares).length;
-  return <a className={'list-row expense-row' + (expense.voided ? ' voided' : '')} href={tripHref(data, 'khoan-chi', expense.id)}>
+  const shares = expenseShares(data, expense);
+  const share = shares?.[me] ?? 0;
+  const ownImpact = phone && me && shares && !expense.voided ? (expense.payer === me ? expense.amount : 0) - share : undefined;
+  const signed = ownImpact !== undefined && ownImpact !== 0;
+  const payer = expense.payer === me ? 'Bạn ứng' : nameOf(data, expense.payer) + ' ứng';
+  return <a className={'list-row expense-row ' + (expense.voided ? 'voided' : balanceTone(ownImpact))} href={tripHref(data, 'khoan-chi', expense.id)}>
     <CategoryIcon category={expense.category} />
     <div className="row-text"><strong>{expense.title}</strong>
-      <span>{expense.voided ? 'Đã hủy' : nameOf(data, expense.payer) + ' trả'} <span aria-hidden>·</span> {phone ? 'Chia ' + people + ' người' : categories[expense.category]}</span>
+      <span>{expense.voided ? 'Đã hủy' : payer} <span aria-hidden>·</span> {phone ? dateLabel(expense.date).slice(0, 5) : categories[expense.category]}</span>
     </div>
-    <div className="row-end expense-money"><strong><Amount value={expense.amount} /></strong>
-      {!expense.voided && me && <small>{data.remote?.sharingMode === 'group-equal' && expense.sharingScope !== 'selected' ? 'Chi chung của nhóm' : <><span className="expense-share-label">Phần của bạn </span><Amount value={share} /><span className="expense-share-suffix">/ng</span></>}</small>}
+    <div className="row-end expense-money"><strong className={signed ? 'expense-row-impact' : undefined}><Amount value={signed ? ownImpact : expense.amount} signed={signed} /></strong>
+      {signed ? <small>Tổng <Amount value={expense.amount} /></small> : !expense.voided && me && shares && <small>Phần của bạn <Amount value={share} /></small>}
     </div>
     <ChevronRight className="row-chevron" size={16} aria-hidden />
   </a>;
+}
+
+function QuickPayment({ data, transfer, actions, balance = false }: { data: Demo; transfer: Transfer; actions: ReceiptActions; balance?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const opening = useRef(false);
+  const receiver = memberFor(data, transfer.to);
+  async function open() {
+    if (!actions.paymentLink || opening.current) return;
+    opening.current = true;
+    setBusy(true);
+    setError('');
+    const source = window.location.hash;
+    try {
+      const link = await actions.paymentLink({ fromParticipantId: transfer.from, toParticipantId: transfer.to, amountMinor: transfer.amount });
+      if (window.location.hash === source) window.location.hash = new URL(link.url).hash;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Chưa mở được thanh toán.');
+    } finally { opening.current = false; setBusy(false); }
+  }
+  return <div className={'quick-payment' + (balance ? ' quick-payment-balance' : '')}>
+    {receiver?.paymentQrReceiptId && <TransferQr receipt={{ id: receiver.paymentQrReceiptId, name: 'QR nhận tiền' }} actions={actions}
+      amount={transfer.amount} label={'QR thanh toán cho ' + receiver.name} recipient={receiver.name} preview />}
+    <div className="quick-payment-actions">
+      <Button type="button" className="primary-button compact" disabled={busy} onClick={() => void open()}>{busy ? 'Đang mở…' : balance ? 'Thanh toán' : 'Mở thanh toán'}</Button>
+      {balance ? <ShareRepaymentQrs data={data} actions={actions} transfer={transfer} /> : <Button asChild variant="outline"><a className="secondary-button compact" href={tripHref(data, 'so-du')}>Số dư</a></Button>}
+    </div>
+    {error && <p role="alert" className="error">{error}</p>}
+  </div>;
 }
 
 function TransferRow({ data, transfer }: { data: Demo; transfer: Transfer }) {
@@ -133,8 +166,8 @@ const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NF
 
 export type ExpenseFilters = { status: string; category: string; payer: string };
 
-export function Expenses({ data, filters, onFilter, onMore, loading }: {
-  data: Demo; filters?: ExpenseFilters; onFilter?: (filters: ExpenseFilters) => void; onMore?: () => void; loading?: boolean;
+export function Expenses({ data, filters, onFilter, onMore, loading, receiptActions }: {
+  data: Demo; filters?: ExpenseFilters; onFilter?: (filters: ExpenseFilters) => void; onMore?: () => void; loading?: boolean; receiptActions?: ReceiptActions;
 }) {
   const phone = usePhoneLayout();
   const [query, setQuery] = useState('');
@@ -157,6 +190,11 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   const finance = financialSnapshot(data);
   const me = viewerOf(data);
   const personal = finance.complete ? finance.lines[me] : undefined;
+  const members = sharingMembers(data);
+  const expenseCount = data.remote?.expenseCount ?? activeExpenses(data).length;
+  const payments = suggestions(data).filter(transfer => transfer.from === me &&
+    !data.remote?.pendingTransfers?.some(item => item.from === me && item.to === transfer.to));
+  const quickPayment = payments.find(transfer => transfer.amount <= maximumMoney && memberFor(data, transfer.to)?.paymentQrReceiptId);
   const count = Number(Boolean(category)) + Number(Boolean(payer)) + Number(status !== 'all');
   const openFilters = () => { setDraft({ status, category, payer }); setFilterOpen(true); };
   function filterFields(value: ExpenseFilters, change: (next: ExpenseFilters) => void) {
@@ -184,9 +222,8 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
   const filterPanel = <>
     {phone ? <section className="expense-filter-bar" aria-label="Tìm và lọc khoản chi">
       <div className="expense-filter-tools">
-        {onFilter ? <Button variant="outline" className="expense-filter-preview" onClick={openFilters}><Search size={18} aria-hidden /><span>Danh mục, người trả...</span></Button>
-          : <Label className="search expense-search"><Search size={18} aria-hidden /><Input type="search" placeholder="Tìm khoản chi, người trả..." value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
-        <Button variant="outline" className="expense-filter-toggle" aria-label={count ? `Lọc khoản chi, ${count} bộ lọc đang bật` : 'Lọc khoản chi'} onClick={openFilters}><SlidersHorizontal size={18} aria-hidden />Lọc{count > 0 && <span>{count}</span>}</Button>
+        {!onFilter && <Label className="search expense-search"><Search size={18} aria-hidden /><Input type="search" placeholder="Tìm khoản chi, người trả..." value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} aria-label="Tìm khoản chi hoặc người trả" /></Label>}
+        <Button variant="outline" className="expense-filter-toggle" aria-label={count ? `Lọc khoản chi, ${count} bộ lọc đang bật` : 'Lọc khoản chi'} onClick={openFilters}><SlidersHorizontal size={16} aria-hidden />Lọc{count > 0 && <span>{count}</span>}</Button>
       </div>
       {count > 0 && <div className="expense-filter-chips">
         {category && <Button variant="ghost" onClick={() => changeFilters({ status, payer, category: '' })}>{categories[category as keyof typeof categories]}<X size={14} aria-label="Bỏ lọc danh mục" /></Button>}
@@ -201,53 +238,50 @@ export function Expenses({ data, filters, onFilter, onMore, loading }: {
       {filterFields({ status, category, payer }, changeFilters)}
     </section></Card>}
   </>;
-  return <MoneyScreen className="expenses-page" label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
-    <PageTitle title="Chi tiêu" description={(data.remote?.expenseCount ?? activeExpenses(data).length) + ' khoản chi trong chuyến đi'}>
-      {canWrite(data) && !phone && <Button asChild variant="default" ><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden /><span>Thêm khoản chi</span></a></Button>}
-    </PageTitle>
-    {phone ? <div className="expense-mobile-summary">
-      <section className="expense-trip-total" aria-label="Tổng chi tiêu của chuyến">
-        <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-        <div className="expense-member-preview">
-          <a className="avatar-stack" href={tripHref(data, 'thanh-vien')} aria-label="Xem thành viên chuyến đi">
-            {sharingMembers(data).slice(0, 5).map(member => <Avatar key={member.id} member={member} />)}
-            {sharingMembers(data).length > 5 && <span className="avatar">+{sharingMembers(data).length - 5}</span>}
-          </a>
-          {canWrite(data) && isOwner(data) && <Button asChild variant="ghost"><a className="invite-member-button" href={tripHref(data, 'loi-moi')} aria-label="Mời bạn vào chuyến"><Plus size={20} aria-hidden /></a></Button>}
-        </div>
-      </section>
-      <div className="expense-personal-cards">
-        <Card asChild><section className="card" aria-label="Phần chi của bạn">
-          <span>Phần chi của bạn</span>
-          <strong>{!me ? 'Chưa liên kết' : personal ? <Amount value={personal.owedMinor} /> : 'Chưa đủ dữ liệu'}</strong>
-          <small>{data.remote?.sharingMode === 'group-equal' && !Object.values(finance.lines).some(line => line.allocatedOwedMinor) ? `Chia đều ${sharingMembers(data).length} người` : 'Theo phần chia từng khoản'}</small>
-        </section></Card>
-        <Card asChild><a href={tripHref(data, 'so-du')} aria-label="Xem số dư của bạn" className={'card ' + balanceTone(personal?.netMinor)}>
-          <span>Số dư của bạn</span>
-          <strong>{personal ? <Amount value={personal.netMinor} signed /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
-          <small>{personal ? netLabel(personal.netMinor) : 'Xem chi tiết số dư'}</small>
-        </a></Card>
-      </div>
-    </div> : <Card asChild ><section className="card money-summary expense-overview" aria-label="Tổng chi tiêu của chuyến">
-      <span>Tổng chi tiêu của chuyến</span>
-      <strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
-    </section></Card>}
-    {phone && filterPanel}
-  </>}>
-    {phone && canWrite(data) && (data.remote?.expenseCount === 0 || sharingMembers(data).length === 1) && <StartGuide data={data} />}
-    {!phone && filterPanel}
-    {phone && <div className="section-heading expense-recent-heading"><h2>Khoản chi gần đây</h2><span>{data.remote?.expenseCount ?? activeExpenses(data).length} khoản</span></div>}
+  const entries = <>
+    {filterPanel}
     {dates.map(date => {
       const group = page.filter(expense => expense.date === date);
       const total = visible.filter(expense => expense.date === date && !expense.voided).reduce((sum, expense) => sum + expense.amount, 0);
-      return <section className="expense-group" key={date}>
-        <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!phone && !onFilter && <Badge className="tag">{money(total)}</Badge>}</div>
+      return <section className="expense-group" key={date} aria-label={phone ? dateLabel(date) : undefined}>
+        {!phone && <div className="section-heading"><h2><CalendarDays size={17} aria-hidden /> {dateLabel(date)}</h2>{!onFilter && <Badge className="tag">{money(total)}</Badge>}</div>}
         <Card className="card rows">{group.map(expense => <ExpenseRow key={expense.id} expense={expense} data={data} />)}</Card>
       </section>;
     })}
     {loading && <p role="status">Đang tải khoản chi…</p>}
     {!dates.length && !loading && <Card className="card empty-stack"><ReceiptText size={26} aria-hidden /><Empty>{data.remote?.expenseCount || data.expenses.length ? 'Chưa có khoản chi phù hợp.' : 'Chuyến đi chưa có khoản chi nào.'}</Empty></Card>}
     {(onMore || (!onFilter && visible.length > limit)) && <Button variant="outline" className="secondary-button" disabled={loading} onClick={onMore ?? (() => setLimit(limit + 30))}>Tải thêm khoản chi</Button>}
+  </>;
+  return <MoneyScreen className="expenses-page" label="Bộ lọc và danh sách khoản chi" scrollKey={`${status}/${category}/${payer}`} header={<>
+    <PageTitle title="Chi tiêu" description={expenseCount + ' khoản chi trong chuyến đi'}>
+      {canWrite(data) && !phone && <Button asChild variant="default"><a className="primary-button compact" aria-label="Thêm khoản chi" href={tripHref(data, 'them-khoan-chi')}><Plus size={20} aria-hidden />Thêm khoản chi</a></Button>}
+    </PageTitle>
+    {!phone && <Card asChild><section className="card money-summary expense-overview" aria-label="Tổng chi tiêu của chuyến">
+      <span>Tổng chi tiêu của chuyến</span><strong>{finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</strong>
+    </section></Card>}
+  </>}>
+    {phone && <>
+      <Disclosure title={<h2 className="expense-summary-title"><span>Tổng chi</span> {finance.complete ? <Amount value={data.remote!.total} /> : 'Chưa đủ dữ liệu'}</h2>}>
+        <div className="expense-personal-cards">
+          <a href={tripHref(data, 'so-du')} className="money-state-receive"><span><ArrowDownLeft size={16} aria-hidden />Tiền vào</span>
+            <strong>{personal ? <Amount value={Math.max(0, personal.netMinor)} signed /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong><span className="sr-only">Còn được nhận</span></a>
+          <a href={tripHref(data, 'so-du')} className="money-state-pay"><span><ArrowUpRight size={16} aria-hidden />Tiền ra</span>
+            <strong>{personal ? <Amount value={Math.min(0, personal.netMinor)} signed /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong><span className="sr-only">Còn cần trả</span></a>
+        </div>
+        <div className="expense-member-preview">
+          <a className="avatar-stack" href={tripHref(data, 'thanh-vien')} aria-label="Xem thành viên chuyến đi">
+            {members.slice(0, 4).map(member => <Avatar key={member.id} member={member} />)}
+            {members.length > 4 && <span className="avatar">+{members.length - 4}</span>}
+          </a>
+          {canWrite(data) && isOwner(data) && <Button asChild variant="secondary"><a className="soft-button compact" href={tripHref(data, 'loi-moi')} aria-label="Mời bạn vào chuyến"><QrCode size={16} aria-hidden /> Mời nhóm</a></Button>}
+        </div>
+      </Disclosure>
+      {receiptActions?.paymentLink && canWrite(data) && quickPayment && <Disclosure className="expense-quick-payment" title={<h2><QrCode size={19} aria-hidden /> QR thanh toán · <Amount value={quickPayment.amount} /></h2>}>
+        <QuickPayment key={quickPayment.to + '/' + quickPayment.amount} data={data} transfer={quickPayment} actions={receiptActions} />
+      </Disclosure>}
+      {canWrite(data) && expenseCount === 0 && <StartGuide data={data} />}
+    </>}
+    {phone ? <Disclosure title={<h2>Khoản chi ({expenseCount})</h2>}>{entries}</Disclosure> : entries}
   </MoneyScreen>;
 }
 
@@ -263,11 +297,12 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   const finance = financialSnapshot(data);
   const [receivingQrOpen, setReceivingQrOpen] = useState(false);
   const totals = finance.net;
+  const me = viewerOf(data);
   const transfers = suggestions(data);
+  const orderedTransfers = !phone ? transfers : [...transfers.filter(item => item.from === me || item.to === me), ...transfers.filter(item => item.from !== me && item.to !== me)];
   const transfersReady = !data.remote || data.remote.suggestionsReady === true;
   const pendingTransfers = data.remote?.pendingTransfers ?? data.settlements.filter(item => settlementStatus(item) === 'pending');
   const isPending = (item: Transfer) => pendingTransfers.some(pending => pending.from === item.from && pending.to === item.to);
-  const me = viewerOf(data);
   const net = totals[me] ?? 0;
   const complete = finance.complete;
   const hasPersonal = complete && Object.hasOwn(totals, me);
@@ -299,6 +334,8 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   const alreadyRecorded = matchingPending.length > 0;
   const pendingHref = tripHref(data, 'quyet-toan') + '?status=pending';
   const stale = selected?.ledgerVersion !== undefined && selected.ledgerVersion !== data.remote?.ledgerVersion;
+  const quickTransfer = receiptActions?.paymentLink && canWrite(data) && !disabled && transfers.find(item => item.from === me && item.amount <= maximumMoney && !isPending(item) &&
+    memberFor(data, item.to)?.paymentQrReceiptId);
 
   function open(transfer?: Transfer) {
     if (!transfersReady || disabled || transfer && isPending(transfer)) return;
@@ -331,25 +368,21 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
   return <MoneyScreen className="balance-page" label="Gợi ý chuyển tiền và số dư thành viên" header={<>
     <PageTitle title="Số dư & quyết toán">
       {!phone && <Button asChild variant="outline" ><a className="secondary-button compact" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden /> Lịch sử</a></Button>}
-      {phone && hasPersonal && !noPersonalCost && <span className={'balance-state-badge ' + balanceTone(net)}>{netLabel(net)}</span>}
     </PageTitle>
     <Card className={'summary-card money-summary balance-hero ' + balanceTone(hasPersonal ? net : undefined, noPersonalCost)}>
-      <span className="summary-label">{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : phone && hasPersonal ? `Số dư của bạn (${nameOf(data, me)})` : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
+      <span className={phone ? 'balance-state-badge' : 'summary-label'}>{noPersonalCost ? 'Bạn chưa có chi phí phải chịu' : hasPersonal ? netLabel(net) : 'Số dư của bạn'}</span>
       <strong>{hasPersonal ? <Amount value={phone ? net : Math.abs(net)} signed={phone} /> : me ? 'Chưa đủ dữ liệu' : 'Chưa liên kết'}</strong>
+      {phone && hasPersonal && <>
+        <small>Số dư toàn chuyến của {nameOf(data, me)}</small>
+        <dl className="balance-mini-ledger"><div><dt>Đã ứng</dt><dd><Amount value={finance.lines[me].paidMinor} /></dd></div><div><dt>Phải chịu</dt><dd><Amount value={finance.lines[me].owedMinor} /></dd></div></dl>
+      </>}
       {phone && hasPersonal && <details className="balance-personal-details"><summary>Chi tiết số dư<ChevronDown size={16} aria-hidden /></summary><dl className="personal-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor], ['Đã chuyển', finance.lines[me].sentMinor], ['Đã nhận', finance.lines[me].receivedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details>}
     </Card>
-    {phone ? <div className="balance-quick-actions">
-      <Button asChild variant="outline"><a className="secondary-button" href={tripHref(data, 'quyet-toan')}><History size={18} aria-hidden />Lịch sử</a></Button>
-      {data.remote && memberFor(data, me) && <Button variant="outline" className="secondary-button" onClick={() => {
-        setReceivingQrOpen(true);
-        const target = document.getElementById('balance-payment-qr'); target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: 'start' });
-      }}><QrCode size={18} aria-hidden />QR nhận tiền</Button>}
-    </div> : <div className="balance-actions">
+    {!phone && <div className="balance-actions">
       <SectionLinks sections={[{ id: 'balance-transfers', label: 'Cần chuyển' }, { id: 'balance-members', label: 'Theo thành viên' }]} />
       {canRecord &&
         <Button variant="default" className="primary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}
     </div>}
-    {phone && hasPersonal && <dl className="balance-mini-ledger">{[['Đã ứng', finance.lines[me].paidMinor], ['Phải chịu', finance.lines[me].owedMinor]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl>}
   </>}>
     {noPersonalCost && <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'chi-tieu')}>Xem khoản chi để chia lại <ChevronRight size={15} aria-hidden /></a></Button>}
     {!me && <Card className="card field-card">
@@ -357,8 +390,10 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
       <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'thanh-vien', 'tai-khoan')}>Xem tài khoản trong chuyến <ChevronRight size={15} aria-hidden /></a></Button>
     </Card>}
     {pending > 0 && <Button asChild variant="ghost" ><a className="text-button" href={pendingHref}>{pending} khoản đang chờ xác nhận <ChevronRight size={15} aria-hidden /></a></Button>}
-    <section aria-label="Số tiền cần chuyển">
-      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1} aria-label="Số tiền cần chuyển">{phone ? 'Gợi ý chuyển tiền' : 'Số tiền cần chuyển'}</h2>{phone && canRecord && <Button variant="outline" className="secondary-button compact" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}</div>
+    <section aria-label="Số tiền cần chuyển" className={phone ? 'card balance-transfer-panel' : undefined}>
+      <div className="section-heading"><h2 id="balance-transfers" tabIndex={-1} aria-label="Số tiền cần chuyển">{phone ? 'Gợi ý chuyển khoản' : 'Số tiền cần chuyển'}</h2>
+        {phone && <Button asChild variant="ghost"><a className="text-button" href={tripHref(data, 'quyet-toan')}>Lịch sử chuyển tiền <ChevronRight size={15} aria-hidden /></a></Button>}
+      </div>
       {loading && <p role="status">Đang tải gợi ý chuyển tiền…</p>}
       {!loading && !transfers.length && <Card className="card field-card transfer-empty">
         <h3>{allSettled && !withoutCosts.size ? <CircleCheck size={23} aria-hidden /> : <Wallet size={23} aria-hidden />}{emptyTransferTitle}</h3>
@@ -376,20 +411,31 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
         </div>}
       </Card>}
       {!phone && complete && transfers.length > 0 && <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} />}
-      <div className={phone ? 'balance-suggestion-list' : 'transfer-grid'}>{!loading && complete && transfers.map(suggestion => phone ? <Card className="balance-suggestion-row" key={suggestion.from + '-' + suggestion.to}>
-        <Avatar member={memberFor(data, suggestion.from)} />
+      <div className={phone ? 'balance-suggestion-list' : 'transfer-grid'}>{!loading && complete && orderedTransfers.map(suggestion => phone ? <Card className="balance-suggestion-row" key={suggestion.from + '-' + suggestion.to}>
+        <span className="transfer-avatars"><Avatar member={memberFor(data, suggestion.from)} /><ArrowRight size={14} aria-hidden /><Avatar member={memberFor(data, suggestion.to)} /></span>
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && !isPending(suggestion) ? <Button variant="ghost" className="balance-suggestion-info" disabled={disabled} aria-label={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} title={suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay'} onClick={() => open(suggestion)}>
           <span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong><ChevronRight size={16} aria-hidden />
         </Button> : <div className="balance-suggestion-info"><span>{nameOf(data, suggestion.from)} → {nameOf(data, suggestion.to)}</span><strong><Amount value={suggestion.amount} /></strong></div>}
-        {isPending(suggestion) ? <Button asChild variant="ghost"><a className="text-button" href={pendingHref}>Xem khoản đang chờ</a></Button> : <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} transfer={suggestion} />}
+        {isPending(suggestion) ? <Button asChild variant="ghost"><a className="text-button" href={pendingHref}>Xem khoản đang chờ</a></Button> : suggestion === quickTransfer && receiptActions ?
+          <QuickPayment key={suggestion.to + '/' + suggestion.amount} data={data} actions={receiptActions} transfer={suggestion} balance /> :
+          <ShareRepaymentQrs data={data} actions={receiptActions} disabled={disabled || loading} transfer={suggestion} />}
       </Card> : <Card className="card transfer-card" key={suggestion.from + '-' + suggestion.to}>
         <div className="list-row"><TransferRow data={data} transfer={suggestion} /></div>
         {canWrite(data) && (isOwner(data) || suggestion.from === me) && (isPending(suggestion)
           ? <Button asChild variant="secondary" ><a className="soft-button transfer-button" href={pendingHref}><History size={16} aria-hidden /> Xem khoản đang chờ</a></Button>
           : <Button variant="secondary" className="soft-button transfer-button" disabled={disabled} onClick={() => open(suggestion)}><ArrowDownUp size={16} aria-hidden /> {data.remote ? suggestion.from === me ? 'Chuyển khoản' : 'Ghi nhận thay' : 'Ghi nhận đã chuyển'}</Button>)}
       </Card>)}</div>
+      {phone && <div className="balance-transfer-actions">
+        {canRecord && <Button variant="ghost" className="text-button" disabled={disabled || !transfersReady} onClick={() => open()}>Chuyển trả</Button>}
+        {data.remote && memberFor(data, me) && <Button variant="ghost" className="text-button" onClick={() => {
+          setReceivingQrOpen(true);
+          const target = document.getElementById('balance-payment-qr');
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: 'start' });
+        }}><QrCode size={17} aria-hidden />QR nhận tiền</Button>}
+      </div>}
     </section>
-    <section>
+    <section className={phone ? 'card balance-members-panel' : undefined}>
       <div className="section-heading"><h2 id="balance-members" tabIndex={-1} aria-label="Số tiền của từng thành viên">{phone ? 'Số dư từng người' : 'Số tiền của từng thành viên'}</h2><Badge className="tag">{visibleMembers.length} người</Badge></div>
       <Card className="card rows">{visibleMembers.map(member => {
         const total = totals[member.id];
@@ -398,8 +444,9 @@ export function Balances({ data, update, loading, disabled, receiptActions }: { 
           <div className="row-text"><strong>{member.name}</strong><span>Chưa có dữ liệu số dư</span></div></div>;
         return <section className={'balance-member ' + balanceTone(total, withoutCosts.has(member.id))} aria-label={'Số dư của ' + nameOf(data, member.id)} key={member.id}>
           {phone ? <details className="balance-member-disclosure"><summary className="list-row">
-            <strong className="balance-member-name">{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong>
-            <span className="balance-member-status">{total > 0 ? 'Được nhận ' : total < 0 ? 'Cần trả ' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}{total !== 0 && <Amount value={Math.abs(total)} />}</span><ChevronDown className="balance-expand-icon" size={16} aria-hidden />
+            <Avatar member={member} />
+            <span className="row-text"><strong className="balance-member-name">{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><small>Ứng {money(row.paidMinor)} · Chịu {money(row.owedMinor)}</small></span>
+            <span className="balance-member-end"><strong><Amount value={total} signed /></strong><span className="balance-member-status">{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span><ChevronDown className="balance-expand-icon" size={16} aria-hidden />
           </summary><dl className="balance-breakdown">{[['Phải chịu', row.owedMinor], ['Đã ứng', row.paidMinor], ['Đã chuyển', row.sentMinor], ['Đã nhận', row.receivedMinor]].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd><Amount value={Number(value)} /></dd></div>)}</dl></details> : <><div className="list-row"><Avatar member={member} />
             <span className="row-text"><strong>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{member.inactive && ' · Ngừng dùng'}</strong><span>{total > 0 ? 'Được nhận' : total < 0 ? 'Cần trả' : withoutCosts.has(member.id) ? 'Chưa có chi phí phải chịu' : 'Đã cân bằng'}</span></span>

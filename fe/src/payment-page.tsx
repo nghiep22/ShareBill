@@ -3,6 +3,7 @@ import { Card } from './components/ui/card';
 import { Button } from './components/ui/button';
 import { Label } from './components/ui/label';
 import { Input } from './components/ui/input';
+import { ArrowRight, ChevronLeft, PlaneTakeoff, RefreshCw } from 'lucide-react';
 
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, readPublic, type Session, type ShareBillApi } from './api-client';
@@ -13,7 +14,7 @@ import { PaymentImagePicker } from './payments';
 import { readQr } from './transfer-qr';
 import { withVietQrAmount } from './vietqr';
 import { bankQrDetails, prepareQrShare, QrBankDetails, QrShareActions, type PreparedQrShare } from './qr-share';
-import { Amount, Dialog, PageTitle } from './ui';
+import { Amount, Dialog, TravelSky } from './ui';
 import { today, type Receipt } from './model';
 import { appName } from './brand';
 
@@ -126,27 +127,34 @@ export function PaymentPage({ token, session, api, onSignIn }: {
     finally { locked.current = false; setSaving(false); }
   }
 
+  const back = session ? preview && access?.overview ? `#chuyen/${preview.tripId}/so-du` : '#chuyen-di?list=1' : '#dang-nhap';
   return <div className="form-page payment-page">
-    <PageTitle title={`Thanh toán ${appName}`} description={preview?.group} />
+    <header className="travel-banner payment-banner"><TravelSky />
+      <Button asChild variant="ghost"><a className="travel-header-button" href={back} aria-label="Quay lại"><ChevronLeft size={21} aria-hidden /></a></Button>
+      <div><h1 className={preview ? 'sr-only' : undefined}>Thanh toán {appName}</h1>{preview && <strong><PlaneTakeoff size={18} aria-hidden /> {preview.group}</strong>}</div>
+      <Button variant="ghost" type="button" className="travel-header-button" disabled={uploading || saving || confirming} onClick={() => retry(value => value + 1)} aria-label="Tải lại trạng thái công nợ"><RefreshCw size={19} aria-hidden /></Button>
+    </header>
     {preview ? <Card asChild ><section className="card field-card payment-preview-card">
-      <div className="payment-preview-heading"><span>Thanh toán chuyến đi</span><strong>{preview.group}</strong></div>
       <section className="payment-amount" aria-label="Thông tin khoản chuyển">
-        <span>{preview.from.name} chuyển cho {preview.to.name}</span>
+        <span className="payment-pair">{preview.from.name} <ArrowRight size={14} aria-label="chuyển cho" /> {preview.to.name}</span>
+        <span>{preview.status === 'payable' ? 'Số tiền còn cần chuyển' : 'Số tiền của khoản chuyển'}</span>
         <strong><Amount value={preview.amountMinor} /></strong>
         {preview.expenseTitle && <span>{preview.expenseTitle}</span>}
       </section>
       {preview.amountMinor !== preview.originalAmountMinor && preview.status === 'payable' && <p role="status">Công nợ đã thay đổi. Trang đang hiển thị số tiền còn cần chuyển.</p>}
       {preview.status === 'payable' && <>
-        {qr ? <div className="payment-image"><QrShareActions prepared={qr.prepared} downloadLabel="Tải QR ngân hàng"><img src={qr.prepared.qrSrc} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} /><QrBankDetails lines={qr.metadata} /></QrShareActions></div>
+        {qr ? <div className="payment-image"><QrShareActions prepared={qr.prepared} downloadLabel="Tải QR ngân hàng" paymentPage><img src={qr.prepared.qrSrc} alt={'QR nhận tiền của ' + preview.to.name} width={512} height={512} /><QrBankDetails lines={qr.metadata} /></QrShareActions></div>
           : !error && <p role="status">Đang tải QR ngân hàng…</p>}
         <div className="payment-page-actions">
           <Button variant="default" className="primary-button" disabled={!qr} onClick={() => setBanks(true)}>Chuyển tiền</Button>
           <Button variant="outline" className="secondary-button" disabled={saving} onClick={() => session ? setConfirming(true) : onSignIn()}>Xác nhận đã chuyển</Button>
         </div>
-        <p>Chuyển tiền xong, quay lại đây để xác nhận.</p>
-        <Button variant="ghost" className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</Button>
-        {linkNotice && <p role="status">{linkNotice}</p>}
-        {manualLink && <Label>Liên kết thanh toán<Input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></Label>}
+        <p className="payment-confirmation-note">Chuyển tiền xong, quay lại đây để xác nhận.</p>
+        {!qr && <>
+          <Button variant="ghost" className="text-button" onClick={() => void copyLink()}>Sao chép liên kết thanh toán</Button>
+          {linkNotice && <p role="status">{linkNotice}</p>}
+          {manualLink && <Label>Liên kết thanh toán<Input readOnly value={manualLink} onFocus={event => event.currentTarget.select()} /></Label>}
+        </>}
       </>}
       {(preview.status === 'pending' || saved) && <p role="status">Đã báo chuyển tiền, đang chờ {preview.to.name} xác nhận đã nhận.</p>}
       {preview.status === 'settled' && !saved && <p role="status">Khoản này hiện không còn số tiền cần chuyển.</p>}

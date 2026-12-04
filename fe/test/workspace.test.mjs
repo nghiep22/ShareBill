@@ -121,8 +121,12 @@ test('legacy overview opens mobile expenses with trip information and preserves 
         assert.ok(page.url().endsWith('/chi-tieu'));
         assert.equal(await page.locator('.app-header').count(), 0);
         assert.equal(await page.getByRole('heading', { name: 'Tổng quan', exact: true }).count(), 0);
-        const personal = page.getByRole('region', { name: 'Phần chi của bạn', exact: true });
-        await personal.getByText(populated ? '240.000đ' : '0đ', { exact: true }).waitFor();
+        const summary = page.getByRole('heading', { name: /^Tổng chi/ });
+        await summary.getByText(populated ? '240.000đ' : '0đ', { exact: true }).waitFor();
+        await summary.locator('..').click();
+        assert.equal(await page.getByRole('link', { name: /Tiền vào/ }).isVisible(), false);
+        await summary.locator('..').click();
+        await page.getByRole('link', { name: /Tiền ra/ }).waitFor();
         await page.getByRole('button', { name: 'Thông tin chuyến đi', exact: true }).click();
         const info = page.getByRole('dialog', { name: 'Thông tin chuyến đi', exact: true });
         await info.getByText(populated ? '01/12/2026 – 07/12/2026' : 'Chưa chọn ngày', { exact: true }).waitFor();
@@ -164,7 +168,7 @@ test('legacy overview opens mobile expenses with trip information and preserves 
   }
 });
 
-test('mobile Stitch filters apply explicitly and category tiles save the chosen category', async t => {
+test('mobile filters apply explicitly and the compact form saves the chosen category', async t => {
   const { page, screen, session, expenses, create } = await fixture(t);
   await create('Ăn tối để lọc', 'food');
   await create('Đi xe để lọc', 'transport');
@@ -193,14 +197,14 @@ test('mobile Stitch filters apply explicitly and category tiles save the chosen 
   await heading(page, 'Thêm khoản chi');
   await page.getByLabel('Tên khoản chi', { exact: true }).fill('Vé tham quan từ ô danh mục');
   await page.getByLabel('Số tiền đã trả', { exact: true }).fill('120000');
-  await page.getByText('Vé tham quan', { exact: true }).click();
-  assert.equal(await page.getByRole('radio', { name: 'Vé tham quan', exact: true }).isChecked(), true);
+  await page.getByRole('button', { name: '+100k', exact: true }).click();
+  await page.getByLabel('Danh mục', { exact: true }).selectOption('tickets');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole('button', { name: /Lưu khoản chi/ }).click();
   await heading(page, 'Vé tham quan từ ô danh mục');
   const saved = (await call(expenses, session)).items.find(row => row.title === 'Vé tham quan từ ô danh mục');
   assert.equal(saved.category, 'tickets');
-  assert.equal(saved.amountMinor, 120000);
+  assert.equal(saved.amountMinor, 220000);
 });
 
 test('responsive screens keep primary actions and navigation reachable while scrolling', async t => {
@@ -213,7 +217,7 @@ test('responsive screens keep primary actions and navigation reachable while scr
       const before = await control.boundingBox();
       const panel = page.locator('.expenses-page .money-scroll');
       assert.equal(await panel.evaluate(element => getComputedStyle(element).overflowY), 'visible', 'Mobile expenses use the document scroll');
-      const recent = page.getByRole('heading', { name: 'Khoản chi gần đây', exact: true });
+      const recent = page.getByRole('heading', { name: /^Khoản chi \(\d+\)$/ });
       await recent.evaluate(element => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 16));
       assert.ok(await page.evaluate(() => window.scrollY > 0), 'Scrolling the expenses moves the page');
       assert.ok((await control.boundingBox()).y < before.y, 'The summary moves out of the way');
@@ -253,12 +257,12 @@ test('responsive screens keep primary actions and navigation reachable while scr
     await heading(page, 'Chi tiêu');
     await page.getByText('Khoản chi 11', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Expense overflow at ' + width);
-    const tripTotal = page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' });
+    const tripTotal = width < 960 ? page.getByRole('heading', { name: /^Tổng chi/ }) : page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' });
     await tripTotal.getByText('2.880.000đ', { exact: true }).waitFor();
     await scrollBelowMoney(tripTotal);
     const title = await page.locator('.page-title').boundingBox();
     const header = width >= 960 ? await page.locator('.app-header').boundingBox() : { y: 0, height: 0 };
-    assert.ok(Math.abs(title.y - header.y - header.height - (width < 960 ? 20 : 0)) < 2, 'Title clears the safe top padding at ' + width);
+    assert.ok(Math.abs(title.y - header.y - header.height) < 2, 'Title clears the safe top padding at ' + width);
     const add = page.getByRole('link', { name: 'Thêm khoản chi', exact: true });
     assert.ok((await add.boundingBox()).y >= header.height, 'Add action remains visible at ' + width);
     await add.click();
@@ -295,11 +299,19 @@ test('responsive screens keep primary actions and navigation reachable while scr
   await scrollBelowMoney(page.getByLabel('Số tiền đã trả', { exact: true }));
 
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [route, title] of [['tong-quan', 'Chi tiêu'], ['so-du', 'Số dư & quyết toán'], ['thanh-vien', 'Thành viên & phân quyền'], ['quyet-toan', 'Lịch sử chuyển tiền']]) {
-    await page.goto(screen(route));
+  await page.goto(screen('tong-quan'));
+  await page.waitForURL(screen('chi-tieu'));
+  await heading(page, 'Chi tiêu');
+  const mobileNav = page.getByRole('navigation', { name: 'Điều hướng chính', exact: true });
+  for (const [label, route, title] of [['Số dư', 'so-du', 'Số dư & quyết toán'], ['Thành viên', 'thanh-vien', 'Thành viên & phân quyền']]) {
+    await mobileNav.getByRole('link', { name: label, exact: true }).click();
+    await page.waitForURL(screen(route));
     await heading(page, title);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Screen overflow: ' + route);
   }
+  await page.goto(screen('quyet-toan'));
+  await heading(page, 'Lịch sử chuyển tiền');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Screen overflow: quyet-toan');
   await page.goto(screen('so-du'));
   await page.getByRole('button', { name: 'QR nhận tiền', exact: true }).click();
   assert.equal(await page.locator('#balance-payment-qr').evaluate(element => document.activeElement === element), true);
@@ -314,7 +326,7 @@ test('responsive screens keep primary actions and navigation reachable while scr
   await page.goto(screen('chi-tieu'));
   await heading(page, 'Chi tiêu');
   await page.getByText('Khoản chi 11', { exact: true }).waitFor();
-  await scrollBelowMoney(page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' }));
+  await scrollBelowMoney(page.getByRole('heading', { name: /^Tổng chi/ }));
   const more = page.getByRole('button', { name: 'Thêm mục điều hướng', exact: true });
   await more.click();
   const menu = page.getByRole('dialog', { name: 'Mục khác trong chuyến đi', exact: true });
@@ -357,10 +369,10 @@ test('responsive screens keep primary actions and navigation reachable while scr
     await page.setViewportSize({ width, height: 568 });
     await page.goto(screen('chi-tieu'));
     await page.getByText('Khoản chi 11', { exact: true }).waitFor();
-    await scrollBelowMoney(page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' }));
+    await scrollBelowMoney(width < 960 ? page.getByRole('heading', { name: /^Tổng chi/ }) : page.getByRole('region', { name: 'Tổng chi tiêu của chuyến' }));
     const title = await page.locator('.page-title').boundingBox();
     const header = width >= 960 ? await page.locator('.app-header').boundingBox() : { y: 0, height: 0 };
-    assert.ok(Math.abs(title.y - header.y - header.height - (width < 960 ? 20 : 0)) < 2, 'Long trip names keep actions clear of the safe top padding at ' + width);
+    assert.ok(Math.abs(title.y - header.y - header.height) < 2, 'Long trip names keep actions clear of the safe top padding at ' + width);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.getByRole('link', { name: 'Thêm khoản chi', exact: true }).click();
     await heading(page, 'Thêm khoản chi');
@@ -456,7 +468,7 @@ test('mobile screens remove the header and keep public exits, trip creation and 
   }
   await guest.goto(web + '/admin/');
   await heading(guest, 'Đăng nhập quản trị');
-  assert.equal(await guest.locator('.app-header').count(), 0);
+  await guest.locator('.app-header').waitFor({ state: 'detached' });
   await guest.getByRole('link', { name: 'Về ứng dụng', exact: true }).waitFor();
 });
 
@@ -1154,7 +1166,7 @@ test('trusted devices recover an offline draft and clear private data on sign ou
   await heading(page, 'Thêm khoản chi');
   await page.getByRole('button', { name: 'Tiếp tục bản nháp' }).click();
   assert.equal(await page.getByLabel('Tên khoản chi').inputValue(), 'Nháp riêng tư');
-  assert.equal(await page.getByLabel('Số tiền đã trả').inputValue(), '105000');
+  assert.equal(await page.getByLabel('Số tiền đã trả').inputValue(), '105.000');
   assert.equal(await page.getByRole('button', { name: /Lưu khoản chi/ }).isDisabled(), true);
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -1397,7 +1409,7 @@ test('a corrupt saved draft cannot break the expense form or prevent a new draft
   await heading(page, 'Bản nháp trên thiết bị');
   await page.getByRole('button', { name: 'Tiếp tục bản nháp', exact: true }).click();
   assert.equal(await page.getByLabel('Tên khoản chi', { exact: true }).inputValue(), 'Bản nháp mới hợp lệ');
-  assert.equal(await page.getByLabel('Số tiền đã trả', { exact: true }).inputValue(), '50000');
+  assert.equal(await page.getByLabel('Số tiền đã trả', { exact: true }).inputValue(), '50.000');
   assert.deepEqual(errors, []);
 });
 
@@ -1456,7 +1468,7 @@ test('mobile balances use page scrolling and reveal financial details only when 
     assert.ok(await page.evaluate(() => scrollY > 0), 'The page scrolls to QR settings');
     assert.equal(await page.locator('#balance-payment-qr').evaluate(e => document.activeElement === e), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.getByRole('link', { name: 'Lịch sử', exact: true }).click();
+    await page.getByRole('link', { name: 'Lịch sử chuyển tiền', exact: true }).click();
     await heading(page, 'Lịch sử chuyển tiền');
   }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -1833,14 +1845,14 @@ test('clearing all expense shares also clears historical members and reselects o
   await page.getByRole('link', { name: 'Sửa khoản chi', exact: true }).click(); await heading(page, 'Sửa khoản chi');
   await page.getByRole('button', { name: 'Bỏ chọn tất cả', exact: true }).click();
   assert.equal(await page.getByRole('group', { name: 'Chia cho ai?', exact: true }).getByRole('checkbox', { checked: true }).count(), 0);
-  await page.getByText('0 người được chia', { exact: true }).waitFor();
+  await page.getByRole('heading', { name: /^Người chia \(0\/2\)$/ }).waitFor();
   await page.getByRole('button', { name: /Lưu khoản chi/ }).click();
   await page.getByText('Chọn ít nhất một người để chia khoản chi.', { exact: true }).waitFor();
   await page.waitForFunction(() => document.activeElement?.id === 'expense-split');
   assert.equal((await call(expenses + '/' + bill.id, session)).version, 1);
   await page.getByRole('button', { name: 'Chọn tất cả', exact: true }).click();
   assert.equal(await page.getByLabel('Phần chia dự kiến của Bình', { exact: true }).getByRole('checkbox').isChecked(), false);
-  await page.getByText('1 người được chia', { exact: true }).waitFor();
+  await page.getByRole('heading', { name: /^Người chia \(1\/2\)$/ }).waitFor();
   await page.getByRole('button', { name: /Lưu khoản chi/ }).click(); await heading(page, bill.title);
   assert.deepEqual((await call(expenses + '/' + bill.id, session)).shares, [{ participantId: trip.ownerParticipantId, amountMinor: 90000 }]);
 });
@@ -2050,7 +2062,7 @@ test('expense detail always shows invoices and can add an invoice to an existing
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Empty invoice overflow at ' + width);
-    assert.ok((await invoices.boundingBox()).y < (await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).boundingBox()).y);
+    assert.ok((await invoices.boundingBox()).y > (await page.getByRole('button', { name: 'Chia sẻ ảnh QR', exact: true }).boundingBox()).y);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await add.click();
@@ -2095,7 +2107,10 @@ test('expense invoices are visible on create and shared with members outside the
   await heading(page, 'Thêm khoản chi');
   const invoices = page.getByRole('region', { name: 'Ảnh hóa đơn của khoản chi', exact: true });
   assert.equal(await invoices.getByRole('button', { name: 'Tải ảnh hóa đơn', exact: true }).isVisible(), true);
-  assert.equal(await page.locator('details.optional-fields').evaluate(element => element.open), false);
+  const receiptDisclosure = page.getByRole('heading', { name: 'Ghi chú & hóa đơn', exact: true }).locator('..');
+  await receiptDisclosure.click();
+  assert.equal(await invoices.isVisible(), false);
+  await receiptDisclosure.click();
   await page.getByLabel('Tên khoản chi').fill('Ăn trưa có hóa đơn');
   await page.getByLabel('Số tiền đã trả').fill('360000');
   await invoices.getByLabel('Tệp ảnh hóa đơn', { exact: true }).setInputFiles(uploaded);
@@ -2239,6 +2254,7 @@ test('invitation QR opens the right trip and supports native sharing, clipboard 
   const secondPixels = await sharp(Buffer.from(src.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.equal(jsQR(new Uint8ClampedArray(secondPixels.data), secondPixels.info.width, secondPixels.info.height)?.data, secondUrl);
   if (process.env.SHAREBILL_INVITE_QR_SCREENSHOT) await page.screenshot({ path: process.env.SHAREBILL_INVITE_QR_SCREENSHOT, fullPage: true });
+  await page.locator('.invite-history > summary').click();
   await page.getByRole('button', { name: 'Thu hồi', exact: true }).first().click();
   await page.getByRole('dialog', { name: 'Thu hồi lời mời?', exact: true }).getByRole('button', { name: 'Thu hồi liên kết', exact: true }).click();
   await image.waitFor({ state: 'detached' });
@@ -2732,7 +2748,7 @@ test('two accounts upload QR and transfer evidence, confirm repayment and archiv
   await memberPage.goto(screen('so-du'));
   const balanceBadge = memberPage.locator('.balance-state-badge');
   await balanceBadge.getByText('Đã cân bằng', { exact: true }).waitFor();
-  assert.equal(await balanceBadge.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(246, 246, 246)');
+  assert.equal(await balanceBadge.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(237, 243, 251)');
   assert.equal(await memberPage.getByText('Bạn chưa có chi phí phải chịu', { exact: true }).count(), 0);
   await page.goto(screen('cai-dat'));
   await page.getByRole('button', { name: 'Chốt chuyến đi', exact: true }).click();

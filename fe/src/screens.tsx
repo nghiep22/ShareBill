@@ -6,11 +6,11 @@ import { Input } from './components/ui/input';
 import { Textarea } from './components/ui/textarea';
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
 
-import { ArrowRight, CalendarDays, ChevronRight, CircleHelp, Eye, EyeOff, History, Luggage, MapPin, Plus, RefreshCw, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, CircleHelp, Eye, EyeOff, History, LockKeyhole, Luggage, Mail, MapPin, Plus, RefreshCw, UserRound } from 'lucide-react';
 import { useContext, useId, useState, type FormEvent } from 'react';
 import type { LocalWorkspace, Profile } from './local-workspace';
 import { activeExpenses, dateRange, defaultTimezone, nameOf, type Demo, type Trip } from './model';
-import { Amount, Empty, MutationFeedback, PageTitle } from './ui';
+import { Amount, Empty, MutationFeedback, PageTitle, TravelSky } from './ui';
 import { usePhoneLayout } from './responsive';
 import { authRoute, tripHref } from './workspace-route';
 import { appName } from './brand';
@@ -125,6 +125,12 @@ export function CreateTrip({ profile, onCreate, remote }: { profile?: Profile; o
   </div>;
 }
 
+function AuthHero({ title }: { title: string }) {
+  return <header className="travel-banner auth-hero"><TravelSky />
+    <div className="brand auth-brand"><AppWordmark /></div><h1>{title}</h1>
+  </header>;
+}
+
 export function SignIn({ registering, onSubmit, busy = false, invite, payment }: {
   registering: boolean; onSubmit: (profile: Profile, password: string) => void; busy?: boolean; invite?: string; payment?: string;
 }) {
@@ -140,18 +146,22 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
     if (!name) { setError('Nhập tên hiển thị.'); return; }
     onSubmit({ name, email }, String(fields.get('password')));
   }
+  const loginHref = '#' + authRoute('dang-nhap', invite, payment);
+  const registerHref = '#' + authRoute('dang-ky', invite, payment);
   return <div className="form-page auth-page">
-    <Card className="card field-card">
-      <div className="brand auth-brand"><AppWordmark /></div>
-      <h1>{registering ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-      <p className="auth-intro">Quản lý chi tiêu và lịch trình cùng nhóm du lịch của bạn.</p>
-      <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
-        {registering && <Label>Tên hiển thị<Input name="name" autoComplete="name" maxLength={80} required disabled={busy} /></Label>}
-        <Label>Email<Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></Label>
+    <AuthHero title={registering ? 'Tạo tài khoản' : 'Đăng nhập'} />
+    <section className="auth-sheet">
+      <nav className="segmented auth-mode" aria-label="Tài khoản"><a href={loginHref} aria-current={!registering ? 'page' : undefined}>Đăng nhập</a><a href={registerHref} aria-current={registering ? 'page' : undefined}>Đăng ký</a></nav>
+      <form className="auth-fields" onSubmit={submit} aria-busy={busy}>
+        {registering && <Label>Tên hiển thị<span className="auth-input"><UserRound size={16} aria-hidden /><Input name="name" placeholder="Ví dụ Minh Anh" autoComplete="name" maxLength={80} required disabled={busy} /></span></Label>}
+        <Label>Email<span className="auth-input"><Mail size={16} aria-hidden /><Input name="email" type="email" autoComplete="email" placeholder="ban@example.com" maxLength={254} required disabled={busy} /></span></Label>
         <div className="password-field">
-          <Label htmlFor={passwordId}>Mật khẩu</Label>
-          <div className="password-control">
-            <Input id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'} minLength={registering ? 8 : 1} maxLength={128} autoComplete={registering ? 'new-password' : 'current-password'} required disabled={busy} />
+          <div className="auth-password-heading"><Label htmlFor={passwordId}>Mật khẩu</Label>
+            {!registering && <a href={'#' + authRoute('quen-mat-khau', invite, payment)}>Quên mật khẩu?</a>}
+          </div>
+          <div className="password-control auth-input">
+            <LockKeyhole size={16} aria-hidden />
+            <Input id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'} placeholder={registering ? 'Tối thiểu 8 ký tự' : undefined} minLength={registering ? 8 : 1} maxLength={128} autoComplete={registering ? 'new-password' : 'current-password'} required disabled={busy} />
             <Button variant="ghost" className="password-toggle" type="button" disabled={busy} aria-label={passwordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={passwordVisible} aria-controls={passwordId} onClick={() => setPasswordVisible(visible => !visible)}>
               {passwordVisible ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
             </Button>
@@ -160,9 +170,8 @@ export function SignIn({ registering, onSubmit, busy = false, invite, payment }:
         {error && <p className="error" role="alert">{error}</p>}
         <Button variant="default" className="primary-button" disabled={busy}>{busy ? registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…' : registering ? 'Tạo tài khoản' : 'Đăng nhập'} <ArrowRight size={17} aria-hidden /></Button>
       </form>
-      {!registering && <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute('quen-mat-khau', invite, payment)}>Quên mật khẩu?</a></Button>}
-      <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute(registering ? 'dang-nhap' : 'dang-ky', invite, payment)}>{registering ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</a></Button>
-    </Card>
+      <p className="auth-switch"><a href={registering ? loginHref : registerHref}><span>{registering ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}</span> {registering ? 'Đăng nhập' : 'Đăng ký'}</a></p>
+    </section>
   </div>;
 }
 
@@ -175,9 +184,8 @@ export function PasswordReset({ busy, onSubmit, invite, payment }: { busy: boole
     onSubmit(email, () => setSent(true));
   }
   return <div className="form-page auth-page">
-    <Card className="card field-card">
-      <div className="brand auth-brand"><AppWordmark /></div>
-      <h1>Quên mật khẩu</h1>
+    <AuthHero title="Quên mật khẩu" />
+    <section className="auth-sheet">
       {sent ? <p role="status">Nếu email này đã được đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư của bạn. Hãy kiểm tra cả thư rác.</p> : <>
         <p>Nhập email dùng cho tài khoản {appName} để nhận hướng dẫn đặt lại mật khẩu.</p>
         <form className="form-stack field-card auth-fields" onSubmit={submit} aria-busy={busy}>
@@ -186,7 +194,7 @@ export function PasswordReset({ busy, onSubmit, invite, payment }: { busy: boole
         </form>
       </>}
       <Button asChild variant="ghost" ><a className="text-button" href={'#' + authRoute('dang-nhap', invite, payment)}>Về đăng nhập</a></Button>
-    </Card>
+    </section>
   </div>;
 }
 

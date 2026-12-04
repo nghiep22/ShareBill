@@ -13,9 +13,10 @@ import type { InviteDto, InvitePreview, Membership } from './api-data';
 import { useApiPage } from './api-queries';
 import { canWrite, dateRange, isOwner, memberFor, nameOf, type Demo } from './model';
 import { InviteShare } from './invite-share';
-import { Avatar, Dialog, Empty, PageTitle } from './ui';
+import { Avatar, Dialog, Disclosure, Empty, PageTitle, TravelSky } from './ui';
 import { tripHref } from './workspace-route';
 import { inviteRoute } from './share-links';
+import { AppWordmark } from './app-wordmark';
 
 export type RunMutation = <T>(operation: () => Promise<T>, onSaved?: (result: T) => void) => void;
 
@@ -47,8 +48,7 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
   return <div className="form-page invite-manager">
     <PageTitle title="Mời bạn vào chuyến đi" description={data.trip.name} back={tripHref(data, 'thanh-vien')} />
     {created && <Card asChild ><section className="card field-card invite-presentation">
-      <div className="invite-presentation-heading"><div><h2>QR mời tham gia chuyến đi</h2><strong>{data.trip.name}</strong></div><span>{dateRange(data.trip)}</span></div>
-      <p className="invite-presentation-note">{nameOf(data, data.ownerId ?? '')} mời bạn tham gia nhóm chi tiêu</p>
+      <header className="travel-banner invite-hero"><TravelSky /><div className="brand"><AppWordmark /></div><h2>QR mời tham gia chuyến đi</h2></header>
       {url && createdStatus === 'active' && canWrite(data) ? <InviteShare key={url} url={url} group={data.trip.name} dates={dateRange(data.trip)} inviter={nameOf(data, data.ownerId ?? '')} expiresAt={created.expiresAt}
         remaining={Math.max(0, (current?.maxUses ?? 0) - (current?.usedCount ?? 0))} maxUses={current?.maxUses ?? 0} />
         : <p role="status">{url ? 'Lời mời không còn hiệu lực. Hãy tạo liên kết mới để chia sẻ.' : created.message ?? 'Đường dẫn chỉ xuất hiện khi tạo. Hãy thu hồi lời mời này và tạo lời mời mới.'}</p>}
@@ -63,8 +63,7 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
       <Button variant="default" className="primary-button">Tạo liên kết</Button>
     </form>}
 
-    <Card asChild ><section className="card field-card invite-history">
-      <h2>Quản lý liên kết</h2>
+    <Disclosure className="invite-history" title={<h2>Quản lý liên kết</h2>} initiallyOpen={!created}>
       {page.loading && <p role="status">Đang tải lời mời…</p>}
       {page.error && <p role="alert" className="error">{page.error}</p>}
       {page.notice && <p role="status">{page.notice}</p>}
@@ -74,7 +73,7 @@ export function InviteManager({ data, tripId, api, epoch, run }: {
         {invite.status === 'active' && <Button variant="ghost" className="text-button" onClick={() => setRevoke(invite)}>Thu hồi</Button>}
       </div>)}
       {page.more && <Button variant="outline" className="secondary-button" disabled={page.loading} onClick={() => void page.more?.()}>Tải thêm lời mời</Button>}
-    </section></Card>
+    </Disclosure>
     {revoke && <Dialog title="Thu hồi lời mời?" onClose={() => setRevoke(undefined)}>
       <p>Liên kết sẽ hết hiệu lực ngay. Những người đã tham gia vẫn giữ quyền truy cập.</p>
       <Button variant="destructive" className="danger-button" onClick={() => run(() => api.write(path + '/' + revoke.id + '/revoke', {}, { version: revoke.version }), () => {
@@ -89,7 +88,7 @@ export function JoinPreview({ preview, onJoin }: { preview: InvitePreview; onJoi
   return <div className="form-page join-preview-page">
     <PageTitle title="Lời mời tham gia" back="#chuyen-di" />
     <Card asChild ><section className="card field-card">
-      <span className="tile-icon"><UserPlus size={21} aria-hidden /></span><h2>{preview.trip.name}</h2>
+      <header className="travel-banner invite-hero"><TravelSky /><div className="brand"><AppWordmark /></div><h2>{preview.trip.name}</h2></header>
       {preview.alreadyMember ? <p>Bạn đã là thành viên của chuyến đi này.</p> : <>
         <p>{preview.inviter.displayName ?? 'Chủ chuyến'} đã mời bạn tham gia chuyến đi.</p>
         {preview.trip.sharingMode !== 'per-expense' && <p className="inline-note">Khoản chi mới chỉ tính cho những người được chọn. Các khoản cũ chia đều cho cả nhóm có thể được tính lại khi bạn tham gia. Tiền bạn ứng và đã chuyển vẫn được giữ.</p>}

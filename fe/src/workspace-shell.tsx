@@ -3,7 +3,7 @@ import { Button } from './components/ui/button';
 
 import {
   CalendarDays, ChevronDown, ChevronRight, CircleHelp, Ellipsis, History, LayoutGrid, Luggage,
-  ReceiptText, RefreshCw, Scale, Settings2, UserRound, Users, WifiOff,
+  ReceiptText, RefreshCw, Settings2, UserRound, Users, Wallet, WifiOff,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { canWrite, dateRange, isOwner, memberFor, sharingMembers, viewerOf, type Demo } from './model';
@@ -18,7 +18,7 @@ import { AppWordmark } from './app-wordmark';
 const tabs = [
   { id: 'tong-quan', label: 'Tổng quan', Icon: LayoutGrid },
   { id: 'chi-tieu', label: 'Chi tiêu', Icon: ReceiptText },
-  { id: 'so-du', label: 'Số dư', Icon: Scale },
+  { id: 'so-du', label: 'Số dư', Icon: Wallet },
   { id: 'thanh-vien', label: 'Thành viên', Icon: Users },
 ];
 const extra = [
@@ -90,7 +90,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
   const [moreOpen, setMoreOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [expensePosition, setExpensePosition] = useState(defaultExpensePosition);
-  const showExpenseButton = phone && data && canWrite(data) && ['chi-tieu', 'so-du', 'thanh-vien', 'lich-trinh'].includes(route) && !readWorkspaceRoute(hash).id;
+  const showExpenseButton = phone && data && canWrite(data) && route === 'chi-tieu' && !readWorkspaceRoute(hash).id;
   const main = useRef<HTMLElement>(null);
   const lastHash = useRef(hash);
   const home = data ? tripHref(data, phone ? 'chi-tieu' : 'tong-quan') : publicPage ? '#dang-nhap' : '#chuyen-di';
@@ -138,22 +138,20 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
       </a>
     </aside>}
     <div className="app">
-      {!phone && <header className="app-header">
-        <div className={publicPage ? undefined : 'mobile-brand'}><Brand target={home} /></div>
-        {!publicPage && <div className="app-breadcrumb"><a href="#chuyen-di">Chuyến đi</a>{data && <><ChevronRight size={15} aria-hidden /><strong title={data.trip.name}>{data.trip.name}</strong></>}</div>}
+      {!phone && !publicPage && <header className="app-header">
+        <div className="mobile-brand"><Brand target={home} /></div>
+        <div className="app-breadcrumb"><a href="#chuyen-di">Chuyến đi</a>{data && <><ChevronRight size={15} aria-hidden /><strong title={data.trip.name}>{data.trip.name}</strong></>}</div>
         <div className="header-actions">
-          {publicPage ? <Button asChild variant="outline" ><a className="secondary-button compact" href={route === 'dang-ky' ? '#dang-nhap' : '#dang-ky'}>{route === 'dang-ky' ? 'Đăng nhập' : 'Đăng ký'}</a></Button> : <>
-            <Button asChild variant="ghost" ><a className="icon-button mobile-trips" href="#chuyen-di" aria-label="Danh sách chuyến đi"><Luggage size={21} aria-hidden /></a></Button>
-            {data && <Button asChild variant="ghost" ><a className="icon-button" href={tripHref(data, 'hoat-dong')} aria-label="Hoạt động chuyến đi" aria-current={route === 'hoat-dong' ? 'page' : undefined}><History size={21} aria-hidden /></a></Button>}
-            {refresh && <Button variant="ghost" className="icon-button refresh-button" onClick={refresh} aria-label="Làm mới dữ liệu"><RefreshCw size={19} aria-hidden /></Button>}
-            <Button asChild variant="ghost" ><a className="icon-button" href="#tai-khoan" aria-label="Tài khoản"><UserRound size={21} aria-hidden /></a></Button>
-          </>}
+          <Button asChild variant="ghost" ><a className="icon-button mobile-trips" href="#chuyen-di" aria-label="Danh sách chuyến đi"><Luggage size={21} aria-hidden /></a></Button>
+          {data && <Button asChild variant="ghost" ><a className="icon-button" href={tripHref(data, 'hoat-dong')} aria-label="Hoạt động chuyến đi" aria-current={route === 'hoat-dong' ? 'page' : undefined}><History size={21} aria-hidden /></a></Button>}
+          {refresh && <Button variant="ghost" className="icon-button refresh-button" onClick={refresh} aria-label="Làm mới dữ liệu"><RefreshCw size={19} aria-hidden /></Button>}
+          <Button asChild variant="ghost" ><a className="icon-button" href="#tai-khoan" aria-label="Tài khoản"><UserRound size={21} aria-hidden /></a></Button>
         </div>
       </header>}
       <main className={'main' + (active === 'tong-quan' && data ? ' main-overview' : '')} tabIndex={-1} ref={main}>
         <MoneyNotices.Provider value={moneyLayout ? { messages, error: noticeError } : {}}>
           {!moneyLayout && messages}
-          <TripPageContext.Provider value={phone && data ? { data, openInfo: () => setInfoOpen(true), home } : undefined}>
+          <TripPageContext.Provider value={phone && data ? { data, openInfo: () => setInfoOpen(true), openMenu: () => setMoreOpen(true), home } : undefined}>
             {children}
           </TripPageContext.Provider>
           {phone && ['thanh-toan', 'quay-lai-thanh-toan', 'tham-gia'].includes(route) && <Button asChild variant="ghost" ><a className="text-button public-exit" href={publicPage ? '#dang-nhap' : '#chuyen-di?list=1'}>
@@ -178,7 +176,7 @@ export function WorkspaceShell({ hash, route, data, profileName, publicPage, ref
         {phone && canWrite(data) && <fieldset className="expense-button-settings">
           <legend>Vị trí nút thêm khoản chi</legend>
           <Button variant="ghost" type="button" onClick={() => moveExpenseButton({ x: 0, y: 1 })}>Bên trái</Button>
-          <Button variant="ghost" type="button" onClick={() => moveExpenseButton(defaultExpensePosition)}>Đặt lại ở giữa</Button>
+          <Button variant="ghost" type="button" onClick={() => moveExpenseButton(defaultExpensePosition)}>Đặt lại bên phải</Button>
         </fieldset>}
       </nav>
     </Dialog>}

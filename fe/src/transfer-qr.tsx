@@ -12,7 +12,7 @@ import { bankQrDetails, QrBankDetails } from './qr-share';
 import { readQr } from './qr-reader';
 export { readQr } from './qr-reader';
 
-export function TransferQr({ receipt, actions, amount, label, recipient }: { receipt: Receipt; actions?: ReceiptActions; amount: number; label: string; recipient: string }) {
+export function TransferQr({ receipt, actions, amount, label, recipient, preview = false }: { receipt: Receipt; actions?: ReceiptActions; amount: number; label: string; recipient: string; preview?: boolean }) {
   const [result, setResult] = useState<{ source: string; amount: number; src?: string; metadata?: string[]; failed?: boolean }>();
   const [attempt, retry] = useState(0);
   const source = receipt.id + ':' + (receipt.src ?? '');
@@ -37,14 +37,14 @@ export function TransferQr({ receipt, actions, amount, label, recipient }: { rec
   const active = result?.source === source && result.amount === amount ? result : undefined;
   if (active?.failed) return <Card className="field-card">
     <p role="status">Chưa tạo được QR có sẵn số tiền từ ảnh này. QR gốc chưa kèm số tiền cần chuyển.</p>
-    <PaymentImage receipt={receipt} actions={actions} label={label} />
+    {!preview && <PaymentImage receipt={receipt} actions={actions} label={label} />}
     <Button variant="ghost" type="button" className="text-button" onClick={() => retry(value => value + 1)}>Thử tạo QR lại</Button>
   </Card>;
-  return <div className="payment-image transfer-qr">
+  return <div className={'payment-image transfer-qr' + (preview ? ' transfer-qr-preview' : '')}>
     {!active?.src ? <p role="status">Đang tạo QR có sẵn số tiền…</p> : <>
         <img src={active.src} alt={label} width={512} height={512} />
         {active.metadata && <QrBankDetails lines={active.metadata} />}
-        <Button asChild variant="default" ><a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a></Button>
+        {!preview && <Button asChild variant="default" ><a className="primary-button compact" href={active.src} download={'sharebill-' + amount + '.png'}>Tải QR có sẵn số tiền</a></Button>}
       </>}
   </div>;
 }

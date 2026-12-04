@@ -1,12 +1,13 @@
 import { Button } from './components/ui/button';
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select';
-import { Building2, CarFront, ChevronDown, ChevronLeft, CircleEllipsis, Compass, ShoppingBag, Ticket, Utensils, X, type LucideIcon } from 'lucide-react';
+import { Building2, CarFront, ChevronDown, ChevronLeft, CircleEllipsis, Compass, Menu, Plane, PlaneTakeoff, ShoppingBag, Ticket, UserRound, Utensils, X, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { categories, type Category, type Demo, type Member, money } from './model';
+import { categories, memberFor, viewerOf, type Category, type Demo, type Member, money } from './model';
 import { Avatar as AvatarRoot, AvatarFallback } from './components/ui/avatar';
 import { Dialog as DialogRoot, DialogContent, DialogTitle } from './components/ui/dialog';
+import { usePhoneLayout } from './responsive';
 
-export const TripPageContext = createContext<{ data: Demo; openInfo: () => void; home: string } | undefined>(undefined);
+export const TripPageContext = createContext<{ data: Demo; openInfo: () => void; openMenu: () => void; home: string } | undefined>(undefined);
 
 export function balanceTone(net: number | undefined, withoutCosts = false) {
   if (net === undefined) return 'money-state-unavailable';
@@ -24,26 +25,45 @@ export function CategoryIcon({ category }: { category: Category }) {
 }
 
 export function Avatar({ member }: { member?: Member }) {
-  const [initial] = Array.from(member?.name ?? '');
-  return <AvatarRoot className={`avatar tone-${(member?.tone ?? 0) % 5}`} aria-hidden><AvatarFallback>{initial?.toLocaleUpperCase('vi')}</AvatarFallback></AvatarRoot>;
+  const words = member?.name.trim().split(/\s+/u) ?? [];
+  const initials = [words[0], words.length > 1 ? words.at(-1) : undefined].map(word => Array.from(word ?? '')[0]).join('').toLocaleUpperCase('vi');
+  return <AvatarRoot className={`avatar tone-${(member?.tone ?? 0) % 5}`} aria-hidden><AvatarFallback>{initials}</AvatarFallback></AvatarRoot>;
+}
+
+export function TravelSky() {
+  return <span className="travel-sky" aria-hidden><Plane size={155} strokeWidth={1} /></span>;
+}
+
+export function Disclosure({ title, children, className = '', initiallyOpen = true }: {
+  title: ReactNode; children: ReactNode; className?: string; initiallyOpen?: boolean;
+}) {
+  return <details className={`card disclosure ${className}`} open={initiallyOpen}>
+    <summary>{title}<span className="disclosure-toggle"><ChevronDown size={17} aria-hidden /></span></summary>
+    <div className="disclosure-body">{children}</div>
+  </details>;
 }
 
 export function PageTitle({ title, description, back, children }: {
   title: string; description?: string; back?: string; children?: ReactNode;
 }) {
   const trip = useContext(TripPageContext);
+  const phone = usePhoneLayout();
   const backHref = trip && back?.includes('/tong-quan') ? trip.home : back;
   const tripHome = trip && ['Chi tiêu', 'Số dư & quyết toán', 'Lịch trình chuyến đi', 'Thành viên & phân quyền'].includes(title);
-  if (tripHome) return <div className="page-title page-title-trip">
+  if (tripHome) return <header className="page-title page-title-trip travel-banner">
+    <TravelSky />
+    <Button variant="ghost" type="button" className="travel-header-button" onClick={trip.openMenu} aria-label="Mở menu chuyến đi" aria-haspopup="dialog"><Menu size={20} aria-hidden /></Button>
     <div className="trip-title-content">
       <Button variant="ghost" type="button" className="trip-title-button" onClick={trip.openInfo} aria-label="Thông tin chuyến đi">
-        <span>{trip.data.trip.name}</span><ChevronDown size={18} aria-hidden />
+        <PlaneTakeoff size={19} aria-hidden /><span>{trip.data.trip.name}</span>
       </Button>
       <div className="trip-screen-caption"><h1>{title}</h1></div>
     </div>
+    <a className="travel-header-button travel-profile" href="#tai-khoan" aria-label="Tài khoản">{viewerOf(trip.data) ? <Avatar member={memberFor(trip.data, viewerOf(trip.data))} /> : <UserRound size={19} aria-hidden />}</a>
     {children}
-  </div>;
-  return <div className="page-title">
+  </header>;
+  return <div className={'page-title' + (phone ? ' travel-banner travel-subpage' : '')}>
+    {phone && <TravelSky />}
     {backHref && <Button asChild variant="ghost" ><a className="icon-button back" href={backHref} aria-label="Quay lại"><ChevronLeft size={22} aria-hidden /></a></Button>}
     <div><h1>{title}</h1>{trip ? <Button variant="ghost" type="button" className="trip-context" onClick={trip.openInfo} aria-label="Thông tin chuyến đi">
       <span>{trip.data.trip.name}</span><small data-status={trip.data.remote?.suspended ? 'suspended' : trip.data.trip.closed ? 'archived' : 'active'}>{trip.data.remote?.suspended ? 'Tạm khóa' : trip.data.trip.closed ? 'Đã chốt' : 'Đang mở'}</small>
@@ -64,8 +84,8 @@ export function SectionLinks({ sections }: { sections: { id: string; label: stri
 
 export const MoneyNotices = createContext<{ messages?: ReactNode; error?: string }>({});
 
-export function MoneyScreen({ header, children, footer, label, className = '', scrollKey, form }: {
-  header: ReactNode; children: ReactNode; footer?: ReactNode; label: string; className?: string; scrollKey?: string;
+export function MoneyScreen({ header, children, footer, label, className = '', scrollKey, form, dirty }: {
+  header: ReactNode; children: ReactNode; footer?: ReactNode; label: string; className?: string; scrollKey?: string; dirty?: boolean;
   form?: ComponentPropsWithRef<'form'>;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
@@ -82,7 +102,7 @@ export function MoneyScreen({ header, children, footer, label, className = '', s
     {footer}
   </>;
   const classes = `money-screen ${className}`;
-  return form ? <form {...form} className={classes}>{content}</form> : <div className={classes}>{content}</div>;
+  return form ? <form {...form} className={classes} data-pwa-dirty={dirty || undefined}>{content}</form> : <div className={classes}>{content}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

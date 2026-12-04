@@ -30,18 +30,18 @@
 
 :root {
   color-scheme: light;
-  --font-interface: "Times New Roman", "Liberation Serif", Times, serif;
-  --canvas: #ffffff;
+  --font-interface: "Inter Variable", Inter, system-ui, sans-serif;
+  --canvas: #f2f6fc;
   --paper: #ffffff;
-  --surface-subtle: #f6f6f6;
-  --ink: #232d45;
-  --muted: #58657b;
-  --line: #e5e9f2;
+  --surface-subtle: #edf3fb;
+  --ink: #111d32;
+  --muted: #485b75;
+  --line: #dce7f7;
   --control-line: #cfd7e6;
-  --primary: #3557c7;
-  --primary-dark: #2946a6;
-  --primary-soft: #edf2ff;
-  --primary-tint: #dce5ff;
+  --primary: #235de5;
+  --primary-dark: #1748bd;
+  --primary-soft: #e9f1ff;
+  --primary-tint: #d8e7fd;
   --primary-line: #b2c3f2;
   --focus-ring: #5876d8;
   --pastel-peach: #ffeadc;
@@ -49,8 +49,8 @@
   --pastel-lilac: #f0eaff;
   --accent-violet: #7052b5;
   --accent-peach: #a3522e;
-  --red: #a6364d;
-  --rose: #fff0f2;
+  --red: #b92020;
+  --rose: #ffdedb;
   --blue: #1d6492;
   --shadow: none;
   --header-height: calc(64px + env(safe-area-inset-top, 0px));
@@ -99,7 +99,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 [tabindex="-1"]:focus { outline: none; }
 .amount { white-space: nowrap; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.expense-share-suffix, .member-qr-badge { display: none; }
+.member-qr-badge { display: none; }
 .members-page, .itinerary-page { display: grid; gap: 16px; min-width: 0; }
 .member-qr-settings, .itinerary-proposals { min-width: 0; }
 .member-qr-settings > summary, .itinerary-proposals > summary { display: none; }
@@ -193,8 +193,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .personal .summary-label, .personal .summary-top { color: inherit; }
 .personal .summary-icon { color: inherit; background: var(--paper); }
 .summary-card.negative-card { color: var(--red); background: var(--rose); border-color: #f4dce1; }
-.negative-card .summary-icon { color: var(--red); background: #f7dce2; }
-.negative-card .summary-label, .negative-card .summary-top { color: #8c4253; }
+.negative-card .summary-icon { color: var(--red); background: var(--rose); }
+.negative-card .summary-label, .negative-card .summary-top { color: var(--red); }
 .balance-hero { gap: 6px; padding: 18px; }
 .balance-hero strong { font-size: 29px; }
 
@@ -445,7 +445,6 @@ input[type="radio"], input[type="checkbox"] { min-height: 0; width: 16px; height
 .bank-app-list > a { overflow-wrap: anywhere; text-align: center; }
 .invite-qr { justify-items: center; }
 .invite-qr > img { width: min(360px, 100%); height: auto; max-height: none; border-radius: 0; }
-.invite-presentation-heading { padding: 12px 16px; border-radius: 8px; background: var(--pastel-peach); color: var(--accent-peach); }
 .share-recipient { border: 1px solid var(--line); border-radius: 12px; }
 .share-recipient > .amount { font-size: 21px; font-weight: 750; color: var(--primary-dark); }
 .payment-picker input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
@@ -822,8 +821,8 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .sharebill-dialog { display: flex; flex-direction: column; gap: 12px; width: min(490px, calc(100vw - 28px)); max-width: calc(100vw - 28px); max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - var(--safe-bottom)); padding: 18px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
 .sharebill-dialog > :not(.dialog-scroll) { flex-shrink: 0; }
 .sharebill-dialog h3 { overflow-wrap: anywhere; }
-.money-state-receive { --state-ink: var(--accent-violet); --state-bg: var(--pastel-lilac); }
-.money-state-pay { --state-ink: #a6364d; --state-bg: #fff0f2; }
+.money-state-receive { --state-ink: var(--primary-dark); --state-bg: var(--primary-tint); }
+.money-state-pay { --state-ink: var(--red); --state-bg: var(--rose); }
 .money-state-balanced { --state-ink: var(--muted); --state-bg: var(--surface-subtle); }
 .money-state-pending { --state-ink: #855100; --state-bg: #fff4d8; }
 .money-state-unassigned { --state-ink: #334155; --state-bg: #fff; border-style: dashed; }

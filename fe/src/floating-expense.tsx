@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from './components/ui/button';
 
 export type ExpenseButtonPosition = { x: number; y: number };
-export const defaultExpensePosition: ExpenseButtonPosition = { x: 0.5, y: 1 };
+export const defaultExpensePosition: ExpenseButtonPosition = { x: 1, y: 1 };
 export const expensePositionKey = 'sharebill-expense-button-position';
 
 function buttonPositionStyle(position: ExpenseButtonPosition) {

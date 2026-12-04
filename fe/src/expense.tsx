@@ -8,24 +8,29 @@ import { Badge } from './components/ui/badge';
 import { Checkbox } from './components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from './components/ui/radio-group';
 
-import { Camera, Check, ImagePlus, Pencil, ReceiptText, Trash2, X } from 'lucide-react';
+import { Camera, Check, ImagePlus, Pencil, QrCode, ReceiptText, Trash2, X } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   canEditExpense, canWrite, categories, dateLabel, money, nameOf, newId, ownerOf, record, sharingMembers, splitEqually, today, viewerOf,
   type Category, type Demo, type Expense, type Receipt,
 } from './model';
-import { Amount, Avatar, CategoryIcon, CategorySelect, Dialog, MoneyNotices, MoneyScreen, PageTitle, SectionLinks } from './ui';
+import { Amount, Avatar, CategorySelect, Dialog, Disclosure, MoneyNotices, MoneyScreen, PageTitle, SectionLinks } from './ui';
 import type { ReceiptActions, UpdateTrip } from './trip-command';
 import { tripHref } from './workspace-route';
 import { maximumMoney as maximum, parseMoney } from './money-input';
 import { clearExpenseDraft, getExpenseDraft, saveExpenseDraft, type DeviceScope, type ExpenseDraft } from './private-device';
 import { PaymentImage } from './payments';
 import { ShareRepaymentQrs } from './share-repayments';
-import { usePhoneLayout } from './responsive';
 import { expenseShares } from './expense-sharing';
 
 const receiptTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const amountSteps = [[100_000, '+100k'], [500_000, '+500k'], [1_000_000, '+1tr']] as const;
 type ExpenseFormError = { section: 'total' | 'details' | 'payer' | 'split' | 'receipts'; message: string; input?: string };
+
+function revealExpenseSection(element: Element | null | undefined) {
+  const details = element?.closest('details');
+  if (details) details.open = true;
+}
 
 async function readReceipt(file: File): Promise<Receipt> {
   const incoming = URL.createObjectURL(file);
@@ -55,7 +60,6 @@ function expenseFields(expense?: Expense, timezone?: string) {
 export function ExpenseForm({ data, expense: latest, update, receiptActions, disabled, device, focusReceipts }: {
   data: Demo; expense?: Expense; update: UpdateTrip; receiptActions?: ReceiptActions; disabled?: boolean; device?: DeviceScope; focusReceipts?: boolean;
 }) {
-  const phone = usePhoneLayout();
   const [expense, setExpense] = useState(latest);
   const [fields, setFields] = useState(() => expenseFields(expense, data.trip.timezone));
   const conflict = Boolean(expense && latest && latest.version !== expense.version);
@@ -68,6 +72,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
   const automatic = groupEqual && !customSplit;
   const active = sharingMembers(data);
   const [amount, setAmount] = useState(expense ? String(expense.amount) : '');
+  const [amountEntry, setAmountEntry] = useState<string>();
   const [payer, setPayer] = useState(expense?.payer ?? (active.some(member => member.id === me) ? me : ''));
   const [selectedMode, setMode] = useState(expense?.mode ?? 'equal');
   const mode = automatic ? 'equal' : selectedMode;
@@ -127,6 +132,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
     const section = form.current?.querySelector<HTMLElement>('#expense-' + error.section);
     const input = error.input ? section?.querySelector<HTMLElement>(error.input) : undefined;
     const target = input || section;
+    revealExpenseSection(target);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: input ? 'center' : 'start' });
   }, [error]);
@@ -134,6 +140,7 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
   useEffect(() => {
     if (!focusReceipts) return;
     const frame = requestAnimationFrame(() => {
+      revealExpenseSection(receiptSection.current);
       receiptSection.current?.focus({ preventScroll: true });
       receiptSection.current?.scrollIntoView({ block: 'start' });
     });
@@ -291,21 +298,10 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
   }
 
   return <>
-    <MoneyScreen label="Chi tiết và phần chia khoản chi" className="form-page expense-form-page"
-      form={{ ref: form, onChange: () => { if (error) setError(undefined); }, onSubmit: save }}
-      header={<>
-        <PageTitle title={expense ? 'Sửa khoản chi' : 'Thêm khoản chi'} description={data.trip.name} back={back} />
-        <Card className="card expense-total-field" id="expense-total" tabIndex={-1}>
-          <Label htmlFor="expense-amount">Số tiền (VND)</Label>
-          <div className="money-field">
-            <Input id="expense-amount" aria-label="Số tiền đã trả" placeholder="0" inputMode="numeric" value={amount} required aria-invalid={invalid.includes('amount') || error?.section === 'total'}
-              onChange={event => enterMoney('amount', event.target.value, setAmount)} />
-            <span>đ</span>
-          </div>
-          {error?.section === 'total' ? errorIn('total') : invalid.includes('amount') && <p className="inline-note error" role="alert">Nhập số nguyên, ví dụ 150.000.</p>}
-          {phone && <div className="expense-title-field" id="expense-details" tabIndex={-1}>{errorIn('details')}<Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label></div>}
-        </Card>
-      </>}
+    <MoneyScreen label="Chi tiết và phần chia khoản chi" className="form-page expense-form-page" dirty={amount !== firstForm.current.amount}
+      form={{ ref: form, onChange: () => { if (error) setError(undefined); },
+        onInvalidCapture: event => { if (event.target instanceof Element) revealExpenseSection(event.target); }, onSubmit: save }}
+      header={<PageTitle title={expense ? 'Sửa khoản chi' : 'Thêm khoản chi'} description={data.trip.name} back={back} />}
       footer={<div className="form-action"><Button variant="default" type="submit" className="primary-button" disabled={reading || disabled || conflict}>
         <Check size={19} aria-hidden /> Lưu khoản chi{total > 0 && <span className="save-expense-amount"> · {money(total)}</span>}
       </Button></div>}>
@@ -347,15 +343,33 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
         <Button variant="default" className="primary-button" type="button" disabled={reading || disabled} onClick={() => loadVersion(true)}>Áp lại phần tôi đã sửa</Button>
       </div> : <p>Khoản chi hiện chuyển sang chế độ chỉ xem.</p>}
     </section></Card>}
+      <Card className="card expense-total-field" id="expense-total" tabIndex={-1}>
+        <Label htmlFor="expense-amount">Số tiền khoản chi (VND)</Label>
+        <div className="money-field">
+          <Input id="expense-amount" aria-label="Số tiền đã trả" placeholder="0" inputMode="numeric" value={amountEntry ?? (amount ? money(total).slice(0, -1) : '')}
+            required aria-invalid={invalid.includes('amount') || error?.section === 'total'} onFocus={event => event.currentTarget.select()} onBlur={() => setAmountEntry(undefined)}
+            onChange={event => {
+              const entry = event.target.value;
+              enterMoney('amount', entry, value => { setAmount(value); setAmountEntry(entry); });
+            }} />
+          <span>đ</span>
+        </div>
+        <div className="expense-amount-steps">{amountSteps.map(([step, label]) => <Button key={step} variant="secondary" type="button" disabled={total + step > maximum}
+          onClick={() => { setError(undefined); enterMoney('amount', String(total + step), setAmount); }}>{label}</Button>)}</div>
+        {error?.section === 'total' ? errorIn('total') : invalid.includes('amount') && <p className="inline-note error" role="alert">Nhập số nguyên, ví dụ 150.000.</p>}
+      </Card>
       <div className="expense-entry">
-        <div className="expense-basics form-stack">
-          {!phone && <Card className="card field-card" id="expense-details" tabIndex={-1}>
+        <Disclosure title={<h2>Thông tin khoản chi</h2>}>
+          <div className="expense-basics" id="expense-details" tabIndex={-1}>
             {errorIn('details')}
             <Label>Tên khoản chi<Input name="title" placeholder="Ví dụ: Ăn tối ở Đà Lạt" value={fields.title} onChange={event => setFields({ ...fields, title: event.target.value })} maxLength={120} required /></Label>
-          </Card>}
-          <Card asChild ><fieldset className="card field-card" id="expense-payer" tabIndex={-1}>
-            <legend aria-label="Ai đã trả tiền?">{phone ? 'Người đã trả' : 'Ai đã trả tiền?'}</legend>
-            {phone && <p className="payer-help">Người trả là người đã ứng tiền cho khoản này</p>}
+            <div className="field-pair expense-date-category">
+              <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>
+              <Label>Ngày chi<Input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></Label>
+            </div>
+          </div>
+          <fieldset className="expense-payer" id="expense-payer" tabIndex={-1}>
+            <legend aria-label="Ai đã trả tiền?">Người ứng tiền</legend>
             {errorIn('payer')}
             <RadioGroup className="payer-options" name="payer" value={payer} onValueChange={setPayer} aria-label="Người trả">
               {eligible.filter(member => active.some(person => person.id === member.id) || member.id === expense?.payer).map(member => <Label className="payer-option" key={member.id}>
@@ -363,17 +377,17 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
                 <Avatar member={member} /><span>{nameOf(data, member.id)}{member.id === me ? ' (bạn)' : ''}{!active.some(person => person.id === member.id) ? groupEqual ? ' · Đã rời nhóm' : ' · Ngừng dùng' : ''}</span>
               </Label>)}
             </RadioGroup>
-          </fieldset></Card>
-        </div>
-        {automatic ? <Card asChild ><section className="card field-card" aria-label="Chia đều tự động" id="expense-split" tabIndex={-1}>
+          </fieldset>
+        </Disclosure>
+        <Disclosure title={<h2>{automatic ? 'Người chia' : `Người chia (${ids.length}/${eligible.length})`}</h2>}>
+        {automatic ? <section className="expense-split-fields" aria-label="Chia đều tự động" id="expense-split" tabIndex={-1}>
           <h2>Khoản cũ chia đều cho cả nhóm</h2>
           {errorIn('split')}
           <Button variant="outline" type="button" className="secondary-button" onClick={() => { setSelected(active.map(member => member.id)); setMode('equal'); setCustomSplit(true); }}>Chọn người cho khoản này</Button>
           <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền của từng người</a></Button>
-        </section></Card> : <Card asChild ><fieldset className="card field-card" id="expense-split" tabIndex={-1}>
-          <legend aria-label="Chia cho ai?">{phone ? 'Người cùng chia' : 'Chia cho ai?'}</legend>
+        </section> : <fieldset className="expense-split-fields" id="expense-split" aria-label="Chia cho ai?" tabIndex={-1}>
           {errorIn('split')}
-          <div className="split-heading"><span>{ids.length} người được chia</span>
+          <div className="split-heading">
             <Button variant="ghost" type="button" className="text-button" onClick={() => setSelected(active.every(member => selected.includes(member.id)) ? [] : [...new Set([...selected, ...active.map(member => member.id)])])}>
               {active.every(member => selected.includes(member.id)) ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
             </Button></div>
@@ -404,21 +418,12 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
           {mode === 'exact' && <p className={'inline-note ' + (difference ? 'error' : 'positive')} aria-live="polite">
             Đã chia {money(assigned)} / {money(total)}. {difference > 0 ? 'Còn thiếu ' + money(difference) : difference < 0 ? 'Vượt ' + money(-difference) : 'Tổng phần chia đã khớp.'}
           </p>}
-        </fieldset></Card>}
+        </fieldset>}
+        </Disclosure>
       </div>
-      <details className="card optional-fields expense-extra" open={phone || !data.remote}>
-        <summary>Thêm thông tin</summary>
-        <Card className="field-card">
-        <div className="field-pair">
-          <Label>Ngày chi<Input name="date" type="date" value={fields.date} onChange={event => setFields({ ...fields, date: event.target.value })} required /></Label>
-          {phone ? <div className="expense-category-field"><span className="field-label">Danh mục</span><RadioGroup className="expense-category-options" name="category" aria-label="Danh mục" value={fields.category} onValueChange={category => setFields({ ...fields, category: category as Category })}>
-            {Object.entries(categories).filter(([id]) => id !== 'fun').map(([id, label]) => <Label className={'category-choice category-' + id} key={id} htmlFor={'expense-category-' + id}><RadioGroupItem id={'expense-category-' + id} value={id} /><CategoryIcon category={id as Category} /><span>{label}</span></Label>)}
-          </RadioGroup></div> : <Label>Danh mục<CategorySelect value={fields.category} onChange={category => setFields({ ...fields, category })} remote={Boolean(data.remote)} /></Label>}
-        </div>
+      <Disclosure title={<h2>Ghi chú & hóa đơn</h2>}>
         <Label><span>Ghi chú <span className="optional">(tùy chọn)</span></span><Textarea name="note" placeholder="Thêm ghi chú nếu cần…" value={fields.note} onChange={event => setFields({ ...fields, note: event.target.value })} maxLength={1000} rows={2} /></Label>
-        </Card>
-      </details>
-      <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
+      <section className="expense-receipt-fields" aria-label="Ảnh hóa đơn của khoản chi" id="expense-receipts" ref={receiptSection} tabIndex={-1}>
         <h2>Ảnh hóa đơn <span className="optional receipt-counter">{receipts.length}/3 ảnh</span></h2>
         {errorIn('receipts')}
         <p>Tối đa 3 ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MiB.</p>
@@ -437,7 +442,8 @@ export function ExpenseForm({ data, expense: latest, update, receiptActions, dis
         {receiptError && <p className="error" role="alert">{receiptError}</p>}
         {receiptError && receiptActions && retryFile.current.length > 0 &&
           <Button variant="outline" type="button" className="secondary-button" disabled={reading || disabled} onClick={() => void addImages(retryFile.current)}>Thử tải ảnh lại</Button>}
-      </section></Card>
+      </section>
+      </Disclosure>
 
     </MoneyScreen>
     {image && <Dialog title="Ảnh hóa đơn" onClose={() => setImage(null)}><PaymentImage receipt={image} actions={receiptActions} label={image.name} /></Dialog>}
@@ -470,33 +476,44 @@ export function ExpenseDetail({ data, expense, update, receiptActions }: { data:
     { type: 'void-expense', expense, reason }, () => setVoiding(false));
   }
 
-  return <MoneyScreen className="form-page detail-page expense-detail-page" label="Phần chia và hóa đơn của khoản chi" header={<>
-    <PageTitle title="Chi tiết khoản chi" back={tripHref(data, 'chi-tieu')}>
-      {editable && <Button asChild variant="outline" ><a className="secondary-button compact" href={editHref} aria-label="Sửa khoản chi">
-        <Pencil size={17} aria-hidden /> Sửa
-      </a></Button>}
-    </PageTitle>
-    <Card className="card money-summary"><span>Số tiền đã trả</span><strong><Amount value={expense.amount} /></strong></Card>
-    <SectionLinks sections={[{ id: 'bill-shares', label: 'Phần chia' }, { id: 'bill-receipts', label: 'Hóa đơn' }]} />
-  </>}>
+  const personalShare = shares?.[viewerOf(data)];
+  return <MoneyScreen className="form-page detail-page expense-detail-page" label="Phần chia và hóa đơn của khoản chi"
+    header={<PageTitle title="Chi tiết khoản chi" back={tripHref(data, 'chi-tieu')}>
+      <div className="detail-jump"><SectionLinks sections={[{ id: 'bill-receipts', label: 'Hóa đơn' }]} /></div>
+    </PageTitle>}>
     <Card asChild ><section className="card field-card detail-summary">
-      <CategoryIcon category={expense.category} />
-      <h2>{expense.title}</h2>
-      <p>{nameOf(data, expense.payer)} đã trả · {dateLabel(expense.date)}</p>
       <Badge className={'tag ' + (expense.voided ? '' : 'mint')}>{expense.voided ? 'Đã hủy' : categories[expense.category]}</Badge>
+      <h2>{expense.title}</h2>
+      <strong><Amount value={expense.amount} /></strong>
+      <dl className="expense-detail-meta"><div><dt>Người ứng tiền</dt><dd>{nameOf(data, expense.payer)}</dd></div><div><dt>Ngày chi</dt><dd>{dateLabel(expense.date)}</dd></div></dl>
       {expense.note && <p className="expense-note"><ReceiptText size={17} aria-hidden /> {expense.note}</p>}
       {expense.voidReason && <p>Lý do hủy: {expense.voidReason}</p>}
       <p>{expense.createdBy && 'Được tạo bởi ' + nameOf(data, expense.createdBy)}{expense.editedBy && ' · Sửa lần cuối bởi ' + nameOf(data, expense.editedBy)}</p>
     </section></Card>
-    <section aria-labelledby="bill-shares">
-      <div className="section-heading"><h2 id="bill-shares" tabIndex={-1}>Mỗi người phải chịu</h2><Badge className="tag">{expense.mode === 'equal' ? 'Chia đều' : 'Theo số tiền'}</Badge></div>
+    <section className="card field-card expense-detail-shares" aria-labelledby="bill-shares">
+      <div className="section-heading"><h2 id="bill-shares" tabIndex={-1}>Mỗi người phải chịu</h2><Badge className="tag">{shares && `${Object.keys(shares).length} người · `}{expense.mode === 'equal' ? 'Chia đều' : 'Theo số tiền'}</Badge></div>
       {!shares && <p className="inline-note error" role="alert">Chưa đủ dữ liệu phần chia. Tải lại khoản chi để kiểm tra.</p>}
-      <Card className="card rows">{data.members.filter(member => shares && Object.hasOwn(shares, member.id)).map(member =>
-        <div key={member.id} className="list-row" aria-label={'Phần phải chịu của ' + nameOf(data, member.id)}><Avatar member={member} /><span className="row-text"><strong>{nameOf(data, member.id)}{member.id === viewerOf(data) && ' (bạn)'}</strong><span>{member.id === expense.payer ? 'Người đã ứng tiền' : 'Phần được chia'}{!active.some(person => person.id === member.id) && (data.remote?.sharingMode === 'group-equal' ? ' · Đã rời nhóm' : ' · Ngừng dùng')}</span></span>
-          <strong className="row-end"><Amount value={shares![member.id]} /></strong></div>
-      )}</Card>
-      <Button asChild variant="ghost" ><a className="text-button" href={tripHref(data, 'so-du')}>Xem số tiền còn cần trả / được nhận</a></Button>
+      <div className="detail-share-list">{data.members.filter(member => shares && Object.hasOwn(shares, member.id)).map(member => {
+        const value = shares![member.id];
+        const historical = !active.some(person => person.id === member.id);
+        const payer = member.id === expense.payer;
+        return <div key={member.id} className="detail-share" aria-label={'Phần phải chịu của ' + nameOf(data, member.id)}>
+          <div className="list-row"><Avatar member={member} /><span className="row-text"><strong>{nameOf(data, member.id)}{member.id === viewerOf(data) && ' (bạn)'}</strong>
+            {(payer || historical) && <span>{payer ? 'Đã ứng' : 'Phần được chia'}{historical && (data.remote?.sharingMode === 'group-equal' ? ' · Đã rời nhóm' : ' · Ngừng dùng')}</span>}</span>
+            <strong className="row-end"><Amount value={value} /></strong></div>
+          <progress aria-label={'Tỷ lệ phần chi của ' + nameOf(data, member.id)} value={value} max={expense.amount} />
+        </div>;
+      })}</div>
     </section>
+    {!expense.voided && <section className="card field-card expense-detail-qr">
+      <h2><QrCode size={18} aria-hidden /> QR theo phần chia khoản này</h2>
+      {personalShare !== undefined && <p>Phần chia của bạn <strong><Amount value={personalShare} /></strong></p>}
+      <p className="inline-note">Xem số dư toàn chuyến để kiểm tra số tiền còn phải chuyển trước khi thanh toán.</p>
+      <div className="button-pair">
+        <Button asChild variant="outline"><a className="secondary-button compact" href={tripHref(data, 'so-du')} aria-label="Xem số tiền còn cần trả / được nhận">Xem số dư</a></Button>
+        <ShareRepaymentQrs data={data} expense={expense} actions={receiptActions} />
+      </div>
+    </section>}
     <Card asChild ><section className="card field-card" aria-label="Ảnh hóa đơn của khoản chi">
       <h2 id="bill-receipts" tabIndex={-1}><ReceiptText size={18} aria-hidden /> Ảnh hóa đơn <Badge className="tag">{receipts.length}/3 ảnh</Badge></h2>
       {receipts.length ? <>
@@ -506,8 +523,10 @@ export function ExpenseDetail({ data, expense, update, receiptActions }: { data:
         <ImagePlus size={18} aria-hidden /> {receipts.length ? 'Quản lý ảnh hóa đơn' : 'Thêm ảnh hóa đơn'}
       </a></Button>}
     </section></Card>
-    {!expense.voided && <ShareRepaymentQrs data={data} expense={expense} actions={receiptActions} />}
-    {editable && <Button variant="destructive" className="danger-button detail-danger" onClick={() => { setError(''); setVoiding(true); }}><Trash2 size={17} aria-hidden /> Hủy khoản chi</Button>}
+    {editable && <div className="button-pair detail-actions">
+      <Button asChild variant="outline"><a className="secondary-button" href={editHref} aria-label="Sửa khoản chi"><Pencil size={17} aria-hidden /> Sửa khoản chi</a></Button>
+      <Button variant="destructive" className="danger-button" onClick={() => { setError(''); setVoiding(true); }}><Trash2 size={17} aria-hidden /> Hủy khoản chi</Button>
+    </div>}
     {voiding && <Dialog title="Hủy khoản chi?" onClose={() => setVoiding(false)}>
       <p>{nameOf(data, expense.payer)} đã trả {money(expense.amount)} cho khoản này. Số dư của nhóm sẽ được tính lại.</p>
       <form className="field-card dialog-fields" onSubmit={voidExpense}>
